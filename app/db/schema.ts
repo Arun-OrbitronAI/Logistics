@@ -1,0 +1,53 @@
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+// Enumerations live here, next to the columns that store them
+// (CODING_STANDARDS: "Enumerations live in the schema file").
+
+export const UserRole = {
+  Admin: "admin",
+  Member: "member",
+} as const;
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+export const TaskStatus = {
+  Open: "open",
+  Done: "done",
+} as const;
+export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
+
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  role: text("role", { enum: [UserRole.Admin, UserRole.Member] })
+    .notNull()
+    .default(UserRole.Member),
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
+
+export const tasks = sqliteTable(
+  "tasks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ownerId: integer("owner_id")
+      .notNull()
+      .references(() => users.id),
+    title: text("title").notNull(),
+    status: text("status", { enum: [TaskStatus.Open, TaskStatus.Done] })
+      .notNull()
+      .default(TaskStatus.Open),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    completedAt: integer("completed_at", { mode: "timestamp" }),
+    // Soft delete: a person can point at a task (a link, a mention), so it is
+    // hidden, never removed (CODING_STANDARDS: "Soft-delete anything a person
+    // can point at").
+    deletedAt: integer("deleted_at", { mode: "timestamp" }),
+  },
+  (table) => [index("tasks_owner_idx").on(table.ownerId, table.deletedAt)]
+);
+
+export type User = typeof users.$inferSelect;
+export type Task = typeof tasks.$inferSelect;

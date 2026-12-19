@@ -1,0 +1,37 @@
+# Merge policy
+
+Which changes always need a careful human review, and when a pull request may
+merge without one.
+
+## One-way doors
+
+A one-way door is a change that is hard to undo once it ships. A pull request
+that touches any of these always needs a careful human review, however small
+it is:
+
+- **The database schema and its migrations.** Anything in `app/db/` or
+  `drizzle/`. A migration that has run on real data cannot simply be reverted:
+  dropping a column loses what it held.
+- **Sign-in, sessions and permission checks.** `app/lib/session.server.ts`,
+  `app/lib/services.server.ts` (who the user is), and every permission rule in
+  a module (such as `canChangeTask`). A wrong rule lets someone act on data
+  that is not theirs.
+- **Secrets and environment.** Reading a new secret, or changing how one is
+  read (`process.env`), and any deployment configuration.
+- **How money is stored or rounded**, once the app handles money: the type
+  that holds an amount, its unit, and every rounding rule.
+- **Anything in `.github/`, `.claude/` or `.agents/`.** These change how the
+  factory itself works: CI, agent workflows, skills and agent settings.
+
+## Auto-merge
+
+A pull request may merge without a human review only if **all** of these are
+true:
+
+1. It is easy to undo: reverting the commit restores the old behaviour.
+2. Its blast radius is small: one module or one screen.
+3. It changes no saved data: no schema change, no migration, and no change to
+   the format of data saved in the browser.
+4. `npm run check` and the automated review are both green.
+
+If any one is false, or you are not sure, a human reviews it.

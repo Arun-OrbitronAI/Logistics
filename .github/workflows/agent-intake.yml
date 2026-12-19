@@ -1,0 +1,60 @@
+name: Agent — Intake
+
+# The front door of the software factory. Nobody labels a ticket by hand.
+#
+# WHAT TRIGGERS IT
+#   An issue is opened.
+#
+# WHAT IT DOES
+#   If the person who opened it is an OWNER, MEMBER or COLLABORATOR of this
+#   repository, and the issue is not a sub-issue of a spec, it adds
+#   `agent:explore`, which starts agent-explore.yml. Anyone else's issue gets
+#   no label: a person reads it first.
+#
+#   A sub-issue of a spec is a ticket the spec chain builds
+#   (agent-implement-spec.yml), once a person approves the spec with
+#   `agent:implement-spec`. Exploring it as well would build it twice.
+#
+# WHY IT WAITS
+#   `to-tickets` creates a ticket first and links it to its spec a moment
+#   later, so at "opened" the link may not be there yet. The job waits, then
+#   asks GitHub for the issue's parent.
+#
+# WHAT IT NEEDS
+#   secrets.FACTORY_PAT — the label must go on with a token that is not the
+#     built-in one: a label the GITHUB_TOKEN adds starts no workflow, and
+#     explore would never wake.
+#   The `agent:explore` label, created once by hand.
+
+on:
+  issues:
+    types: [opened]
+
+# The GITHUB_TOKEN is not used at all: no checkout, and FACTORY_PAT does the
+# one write.
+permissions: {}
+
+jobs:
+  intake:
+    if: contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    env:
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+
+    steps:
+      - name: Send the issue to explore, unless it belongs to a spec
+        run: |
+          set -euo pipefail
+          # Let a just-created ticket's sub-issue link land.
+          sleep 30
+          parent="$(gh issue view "$ISSUE_NUMBER" --json parent --jq '.parent.number // empty')"
+          if [ -n "$parent" ]; then
+            echo "#$ISSUE_NUMBER is a sub-issue of spec #$parent. The spec chain builds it once the spec is approved. No label."
+            exit 0
+          fi
+          gh issue edit "$ISSUE_NUMBER" --add-label "agent:explore"
+          echo "#$ISSUE_NUMBER: labelled agent:explore."

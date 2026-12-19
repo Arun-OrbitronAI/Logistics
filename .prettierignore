@@ -1,0 +1,6 @@
+# Skills are installed from upstream (see skills-lock.json)
+.agents/
+.claude/skills/
+drizzle/
+build/
+.react-router/

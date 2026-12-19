@@ -1,0 +1,20 @@
+# CODING_STANDARDS.md, "Code in a module takes its outside world from the
+# caller": code in app/modules/ takes the clock and the ID maker from its caller. Run: npm run lint:semgrep
+rules:
+  - id: module-reads-clock-or-makes-ids
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Code in app/modules/ takes the clock and IDs from the caller (a
+      `clock` or `deps` argument). See CODING_STANDARDS.md, "Code in a module
+      takes its outside world from the caller".
+    paths:
+      include:
+        - "/app/modules/**"
+      exclude:
+        - "/app/modules/**/tests/**"
+    pattern-either:
+      - pattern: Date.now()
+      - pattern: new Date(...)
+      - pattern: Math.random()
+      - pattern: crypto.randomUUID()

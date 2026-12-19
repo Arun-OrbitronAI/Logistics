@@ -1,0 +1,179 @@
+# The software factory
+
+Six GitHub Actions workflows take an issue to a reviewed pull request with no
+person labelling a ticket. Each agent is Claude Code, run by a small
+Sandcastle script in `.sandcastle/agent-workflows/`. The agent never holds a
+GitHub token: the steps before and after it read, push, open pull requests and
+move labels with `FACTORY_PAT`.
+
+Why the spec label is the only approval: see
+[ADR 0002](../adr/0002-the-spec-label-is-the-approval-merges-pace-the-chain.md).
+
+## How tickets flow
+
+```text
+issue opened by OWNER/MEMBER/COLLABORATOR, not a sub-issue of a spec
+  └─ agent-intake.yml ──agent:explore──► agent-explore.yml
+       ├─ easy call ──agent:implement──► agent-implement.yml ──► draft PR
+       └─ otherwise ──needs-a-human──► stop: a person decides
+
+spec labelled agent:implement-spec  (a person, once per spec)
+  └─ agent-implement-spec.yml: builds each ready sub-issue ──► draft PR
+       ▲                                     │
+       └──── a PR merges into main ◄─────────┘   ("Closes #n" closes the ticket)
+
+every factory PR ──agent:review──► agent-review.yml
+  └─ fixes, verdict, ready for review, then auto-merge or "a human must merge"
+```
+
+| Workflow                   | Starts on                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `agent-intake.yml`         | an issue is opened                                                                |
+| `agent-explore.yml`        | `agent:explore` on an issue                                                       |
+| `agent-implement.yml`      | `agent:implement` on an issue                                                     |
+| `agent-review.yml`         | `agent:review` on a pull request                                                  |
+| `agent-implement-spec.yml` | `agent:implement-spec` on a spec, a merge into `main`, or the Run workflow button |
+
+`ready-for-agent`, which the planning skills put on specs and tickets, starts
+nothing.
+
+## Your inbox
+
+Everything the factory is waiting on a person for carries `needs-a-human`.
+List it with `gh issue list --label needs-a-human` and
+`gh pr list --label needs-a-human`, or filter this repository's Issues and
+Pull requests tabs by that label.
+
+| Item           | Put there by | Needs from you                                                                                                                                                      |
+| -------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| an issue       | explore      | a decision. Its findings comment says what to decide. Answer on the issue, then add `agent:implement` to build it (`agent:implement-spec` for a spec), or close it. |
+| a pull request | review       | a review and a merge. The verdict's `## Merge` section says why it could not merge itself. Merging closes its ticket and moves the spec chain along.                |
+
+Take `needs-a-human` off an issue once you have decided. A pull request leaves
+the inbox when it merges or closes.
+
+## The intake rule
+
+When an issue is opened, `agent-intake.yml` adds `agent:explore` if both are
+true:
+
+- its author's `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`;
+- it is not a sub-issue of a spec. The job waits 30 seconds first, because
+  `to-tickets` links a ticket to its spec just after creating it.
+
+Anyone else's issue gets no label. A person reads it and labels it
+`agent:explore` by hand if the factory should take it.
+
+A spec opened by a collaborator is not a sub-issue, so intake explores it too.
+Explore usually stops it at `needs-a-human`.
+
+## The spec chain
+
+A ticket is **ready** when it is an open sub-issue of an open spec labelled
+`agent:implement-spec`, and:
+
+- every issue it is blocked by (GitHub's native blocked-by links) is closed;
+- no open pull request would close it;
+- it has none of `hold`, `agent:blocked` or `agent:in-progress`.
+
+Ready tickets are built in the spec's sub-issue order. A ticket is done only
+when its pull request **merges**. The workflow never closes a ticket. While a
+ticket's pull request is open, the ticket waits, and so do the tickets it
+blocks.
+
+Caps:
+
+- at most **2 tickets building** at once (a ticket is building while it
+  carries `agent:in-progress`);
+- at most **10 chain runs a day**, counted in UTC. A run counts when it built
+  at least one ticket;
+- **no cron**. To add one, see the comment on `on:` in
+  `agent-implement-spec.yml`.
+
+The job summary of every chain run lists each open ticket and why it is or is
+not building.
+
+## Labels
+
+Create the first five labels once, by hand: a workflow cannot create the
+label that starts it, and nothing creates `hold`. The workflows create the
+other labels the first time they need them.
+
+| Label                  | Created by | Put on by                         | Does                                              |
+| ---------------------- | ---------- | --------------------------------- | ------------------------------------------------- |
+| `agent:explore`        | a person   | intake, or a person               | starts explore                                    |
+| `agent:implement`      | a person   | explore (easy call), or a person  | starts implement                                  |
+| `agent:review`         | a person   | implement, the chain, or a person | starts review                                     |
+| `agent:implement-spec` | a person   | a person, on a spec               | approves the spec; starts the chain               |
+| `hold`                 | a person   | a person, on a ticket             | the chain skips the ticket                        |
+| `agent:in-progress`    | workflow   | workflow                          | marks a ticket or PR an agent is working on       |
+| `agent:blocked`        | workflow   | workflow, when a run fails        | parks it; its comment says how to retry           |
+| `needs-a-human`        | workflow   | explore, or review                | waits for a person: see [Your inbox](#your-inbox) |
+
+## Secrets and variables
+
+| Name                      | Kind             | What                                                                                                                                                                                                 |
+| ------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Actions secret   | The agent's token, from `claude setup-token`. Only the agent steps get it.                                                                                                                           |
+| `FACTORY_PAT`             | Actions secret   | A fine-grained PAT on this repository only: Issues, Pull requests, Contents, Workflows and Actions, read and write. Every step that calls GitHub uses it, and no agent step. Set an expiry reminder. |
+| `FACTORY_AUTO_MERGE`      | Actions variable | `true` turns auto-merge on. Unset or anything else: a human merges every pull request.                                                                                                               |
+
+The PAT is needed because the built-in `GITHUB_TOKEN` cannot open a pull
+request by default, cannot `--attach` images, and adds labels that start no
+workflow. Comments posted with it appear as the PAT's owner. The factory's
+status lines carry a hidden `<!-- factory:status -->` so the agents skip them.
+
+## Auto-merge
+
+Off by default. After the verdict, `agent-review.yml` runs
+`gh pr merge --auto --merge` only if all of these are true:
+
+- the repo variable `FACTORY_AUTO_MERGE` is `true`;
+- the verdict is PASS on both axes, and the review's fixes went to this pull
+  request, not to a fallback branch;
+- the pull request body's Merge Danger says `**Door:** two-way`;
+- the diff touches no one-way door: no schema, migration, session, permission,
+  secret or money code (the `ONE_WAY_PATHS` and `ONE_WAY_LINES` patterns in
+  `agent-review.yml`), and nothing in `.github/`, `.claude/` or `.agents/`;
+- a ruleset on `main` requires status checks, so `--auto` waits for CI.
+
+Otherwise the verdict's `## Merge` section says a human must merge, and why,
+and the pull request gets `needs-a-human`.
+
+Auto-merge also needs **Allow auto-merge** on in the repository settings, and
+a ruleset on `main` that requires `check` and `pr-body`.
+
+## Cost and screenshots
+
+Each agent script reads Claude Code's `result` event through Sandcastle's
+`onAgentStreamEvent` hook (`.sandcastle/agent-workflows/shared/cost.ts`) and
+adds up both passes where there are two. The workflow writes
+`Agent run cost (from the run): $X.XX estimated` into the PR body, the review
+verdict, the explore comment and the job summary. It is Claude Code's
+API-priced estimate, also on a subscription.
+
+The agent saves screenshots to `/tmp/evidence/`, and the workflow uploads them
+with `gh … --attach`.
+
+## Retry
+
+Each run takes its trigger label off, so putting the label back on retries:
+`agent:explore`, `agent:implement` or `agent:review`. For a chain ticket, take
+`agent:blocked` off.
+
+If a run was cancelled and left `agent:in-progress` on a ticket, take the
+label off by hand. Until then the chain counts the ticket as building.
+
+## Pause or stop
+
+| To                          | Do                                                                                  |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| hold one chain ticket back  | add `hold` to it; remove `hold` to put it back                                      |
+| stop the chain for a spec   | take `agent:implement-spec` off the spec; running builds finish                     |
+| stop auto-merge             | unset `FACTORY_AUTO_MERGE`, or set it to anything but `true`                        |
+| pause one workflow          | `gh workflow disable agent-intake.yml` (or any other); `gh workflow enable` resumes |
+| stop the whole factory now  | disable all five agent workflows, and cancel running runs in the Actions tab        |
+| make sure nothing can write | revoke `FACTORY_PAT`                                                                |
+
+Closing a factory pull request without merging it puts its ticket back in the
+chain's queue. Add `hold` to the ticket first if it should wait.

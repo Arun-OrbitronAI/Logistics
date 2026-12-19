@@ -1,0 +1,41 @@
+.DS_Store
+.env
+/node_modules/
+
+# React Router / Vite
+/.react-router/
+/build/
+/dist/
+
+# SQLite: the database is disposable, rebuilt by `npm run db:seed`
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+.pnpm-store
+.claude/settings.local.json
+.claude/worktrees/
+
+# JetBrains
+/.idea/
+
+# VS Code
+.vscode/
+
+# Screenshots and DOM readouts from the browser loop. Each run overwrites
+# them, and they are local to one machine.
+/screenshots/
+
+# Stryker work files and reports. This includes the result cache of
+# incremental mode (reports/stryker-incremental.json). Each file is local to
+# one machine. Do not share these files, and do not commit them.
+.stryker-tmp/
+reports/
+stryker.log
+
+# Screenshots and DOM readouts from agent-browser. Never commit them.
+.scratch/
+
+# Emails written locally instead of sent
+.outbox/
