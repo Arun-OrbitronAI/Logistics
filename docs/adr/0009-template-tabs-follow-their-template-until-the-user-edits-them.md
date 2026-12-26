@@ -14,7 +14,7 @@ On every load an untouched Template Tab is rebuilt in place when its Template's
 revision changes, and removed when its Template leaves the User's list: an
 untouched Tab is the Role's, not the User's, so nothing of theirs is lost. A
 Template that is new and not settled is appended as a Tab, so a User who gains a
-Role gets its Template. A first-time User's Dashboard is not saved until their
+Role gets its Templates. A first-time User's Dashboard is not saved until their
 first edit, so until then it is simply rebuilt from the current Templates.
 
 ## Considered Options
@@ -23,8 +23,8 @@ first edit, so until then it is simply rebuilt from the current Templates.
   even adding a personal Tab, would freeze every Template Tab, and the PRD
   measures customization per Tab.
 - **Template Tabs only for first-time Users** (FR-12 read literally). No
-  settled list to keep, but a User who gains a Role never sees its Template,
-  and a Product has no way to add the Tab for them.
+  settled list to keep, but a User who gains a Role never sees its
+  Templates, and a Product has no way to add the Tabs for them.
 - **Keeping an untouched Tab whose Template is gone.** Leaves a stale Tab of
   mostly hidden Placements after a change of Role, and would differ from what a
   User with no saved Dashboard sees.
@@ -35,6 +35,6 @@ first edit, so until then it is simply rebuilt from the current Templates.
   `settledTemplateIds` on the Dashboard, at `schemaVersion: 1`.
 - Applying a Template update never writes on its own; it reaches storage with
   the User's next edit, so it adds no conflicts to ADR 0008's compare-and-set.
-- A Role lost and then regained brings its Tab back, because removing an
+- A Role lost and then regained brings its Tabs back, because removing an
   untouched Tab does not settle its Template. A Tab the User deleted never
   returns.
