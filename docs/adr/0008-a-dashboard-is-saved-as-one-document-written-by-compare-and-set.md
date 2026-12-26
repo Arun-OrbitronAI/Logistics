@@ -20,7 +20,8 @@ makes writes from two devices safe without merging (NFR-3, NFR-5).
 - **Merging (CRDT or field-level).** More machinery than v1 needs.
 - **A reference REST adapter (PRD §12).** Any endpoint shape would assume a
   backend. The framework ships in-memory and localStorage adapters instead,
-  and the reference host's SQLite adapter is the example of a remote one.
+  as defaults a Product may replace with its own (ADR 0005), and the
+  reference host's SQLite adapter is the example of a remote one.
 
 ## Consequences
 
