@@ -1,7 +1,7 @@
 {
   "name": "logistics",
   "private": true,
-  "description": "Reusable, product-agnostic analytics dashboard framework: per-user tabs, a role-filtered widget catalog and a fixed-size drag-and-drop grid, with products supplying their own widgets, data, RBAC and persistence",
+  "description": "Logistics, the reference host Product for the analytics dashboard framework: each User arranges Widgets from their Role's Catalog onto their own Tabs, with this Product supplying the Widgets, data, Role checks and storage",
   "type": "module",
   "scripts": {
     "dev": "react-router dev",
