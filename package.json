@@ -25,6 +25,9 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@dnd-kit/dom": "0.5.4",
+    "@dnd-kit/helpers": "0.5.4",
+    "@dnd-kit/react": "0.5.4",
     "@react-router/node": "8.3.0",
     "@react-router/serve": "8.3.0",
     "better-sqlite3": "^12.8.0",

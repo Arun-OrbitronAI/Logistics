@@ -10,7 +10,10 @@
     ".agents/**",
     ".claude/**",
     ".react-router/**",
-    "build/**"
+    "build/**",
+    // PROTOTYPE branch only: throwaway code, never merged.
+    "app/prototype-dashboard/**",
+    "app/components/prototype-switcher.tsx"
   ],
   "rules": {
     // Correctness rules that go beyond the coding standards.

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { PrototypeDashboard } from "~/prototype-dashboard";
 import { getUser } from "~/lib/services.server";
 import type { Route } from "./+types/home";
 
@@ -13,24 +14,20 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="mx-auto max-w-2xl space-y-4 p-8">
-      <h1 className="text-3xl font-semibold">Logistics</h1>
-      <p className="text-muted-foreground">
-        React Router with server loaders and actions, Drizzle on SQLite, and the
-        tasks module as a worked example of the coding standards.
-      </p>
-      {loaderData.name ? (
-        <p>
-          Signed in as {loaderData.name}.{" "}
-          <Link className="underline" to="/tasks">
-            Open your tasks
+    <>
+      <header className="flex items-center justify-between border-b px-6 py-3">
+        <span className="font-semibold">Logistics</span>
+        {loaderData.name ? (
+          <span className="text-sm text-muted-foreground">
+            Signed in as {loaderData.name}
+          </span>
+        ) : (
+          <Link className="text-sm underline" to="/login">
+            Sign in
           </Link>
-        </p>
-      ) : (
-        <Link className="underline" to="/login">
-          Sign in
-        </Link>
-      )}
-    </main>
+        )}
+      </header>
+      <PrototypeDashboard />
+    </>
   );
 }
