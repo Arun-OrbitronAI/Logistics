@@ -2,7 +2,7 @@
 
 The framework supports React 19.2 and later only. That is narrower than the
 PRD's React 18 and 19 (NFR-7), and FlowNova, the first Product the PRD names,
-still runs React 18.3.1 and must upgrade before it adopts the framework.
+still runs React 18 and must upgrade before it adopts the framework.
 React 18 has had no release since 18.3.1 in April 2024. The reference host
 already needs 19.2 because React Router 8 does. And React 19 features let the
 framework keep a hidden Tab's state while pausing its polling (`<Activity>`),
