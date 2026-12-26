@@ -19,7 +19,7 @@ _Avoid_: Person, account, customer
 
 **Role**:
 What a **Product** says a **User** is, deciding which **Widgets** they may see
-and which **Template** they start from.
+and which **Templates** they start from.
 _Avoid_: Permission, group, persona
 
 ### What a User sees
