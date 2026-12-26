@@ -5,7 +5,7 @@ its own `schemaVersion`, through a `PersistenceAdapter` with two methods:
 `load()` and `save(document, expectedRevision)`. A save succeeds only if the
 stored revision, an opaque string, still matches the one it started from;
 otherwise the adapter throws `StaleRevisionError` and the User chooses between
-the other version and their own. This keeps the interface every Product
+the stored document and their own. This keeps the interface every Product
 implements down to two methods with no knowledge of the document's shape, and
 makes writes from two devices safe without merging (NFR-3, NFR-5).
 
