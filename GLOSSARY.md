@@ -41,6 +41,11 @@ A self-contained card of analytics that a **Product** registers, listed in the
 **Catalog**.
 _Avoid_: Component, panel, tile, chart
 
+**Base Widget**:
+A **Widget** the framework ships ready-made, which a **Product** registers with
+its own data and labels.
+_Avoid_: Built-in widget, stock widget, default widget
+
 **Placement**:
 One **Widget** on one **Tab**, at a position in its **Layout**. The same
 **Widget** may have **Placements** on several **Tabs**; the screen still calls a
