@@ -19,7 +19,7 @@ _Avoid_: Person, account, customer
 
 **Role**:
 What a **Product** says a **User** is, deciding which **Widgets** they may see
-and which **Template** they start from.
+and which **Templates** they start from.
 _Avoid_: Permission, group, persona
 
 ### What a User sees
@@ -56,3 +56,8 @@ _Avoid_: Library, gallery, palette
 A preassembled **Tab** an admin publishes as the starting point for a
 **Role**'s **Users**.
 _Avoid_: Preset, default layout, starter
+
+**Template Tab**:
+A **Tab** built from a **Template** that its **User** has not edited, and so
+still follows that **Template**.
+_Avoid_: Untouched Tab, linked Tab
