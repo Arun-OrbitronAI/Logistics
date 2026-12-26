@@ -1,7 +1,7 @@
 {
-  "name": "software-factory-template",
+  "name": "logistics",
   "private": true,
-  "description": "Full-stack app template with the software factory: React Router, Drizzle on SQLite, agent workflows",
+  "description": "Reusable, product-agnostic analytics dashboard framework: per-user tabs, a role-filtered widget catalog and a fixed-size drag-and-drop grid, with products supplying their own widgets, data, RBAC and persistence",
   "type": "module",
   "scripts": {
     "dev": "react-router dev",

@@ -1,4 +1,4 @@
-# Software factory template (full stack)
+# Logistics
 
 A starting point for a full-stack web app built by people and coding agents
 together. It joins two things:

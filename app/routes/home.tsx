@@ -3,7 +3,7 @@ import { getUser } from "~/lib/services.server";
 import type { Route } from "./+types/home";
 
 export function meta() {
-  return [{ title: "Full-stack factory template" }];
+  return [{ title: "Logistics" }];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
@@ -14,7 +14,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="mx-auto max-w-2xl space-y-4 p-8">
-      <h1 className="text-3xl font-semibold">Full-stack factory template</h1>
+      <h1 className="text-3xl font-semibold">Logistics</h1>
       <p className="text-muted-foreground">
         React Router with server loaders and actions, Drizzle on SQLite, and the
         tasks module as a worked example of the coding standards.
