@@ -1,17 +1,58 @@
-# <App name>
+# Analytics dashboard framework
 
-<!-- Template: one or two sentences on what the app does and for whom. Grow this
-glossary with the domain-modeling skill; every term here is the only word code
-and UI may use for it (CODING_STANDARDS: "Use the glossary's words"). The two
-terms below belong to the example tasks module: replace them with your own. -->
+A reusable analytics dashboard that any OrbitronAI **Product** installs: each
+**User** arranges **Widgets** the Product supplies onto their own **Tabs**.
 
 ## Language
 
+### Who
+
+**Product**:
+An OrbitronAI app that installs the framework and supplies its **Widgets**,
+data, **Role** checks and storage. The reference host in this repo is one
+**Product**.
+_Avoid_: Consumer, client app, tenant
+
 **User**:
-Someone who can sign in. A **User** is an admin or a member.
+Someone who signs in to a **Product** and has one **Dashboard**.
 _Avoid_: Person, account, customer
 
-**Task**:
-One thing a **User** means to do: a title, open or done. A **Task** that is
-deleted is hidden, never removed.
-_Avoid_: Todo, item, ticket, job
+**Role**:
+What a **Product** says a **User** is, deciding which **Widgets** they may see
+and which **Template** they start from.
+_Avoid_: Permission, group, persona
+
+### What a User sees
+
+**Dashboard**:
+One **User**'s ordered set of **Tabs**.
+_Avoid_: Workspace, board, page
+
+**Tab**:
+A named page of **Placements** on a **Dashboard**.
+_Avoid_: View, sheet, screen
+
+**Layout**:
+The arrangement of the **Placements** on one **Tab**.
+_Avoid_: Grid, positions, arrangement
+
+**Widget**:
+A self-contained card of analytics that a **Product** registers, listed in the
+**Catalog**.
+_Avoid_: Component, panel, tile, chart
+
+**Placement**:
+One **Widget** on one **Tab**, at a position in its **Layout**. The same
+**Widget** may have **Placements** on several **Tabs**; the screen still calls a
+**Placement** a widget.
+_Avoid_: Instance, widget instance, slot
+
+**Catalog**:
+The **Widgets** a **User**'s **Role** permits, from which they add
+**Placements**.
+_Avoid_: Library, gallery, palette
+
+**Template**:
+A preassembled **Tab** an admin publishes as the starting point for a
+**Role**'s **Users**.
+_Avoid_: Preset, default layout, starter
