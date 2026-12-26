@@ -8,7 +8,7 @@ a Tab of their own still receives updates to the Template Tabs they left alone
 (FR-13). A Tab built from a Template carries the Template's id and revision
 until the User's first edit to it (adding, removing, reordering or moving a
 Placement, renaming the Tab); that edit, or deleting the Tab, drops the link
-and settles the Template's id in the Dashboard document.
+and settles the Template's id in the Dashboard document (ADR 0008).
 
 On every load an untouched Template Tab is rebuilt in place when its Template's
 revision changes, and removed when its Template leaves the User's list: an
@@ -31,10 +31,10 @@ first edit, so until then it is simply rebuilt from the current Templates.
 
 ## Consequences
 
-- The Dashboard document gains `template: { id, revision }` on a Tab and
+- The Dashboard document of ADR 0008 gains `template: { id, revision }` on a Tab and
   `settledTemplateIds` on the Dashboard, at `schemaVersion: 1`.
 - Applying a Template update never writes on its own; it reaches storage with
-  the User's next edit, so it adds no compare-and-set conflicts.
+  the User's next edit, so it adds no conflicts to ADR 0008's compare-and-set.
 - A Role lost and then regained brings its Tab back, because removing an
   untouched Tab does not settle its Template. A Tab the User deleted never
   returns.
