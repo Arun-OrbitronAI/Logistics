@@ -56,3 +56,8 @@ _Avoid_: Library, gallery, palette
 A preassembled **Tab** an admin publishes as the starting point for a
 **Role**'s **Users**.
 _Avoid_: Preset, default layout, starter
+
+**Template Tab**:
+A **Tab** built from a **Template** that its **User** has not edited, and so
+still follows that **Template**.
+_Avoid_: Untouched Tab, linked Tab
