@@ -89,7 +89,7 @@ function Body({
         <button
           type="button"
           onClick={session.start}
-          className="ad:rounded-ad ad:border ad:border-ad-border ad:px-3 ad:py-1 ad:text-sm"
+          className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
           Retry
         </button>
