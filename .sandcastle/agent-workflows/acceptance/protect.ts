@@ -104,10 +104,12 @@ export const violations = (
 
 // `vitest run --reporter=json`. Red means failed: a skipped or todo test
 // would pass in CI forever without checking anything. A file that fails to
-// import has no assertions, and counts as failing.
+// import has no assertions, and counts as failing. A file Vitest did not run
+// is not red: it checks nothing.
 const vitestReport = z.object({
   testResults: z.array(
     z.object({
+      name: z.string(),
       assertionResults: z.array(
         z.object({ fullName: z.string(), status: z.string() })
       ),
@@ -115,24 +117,47 @@ const vitestReport = z.object({
   ),
 });
 
-/** Each test in a Vitest JSON report that did not fail, with its status. */
-export const notFailingInVitest = (report: unknown): string[] =>
-  vitestReport
-    .parse(report)
-    .testResults.flatMap(({ assertionResults }) => assertionResults)
+const isReportOf = (name: string, file: string): boolean =>
+  name === file || name.endsWith(`/${file}`);
+
+/**
+ * Each test in a Vitest JSON report that did not fail, with its status, and
+ * each of `files` the report has no result for.
+ */
+export const notFailingInVitest = (
+  report: unknown,
+  files: string[]
+): string[] => {
+  const { testResults } = vitestReport.parse(report);
+  const notRun = files
+    .filter((file) => !testResults.some(({ name }) => isReportOf(name, file)))
+    .map((file) => `${file} (not run)`);
+  const notFailing = testResults
+    .flatMap(({ assertionResults }) => assertionResults)
     .filter(({ status }) => status !== "failed")
     .map(({ fullName, status }) => `${fullName} (${status})`);
+  return [...notRun, ...notFailing];
+};
 
 const playwrightReport = z.object({
   stats: z.object({
     expected: z.number(),
+    unexpected: z.number(),
     skipped: z.number(),
     flaky: z.number(),
   }),
 });
 
-/** How many tests in a Playwright JSON report passed, were flaky or skipped. */
-export const notFailingInPlaywright = (report: unknown): number => {
-  const { expected, skipped, flaky } = playwrightReport.parse(report).stats;
-  return expected + skipped + flaky;
+/**
+ * Why a Playwright JSON report is not red: tests that passed, were flaky or
+ * skipped, or no test that failed at all, which means none ran.
+ */
+export const notFailingInPlaywright = (report: unknown): string[] => {
+  const { expected, unexpected, skipped, flaky } =
+    playwrightReport.parse(report).stats;
+  const notFailing = expected + skipped + flaky;
+  if (notFailing > 0)
+    return [`${notFailing} tests passed, were flaky or were skipped`];
+  if (unexpected === 0) return ["no test ran"];
+  return [];
 };

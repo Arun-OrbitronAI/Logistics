@@ -139,9 +139,9 @@ describe("red before green", () => {
   it("lists the Vitest tests that did not fail, and counts a file that failed to load as failing", () => {
     const report = {
       testResults: [
-        { name: "a", assertionResults: [] },
+        { name: "/repo/a.acceptance.test.ts", assertionResults: [] },
         {
-          name: "b",
+          name: "/repo/b.acceptance.test.ts",
           assertionResults: [
             { fullName: "adds a Tab", status: "passed" },
             { fullName: "renames a Tab", status: "skipped" },
@@ -150,23 +150,60 @@ describe("red before green", () => {
         },
       ],
     };
-    expect(notFailingInVitest(report)).toEqual([
-      "adds a Tab (passed)",
-      "renames a Tab (skipped)",
-    ]);
+    expect(
+      notFailingInVitest(report, [
+        "a.acceptance.test.ts",
+        "b.acceptance.test.ts",
+      ])
+    ).toEqual(["adds a Tab (passed)", "renames a Tab (skipped)"]);
   });
 
-  it("counts the Playwright tests that passed, were flaky or were skipped", () => {
+  it("lists a file Vitest did not run, since a test that never runs is not red", () => {
+    const report = {
+      testResults: [
+        {
+          name: "/repo/b.acceptance.test.ts",
+          assertionResults: [{ fullName: "moves a Widget", status: "failed" }],
+        },
+      ],
+    };
+    expect(
+      notFailingInVitest(report, [
+        "a.acceptance.test.ts",
+        "b.acceptance.test.ts",
+      ])
+    ).toEqual(["a.acceptance.test.ts (not run)"]);
+    expect(
+      notFailingInVitest({ testResults: [] }, ["b.acceptance.test.ts"])
+    ).toEqual(["b.acceptance.test.ts (not run)"]);
+    expect(
+      notFailingInVitest(
+        {
+          testResults: [
+            { name: "/repo/xb.acceptance.test.ts", assertionResults: [] },
+          ],
+        },
+        ["b.acceptance.test.ts"]
+      )
+    ).toEqual(["b.acceptance.test.ts (not run)"]);
+  });
+
+  it("says why a Playwright report is not red", () => {
     expect(
       notFailingInPlaywright({
         stats: { expected: 2, unexpected: 5, flaky: 1, skipped: 4 },
       })
-    ).toBe(7);
+    ).toEqual(["7 tests passed, were flaky or were skipped"]);
     expect(
       notFailingInPlaywright({
         stats: { expected: 0, unexpected: 3, flaky: 0, skipped: 0 },
       })
-    ).toBe(0);
+    ).toEqual([]);
+    expect(
+      notFailingInPlaywright({
+        stats: { expected: 0, unexpected: 0, flaky: 0, skipped: 0 },
+      })
+    ).toEqual(["no test ran"]);
     expect(() => notFailingInPlaywright({ stats: { expected: 0 } })).toThrow();
   });
 });

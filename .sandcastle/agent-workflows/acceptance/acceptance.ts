@@ -1,4 +1,8 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import {
+  execFileSync,
+  type SpawnSyncOptions,
+  spawnSync,
+} from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as sandcastle from "@ai-hero/sandcastle";
@@ -61,16 +65,23 @@ if (strays.length > 0) {
 }
 
 // 2. Red before green: every test fails before the implementation exists.
+const run = (command: string[], options: SpawnSyncOptions) => {
+  const result = spawnSync("npx", command, options);
+  if (result.error)
+    fail(`Could not run ${command[0]}: ${result.error.message}`);
+  return result;
+};
 const report = path.join(outputDir(), "acceptance-report.json");
 const unit = changed.filter((file) => !isPlaywrightTest(file));
 if (unit.length > 0) {
-  spawnSync(
-    "npx",
-    ["vitest", "run", "--reporter=json", `--outputFile=${report}`, ...unit],
-    { stdio: "inherit" }
-  );
+  fs.rmSync(report, { force: true });
+  run(["vitest", "run", "--reporter=json", `--outputFile=${report}`, ...unit], {
+    stdio: "inherit",
+  });
+  if (!fs.existsSync(report)) fail("Vitest wrote no report.");
   const passing = notFailingInVitest(
-    JSON.parse(fs.readFileSync(report, "utf8"))
+    JSON.parse(fs.readFileSync(report, "utf8")),
+    unit
   );
   if (passing.length > 0) {
     fail(
@@ -80,14 +91,20 @@ if (unit.length > 0) {
 }
 const browser = changed.filter(isPlaywrightTest);
 if (browser.length > 0) {
-  const run = spawnSync(
-    "npx",
+  const { stdout } = run(
     ["playwright", "test", "--reporter=json", ...browser],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+    {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    }
   );
-  const passing = notFailingInPlaywright(JSON.parse(run.stdout));
-  if (passing > 0)
-    fail(`${passing} Playwright tests do not fail before #${ticket} is built.`);
+  if (!stdout) fail("Playwright wrote no report.");
+  const problems = notFailingInPlaywright(JSON.parse(String(stdout)));
+  if (problems.length > 0) {
+    fail(
+      `The Playwright tests are not red before #${ticket} is built: ${problems.join(", ")}.`
+    );
+  }
 }
 
 // 3. The manifest, and one commit with the trailer, through the hook.
