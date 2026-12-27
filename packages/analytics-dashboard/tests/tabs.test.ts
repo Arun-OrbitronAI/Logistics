@@ -69,6 +69,12 @@ describe("newTabName", () => {
 
     expect(newTabName(document)).toBe("Tab 5");
   });
+
+  it("names a new Tab in the words it is given", () => {
+    const document = addTab(sample(), { id: "c", name: "Onglet 3" });
+
+    expect(newTabName(document, (count) => `Onglet ${count}`)).toBe("Onglet 4");
+  });
 });
 
 type Step =

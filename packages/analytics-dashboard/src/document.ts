@@ -4,6 +4,8 @@
  * the interface call these; nothing else edits a document.
  */
 
+import { ENGLISH } from "./messages";
+
 /** The shape this release writes. Any change to it is a breaking change. */
 export const SCHEMA_VERSION = 1;
 
@@ -197,9 +199,12 @@ export function showTab(
 }
 
 /** A name for a new Tab: "Tab" and the first number from the Tab count up that no Tab has. */
-export function newTabName(document: DashboardDocument): string {
-  const names = new Set(document.tabs.map(({ name }) => name));
+export function newTabName(
+  document: DashboardDocument,
+  name: (count: number) => string = ENGLISH.newTabName
+): string {
+  const names = new Set(document.tabs.map((tab) => tab.name));
   let count = document.tabs.length + 1;
-  while (names.has(`Tab ${count}`)) count += 1;
-  return `Tab ${count}`;
+  while (names.has(name(count))) count += 1;
+  return name(count);
 }

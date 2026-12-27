@@ -2,9 +2,10 @@ import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
 import "@arun-orbitronai/analytics-dashboard/shadcn.css";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { hostWidgets } from "~/components/dashboard/host-widgets";
 import { createFetchAdapter } from "~/modules/dashboards/client";
+import { activeTabFrom, withActiveTab } from "~/modules/dashboards";
 import { requireUser } from "~/lib/services.server";
 import type { Route } from "./+types/dashboard";
 
@@ -20,6 +21,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   // The User's Dashboard document, kept by the dashboards module in SQLite.
   const [adapter] = useState(() => createFetchAdapter("/api/dashboard"));
+  // The Tab shown is bound to ?tab=, so a link or a reload opens it.
+  const [search, setSearch] = useSearchParams();
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-8">
       <header className="flex items-baseline justify-between">
@@ -31,7 +34,12 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
-      <Dashboard widgets={hostWidgets} adapter={adapter} />
+      <Dashboard
+        widgets={hostWidgets}
+        adapter={adapter}
+        activeTabId={activeTabFrom(search)}
+        onActiveTabChange={(tabId) => setSearch(withActiveTab(search, tabId))}
+      />
     </main>
   );
 }

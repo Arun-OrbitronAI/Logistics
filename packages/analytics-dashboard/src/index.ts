@@ -6,6 +6,7 @@ export {
   SCHEMA_VERSION,
   type Tab,
 } from "./document";
+export { type Messages } from "./messages";
 export {
   createLocalStorageAdapter,
   createMemoryAdapter,

@@ -14,17 +14,23 @@ import {
 } from "./document";
 import { Frame } from "./frame";
 import { newId } from "./ids";
+import { useMessages } from "./messages";
 import { isFromNewerRelease } from "./read-document";
 import type { DashboardSession } from "./session";
 import type { DashboardStore } from "./store";
 import { TabBar, TabSettings } from "./tab-bar";
 import type { RegisteredWidget } from "./widget";
 
-/** Adds a Tab and shows it. */
-function addTabAndShow(document: DashboardDocument): DashboardDocument {
-  const id = newId();
-  return showTab(addTab(document, { id, name: newTabName(document) }), id);
-}
+/** Adds a Tab, named by `name`, and shows it. */
+const addTabAndShow =
+  (name: (count: number) => string) =>
+  (document: DashboardDocument): DashboardDocument => {
+    const id = newId();
+    return showTab(
+      addTab(document, { id, name: newTabName(document, name) }),
+      id
+    );
+  };
 
 /** Appends a new Placement of each Widget, at its default size, to a Tab. */
 const addWidgets =
@@ -102,6 +108,7 @@ function Placements({
   editing: boolean;
   registry: Map<string, RegisteredWidget>;
 }) {
+  const messages = useMessages();
   const placements = tab.placements.flatMap((placement) => {
     const widget = registry.get(placement.widgetId);
     return widget ? [{ placement, widget }] : [];
@@ -110,7 +117,7 @@ function Placements({
     return (
       <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
         <p className="ad:text-sm ad:text-ad-muted-foreground">
-          No widgets yet.
+          {messages.noPlacements}
         </p>
       </div>
     );
@@ -151,6 +158,7 @@ function EditButtons({
   onAddWidgets: () => void;
   onToggle: () => void;
 }) {
+  const messages = useMessages();
   return (
     <div className="ad:flex ad:gap-2">
       {editing && (
@@ -160,7 +168,7 @@ function EditButtons({
           onClick={onAddWidgets}
           className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
-          Add widgets
+          {messages.addWidgets}
         </button>
       )}
       <button
@@ -168,7 +176,7 @@ function EditButtons({
         onClick={onToggle}
         className="ad:rounded-ad ad:bg-ad-primary ad:px-3 ad:py-1 ad:text-sm ad:text-ad-primary-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        {editing ? "Done" : "Customize"}
+        {editing ? messages.done : messages.customize}
       </button>
     </div>
   );
@@ -208,6 +216,7 @@ function Toolbar({
   tab: Tab;
   mode: ReturnType<typeof useEditMode>;
 }) {
+  const messages = useMessages();
   return (
     <div className="ad:mb-4 ad:flex ad:flex-wrap ad:items-center ad:justify-between ad:gap-2">
       <TabBar
@@ -215,7 +224,7 @@ function Toolbar({
         shownId={tab.id}
         editing={mode.editing}
         onShow={actions.show}
-        onAdd={() => actions.edit(addTabAndShow)}
+        onAdd={() => actions.edit(addTabAndShow(messages.newTabName))}
       />
       {!isFromNewerRelease(document) && (
         <EditButtons

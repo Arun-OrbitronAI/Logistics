@@ -48,9 +48,6 @@ describe("fetching a Placement's data", () => {
     const time = screen.getByRole("article").querySelector("time");
     expect(time?.getAttribute("dateTime")).toBe("2026-12-27T10:00:00.000Z");
     expect(time?.textContent).toBe(
-      TIME.format(new Date("2026-12-27T10:00:00Z"))
-    );
-    expect(time?.parentElement?.textContent).toBe(
       `Updated ${TIME.format(new Date("2026-12-27T10:00:00Z"))}`
     );
 

@@ -1,7 +1,45 @@
 import { type FormEvent, useId, useState } from "react";
 import type { Tab } from "./document";
+import { useMessages } from "./messages";
 import { focusOnMount, Modal } from "./modal";
 import type { RegisteredWidget } from "./widget";
+
+/** A Widget's checkbox, labelled by its title and described by its description. */
+function WidgetOption({
+  id,
+  widget,
+  first,
+  picked,
+  onToggle,
+}: {
+  id: string;
+  widget: RegisteredWidget;
+  first: boolean;
+  picked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="ad:flex ad:items-start ad:gap-2">
+      <input
+        ref={first ? focusOnMount : undefined}
+        id={id}
+        type="checkbox"
+        checked={picked}
+        onChange={onToggle}
+        aria-describedby={`${id}-about`}
+        className="ad:mt-1"
+      />
+      <div className="ad:text-sm">
+        <label htmlFor={id} className="ad:font-medium">
+          {widget.meta.title}
+        </label>
+        <p id={`${id}-about`} className="ad:text-ad-muted-foreground">
+          {widget.meta.description}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /**
  * One checkbox per Widget, with its title and description. The first takes
@@ -16,41 +54,27 @@ function WidgetPicker({
   picked: ReadonlySet<string>;
   onToggle: (widgetId: string) => void;
 }) {
+  const messages = useMessages();
   const idPrefix = useId();
   return (
     <fieldset className="ad:flex ad:flex-col ad:gap-2">
-      <legend className="ad:mb-2 ad:text-sm ad:font-medium">Widgets</legend>
+      <legend className="ad:mb-2 ad:text-sm ad:font-medium">
+        {messages.widgets}
+      </legend>
       {widgets.length === 0 && (
         <p className="ad:text-sm ad:text-ad-muted-foreground">
-          No widgets to add.
+          {messages.noWidgetsToAdd}
         </p>
       )}
       {widgets.map((widget, index) => (
-        <div key={widget.id} className="ad:flex ad:items-start ad:gap-2">
-          <input
-            ref={index === 0 ? focusOnMount : undefined}
-            id={`${idPrefix}-${widget.id}`}
-            type="checkbox"
-            checked={picked.has(widget.id)}
-            onChange={() => onToggle(widget.id)}
-            aria-describedby={`${idPrefix}-${widget.id}-about`}
-            className="ad:mt-1"
-          />
-          <div className="ad:text-sm">
-            <label
-              htmlFor={`${idPrefix}-${widget.id}`}
-              className="ad:font-medium"
-            >
-              {widget.meta.title}
-            </label>
-            <p
-              id={`${idPrefix}-${widget.id}-about`}
-              className="ad:text-ad-muted-foreground"
-            >
-              {widget.meta.description}
-            </p>
-          </div>
-        </div>
+        <WidgetOption
+          key={widget.id}
+          id={`${idPrefix}-${widget.id}`}
+          widget={widget}
+          first={index === 0}
+          picked={picked.has(widget.id)}
+          onToggle={() => onToggle(widget.id)}
+        />
       ))}
     </fieldset>
   );
@@ -66,11 +90,12 @@ function TabPicker({
   tabId: string;
   onChange: (tabId: string) => void;
 }) {
+  const messages = useMessages();
   const id = useId();
   return (
     <div className="ad:flex ad:items-center ad:gap-2">
       <label htmlFor={id} className="ad:text-sm">
-        Add to
+        {messages.addTo}
       </label>
       <select
         id={id}
@@ -96,6 +121,7 @@ function CatalogButtons({
   canAdd: boolean;
   onCancel: () => void;
 }) {
+  const messages = useMessages();
   return (
     <div className="ad:flex ad:flex-wrap ad:gap-2">
       <button
@@ -103,14 +129,14 @@ function CatalogButtons({
         disabled={!canAdd}
         className="ad:rounded-ad ad:bg-ad-primary ad:px-3 ad:py-1 ad:text-sm ad:text-ad-primary-foreground ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        Add
+        {messages.add}
       </button>
       <button
         type="button"
         onClick={onCancel}
         className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        Cancel
+        {messages.cancel}
       </button>
     </div>
   );
@@ -141,6 +167,7 @@ export function Catalog({
   onAdd: (tabId: string, widgets: RegisteredWidget[]) => void;
   onClose: () => void;
 }) {
+  const messages = useMessages();
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [tabId, setTabId] = useState(initialTabId);
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -151,7 +178,7 @@ export function Catalog({
     );
   }
   return (
-    <Modal title="Add widgets" onClose={onClose}>
+    <Modal title={messages.addWidgets} onClose={onClose}>
       <form onSubmit={submit} className="ad:flex ad:flex-col ad:gap-4">
         <WidgetPicker
           widgets={widgets}

@@ -254,3 +254,45 @@ test("each chart Base Widget draws in the browser, labelled, with its values one
   await expect(table.getByRole("row").first()).toHaveText("WeekOpenedDone");
   await expect(frame.getByRole("img")).toHaveCount(0);
 });
+
+test("the Tab shown is bound to ?tab=, through links, reloads and Back", async ({
+  page,
+}) => {
+  // Mo, as the persistence test: this test saves a second Tab.
+  await signIn(page, "Mo Member");
+  await page.goto("/dashboard");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+  const heading = dashboard.getByRole("heading", { level: 2 });
+  await expect(heading).toBeVisible();
+
+  const { stored } = await (await page.request.get("/api/dashboard")).json();
+  const document = structuredClone(stored.document);
+  const first = document.tabs[0];
+  if (!document.tabs.some((tab: { id: string }) => tab.id === "later")) {
+    document.tabs.push({
+      ...first,
+      id: "later",
+      name: "Later",
+      placements: [],
+    });
+    const saved = await page.request.put("/api/dashboard", {
+      data: { document, expectedRevision: stored.revision },
+    });
+    expect(saved.status()).toBe(200);
+  }
+
+  await page.goto("/dashboard?tab=later");
+  await expect(heading).toHaveText("Later");
+
+  const tabs = dashboard.getByRole("navigation", { name: "Tabs" });
+  await tabs.getByRole("button", { name: first.name }).click();
+  await expect(page).toHaveURL(new RegExp(`[?&]tab=${first.id}(&|$)`));
+  await expect(heading).toHaveText(first.name);
+
+  await page.reload();
+  await expect(heading).toHaveText(first.name);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/[?&]tab=later(&|$)/);
+  await expect(heading).toHaveText("Later");
+});

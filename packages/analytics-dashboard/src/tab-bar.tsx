@@ -1,6 +1,7 @@
 import { type FormEvent, useId } from "react";
 import { DeleteTab } from "./delete-tab";
 import { normalizeTabName, type Tab } from "./document";
+import { useMessages } from "./messages";
 
 /**
  * The Dashboard's Tabs, in order, each a button that shows it. In Edit mode
@@ -19,8 +20,9 @@ export function TabBar({
   onShow: (tabId: string) => void;
   onAdd: () => void;
 }) {
+  const messages = useMessages();
   return (
-    <nav aria-label="Tabs">
+    <nav aria-label={messages.tabs}>
       <ul className="ad:flex ad:flex-wrap ad:items-center ad:gap-1">
         {tabs.map((tab) => (
           <li key={tab.id}>
@@ -41,7 +43,7 @@ export function TabBar({
               onClick={onAdd}
               className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
             >
-              Add tab
+              {messages.addTab}
             </button>
           </li>
         )}
@@ -68,6 +70,7 @@ export function TabSettings({
   onRename: (name: string) => void;
   onDelete: () => void;
 }) {
+  const messages = useMessages();
   const nameId = useId();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,18 +83,18 @@ export function TabSettings({
   return (
     <form
       onSubmit={submit}
-      aria-label="Tab settings"
+      aria-label={messages.tabSettings}
       className="ad:mb-4 ad:flex ad:flex-wrap ad:items-center ad:gap-2"
     >
       <label htmlFor={nameId} className="ad:text-sm">
-        Tab name
+        {messages.tabName}
       </label>
       <input
         id={nameId}
         name="name"
         required
         pattern=".*\S.*"
-        title="A Tab name cannot be only spaces."
+        title={messages.tabNameBlank}
         defaultValue={tab.name}
         className="ad:rounded-ad ad:border ad:border-ad-input ad:bg-ad-background ad:px-2 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       />
@@ -99,7 +102,7 @@ export function TabSettings({
         type="submit"
         className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        Rename
+        {messages.rename}
       </button>
       <DeleteTab tab={tab} canDelete={canDelete} onDelete={onDelete} />
     </form>
