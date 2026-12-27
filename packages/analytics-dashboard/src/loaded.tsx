@@ -124,15 +124,15 @@ function EditButtons({
 /** Whether Edit mode and the Catalog are open, and the button focus returns to. */
 function useEditMode() {
   const [editing, setEditing] = useState(false);
-  const [cataloguing, setCataloguing] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const addWidgetsButton = useRef<HTMLButtonElement>(null);
   return {
     editing,
     toggle: () => setEditing(!editing),
-    cataloguing,
-    openCatalog: () => setCataloguing(true),
+    catalogOpen,
+    openCatalog: () => setCatalogOpen(true),
     closeCatalog: () => {
-      setCataloguing(false);
+      setCatalogOpen(false);
       // Stryker disable next-line OptionalChaining: the Catalog opens only from the button
       addWidgetsButton.current?.focus();
     },
@@ -229,7 +229,7 @@ export function LoadedDashboard({
         editing={mode.editing}
         registry={registry}
       />
-      {mode.cataloguing && (
+      {mode.catalogOpen && (
         <Catalog
           widgets={[...registry.values()]}
           tabs={document.tabs}

@@ -117,7 +117,7 @@ function Actions({
 }
 
 /** Picks or unpicks a Widget. */
-function toggled(picked: ReadonlySet<string>, widgetId: string) {
+function togglePicked(picked: ReadonlySet<string>, widgetId: string) {
   const next = new Set(picked);
   if (!next.delete(widgetId)) next.add(widgetId);
   return next;
@@ -156,7 +156,7 @@ export function Catalog({
         <WidgetPicker
           widgets={widgets}
           picked={picked}
-          onToggle={(widgetId) => setPicked(toggled(picked, widgetId))}
+          onToggle={(widgetId) => setPicked(togglePicked(picked, widgetId))}
         />
         <TabPicker tabs={tabs} tabId={tabId} onChange={setTabId} />
         <Actions canAdd={picked.size > 0} onCancel={onClose} />
