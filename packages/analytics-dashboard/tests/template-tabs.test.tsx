@@ -11,7 +11,7 @@ import {
   type Template,
 } from "@arun-orbitronai/analytics-dashboard";
 import { click, placementTitles, savedDocument, tabNames } from "./editing";
-import { advance, recordingAdapter } from "./saving";
+import { advance, named, recordingAdapter } from "./saving";
 import { settle, stubWidget } from "./stubs";
 
 beforeEach(() => {
@@ -263,6 +263,19 @@ describe("a returning User", () => {
 
     expect(stored.tabs.map(({ name }) => name)).toEqual(["Mine", "Operations"]);
     expect(stored.activeTabId).toBe("template:operations");
+  });
+
+  it("brings the saved Dashboard used in a conflict up to the Templates", async () => {
+    const storage = recordingAdapter(named("Overview"));
+    await renderWith(storage.adapter, offering(operations));
+    await storage.saveElsewhere(named("Theirs"));
+    renameShownTab("Mine");
+    await advance(1000);
+
+    click("Use the saved Dashboard");
+    click("Done");
+
+    expect(tabNames()).toEqual(["Theirs", "Operations"]);
   });
 
   it("has no accessibility violations with Template Tabs", async () => {

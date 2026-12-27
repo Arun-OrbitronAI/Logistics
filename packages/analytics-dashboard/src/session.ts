@@ -48,6 +48,8 @@ export class DashboardSession {
   readonly store = createDashboardStore();
   #autosave: Autosave | null = null;
   #loading = false;
+  /** The Templates read with the document, for the one a conflict brings. */
+  #templates: readonly Template[] = [];
 
   constructor(
     private readonly adapter: PersistenceAdapter,
@@ -62,7 +64,10 @@ export class DashboardSession {
       this.adapter.load(),
       this.loadTemplates(),
     ]).then(
-      ([stored, templates]) => read(stored, templates),
+      ([stored, templates]) => {
+        this.#templates = templates;
+        return read(stored, templates);
+      },
       // Stryker disable next-line ArrowFunction: null and undefined both fail
       () => null
     );
@@ -77,11 +82,21 @@ export class DashboardSession {
         store.setState({
           conflict: {
             stored,
-            document: stored && readDocument(stored.document),
+            document: this.#readStored(stored),
           },
         }),
     });
     store.setState({ document: loaded.document });
+  }
+
+  /**
+   * The stored document a conflict offers, brought up to the Templates read
+   * with the document, as a load would bring it (ADR 0009); `null` when it
+   * cannot be read.
+   */
+  #readStored(stored: StoredDocument | null) {
+    const document = stored && readDocument(stored.document);
+    return document && mergeTemplates(document, this.#templates);
   }
 
   #resolve(
