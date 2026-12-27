@@ -42,6 +42,8 @@ export type RegisteredWidget = Omit<
 };
 
 export const MIN_POLLING_INTERVAL_MS = 5000;
+/** The longest delay `setInterval` keeps; a longer one fires at once. */
+const MAX_POLLING_INTERVAL_MS = 2_147_483_647;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const definitions = new WeakMap<Widget, RegisteredWidget>();
@@ -59,7 +61,8 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
 
 /**
  * Registers a Widget. Throws on an ID that is not lowercase letters, digits
- * and single hyphens, or a polling interval under five seconds.
+ * and single hyphens, or a polling interval under five seconds or longer
+ * than a timer can wait.
  */
 export function defineWidget<TData>(
   definition: WidgetDefinition<TData>
@@ -73,6 +76,11 @@ export function defineWidget<TData>(
   if (interval !== undefined && !(interval >= MIN_POLLING_INTERVAL_MS)) {
     throw new Error(
       `Widget "${definition.id}" polls every ${interval} ms: the least is ${MIN_POLLING_INTERVAL_MS}.`
+    );
+  }
+  if (interval !== undefined && interval > MAX_POLLING_INTERVAL_MS) {
+    throw new Error(
+      `Widget "${definition.id}" polls every ${interval} ms: the most is ${MAX_POLLING_INTERVAL_MS}.`
     );
   }
   const { loadComponent, ...rest } = definition;

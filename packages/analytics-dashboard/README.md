@@ -29,7 +29,8 @@ export function AnalyticsPage({ document }: { document: DashboardDocument }) {
 ```
 
 `defineWidget` throws on an ID that is not lowercase letters, digits and
-single hyphens, or a polling interval under 5000 ms; the `Dashboard` throws on
+single hyphens, or a polling interval under 5000 ms or over 2147483647 ms (the
+longest a timer waits); the `Dashboard` throws on
 two Widgets with one ID. A Widget's component receives only `{ data }`: the
 Frame around it draws the loading, empty, error (with _Retry_) and stale
 states, when it last refreshed, and the refresh control (ADR 0010). Its

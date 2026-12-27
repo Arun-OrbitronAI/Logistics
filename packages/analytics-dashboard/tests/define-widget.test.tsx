@@ -49,7 +49,16 @@ describe("defineWidget", () => {
     }
   );
 
-  it.each([5000, 60_000])(
+  it.each([2_147_483_648, Number.POSITIVE_INFINITY])(
+    "throws on a polling interval of %d ms, longer than a timer can wait",
+    (pollingIntervalMs) => {
+      expect(() => defineWidget(definition({ pollingIntervalMs }))).toThrow(
+        `Widget "revenue" polls every ${pollingIntervalMs} ms: the most is 2147483647.`
+      );
+    }
+  );
+
+  it.each([5000, 60_000, 2_147_483_647])(
     "accepts a polling interval of %d ms",
     (pollingIntervalMs) => {
       expect(() =>
