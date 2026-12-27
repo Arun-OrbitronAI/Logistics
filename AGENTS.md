@@ -34,6 +34,9 @@ package's size budgets and the Playwright suite against the built host, with
 `npm run check`. CI runs the same command on every pull request, as the
 `check` status check that `main` requires (`docs/agents/merge-policy.md`).
 
+A new `lint:*` or `check:*` script in `package.json` joins `npm run check` by
+its name (`scripts/check/steps.ts`). Do not edit the `check` script.
+
 `npm run lint:oxlint` lints the whole repository with oxlint (`.oxlintrc.json`),
 including the custom rules in `lint-rules/`.
 

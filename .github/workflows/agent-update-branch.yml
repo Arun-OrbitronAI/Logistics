@@ -1,0 +1,236 @@
+name: Agent — Keep Pull Requests Current
+
+# Keeps every open factory pull request merged up to date with `main`.
+#
+# WHY
+#   The chain builds many tickets at once, so each merge into `main` can leave
+#   the pull requests still open behind it, or in conflict with it. GitHub
+#   runs no `pull_request` workflow on a pull request in conflict: no check,
+#   no review, and auto-merge waits forever. This workflow merges `main` into
+#   each one, so nobody has to.
+#
+# WHAT TRIGGERS IT
+#   A push to `main`; the end of a build or review run (a pull request an
+#   agent was working on is skipped until then); or the Run workflow button.
+#   Every run looks at every open pull request from an `agent/` branch, so a
+#   missed trigger is caught by the next one.
+#
+# WHAT IT DOES, PER PULL REQUEST BEHIND `main`
+#   - It skips one labelled `agent:in-progress` (an agent is on it; the end of
+#     that run starts this workflow again), `agent:blocked` or `hold`.
+#   - It runs `git merge origin/main`. A clean merge is pushed as it is: CI
+#     runs again, and auto-merge, if it is on, goes ahead. If the pull request
+#     still carries `agent:review`, its review never ran (GitHub skipped it
+#     while the pull request was in conflict), so the label is put on again.
+#   - On a conflict, an agent resolves it
+#     (.sandcastle/agent-workflows/update-branch/) and runs `npm run check`.
+#     The workflow checks its work, pushes it, and asks for a review again,
+#     since the resolution is new code.
+#   - If the agent finds that the two sides truly disagree, or its run fails,
+#     the pull request gets `needs-a-human` and `agent:blocked`, and a comment
+#     says what to do.
+#
+# TOKENS
+#   As in agent-implement.yml: FACTORY_PAT only on the steps that call GitHub
+#   or push, never on the agent's step; the checkout keeps no credentials;
+#   every git command that holds the token runs with hooks off. A push made
+#   with the built-in GITHUB_TOKEN would start no check, so the push needs the
+#   PAT too.
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows:
+      - Agent — Implement A Spec
+      - Agent — Implement A Ticket
+      - Agent — Review A Pull Request
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read # the checkout
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      prs: ${{ steps.list.outputs.prs }}
+    steps:
+      - name: List the pull requests behind main
+        id: list
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh pr list --state open --limit 200 \
+            --json number,headRefName,isCrossRepository,labels \
+            --jq '[.[]
+              | select(.isCrossRepository | not)
+              | select(.headRefName | startswith("agent/"))
+              | select([.labels[].name] | any(IN("agent:in-progress", "agent:blocked", "hold")) | not)
+              | {number, branch: .headRefName}]' > /tmp/open.json
+          behind='[]'
+          for row in $(jq -c '.[]' /tmp/open.json); do
+            branch="$(jq -r .branch <<<"$row")"
+            by="$(gh api "repos/$GH_REPO/compare/main...$branch" --jq .behind_by || echo 0)"
+            if [ "$by" -gt 0 ]; then
+              echo "#$(jq -r .number <<<"$row") is $by commit(s) behind main."
+              behind="$(jq -c --argjson row "$row" '. + [$row]' <<<"$behind")"
+            fi
+          done
+          echo "prs=$behind" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: list
+    if: needs.list.outputs.prs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.list.outputs.prs) }}
+    # One update per pull request at a time. A newer run waits; it finds the
+    # branch current and does nothing, or merges what landed since.
+    concurrency:
+      group: agent-update-branch-${{ matrix.pr.number }}
+      cancel-in-progress: false
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ matrix.pr.number }}
+      BRANCH: ${{ matrix.pr.branch }}
+      RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.pr.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Merge main
+        id: merge
+        run: |
+          set -euo pipefail
+          git config user.name "agent-factory[bot]"
+          git config user.email "agent-factory[bot]@users.noreply.github.com"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if git -c core.hooksPath=/dev/null merge --no-edit origin/main; then
+            echo "result=clean" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U
+            # Abort, so `npm ci` reads the branch's own package files.
+            git merge --abort
+            echo "result=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mark in progress
+        if: steps.merge.outputs.result == 'conflict'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --add-label "agent:in-progress"
+
+      - name: Setup Node.js 22
+        if: steps.merge.outputs.result == 'conflict'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install the tools
+        if: steps.merge.outputs.result == 'conflict'
+        run: |
+          npm ci
+          npm install -g @anthropic-ai/claude-code
+          pipx install semgrep
+          if [ "$(git config core.hooksPath)" != ".husky/_" ]; then
+            echo "::error::The pre-commit hook is not installed."
+            exit 1
+          fi
+
+      - name: Resolve the conflicts
+        if: steps.merge.outputs.result == 'conflict'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          OUTPUT_DIR: ${{ runner.temp }}
+        run: |
+          git merge --no-edit origin/main || true
+          npx tsx .sandcastle/agent-workflows/update-branch/update.ts
+
+      - name: Check the agent's merge
+        if: steps.merge.outputs.result == 'conflict'
+        env:
+          HEAD_BEFORE: ${{ steps.merge.outputs.head }}
+        run: |
+          set -euo pipefail
+          cat "$RUNNER_TEMP/agent-cost.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          if [ -s /tmp/update-branch-stuck.md ]; then
+            echo "::error::The agent found a disagreement a person must settle."
+            cat /tmp/update-branch-stuck.md
+            exit 1
+          fi
+          fail() { echo "::error::$1"; exit 1; }
+          [ -e .git/MERGE_HEAD ] && fail "The merge was left unfinished."
+          [ -n "$(git status --porcelain)" ] && fail "The agent left uncommitted changes."
+          git merge-base --is-ancestor origin/main HEAD || fail "HEAD does not contain main."
+          git merge-base --is-ancestor "$HEAD_BEFORE" HEAD || fail "HEAD dropped the branch's commits."
+          # Only the files the merge changed: a fixture may hold markers on purpose.
+          changed="$(git diff --name-only --diff-filter=d origin/main HEAD)"
+          if [ -n "$changed" ] && git grep -nE '^(<<<<<<<|>>>>>>>)( |$)' HEAD -- $changed; then
+            fail "Conflict markers are still in the code."
+          fi
+          # .github/ is a person's to change (ADR 0014): it must match one side.
+          git diff --quiet origin/main HEAD -- .github \
+            || git diff --quiet "$HEAD_BEFORE" HEAD -- .github \
+            || fail "The merge changed .github/ beyond either side."
+          git log --oneline "$HEAD_BEFORE..HEAD" --first-parent
+
+      - name: Push
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c core.hooksPath=/dev/null \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/${BRANCH}"
+
+      - name: Ask for a review where one is due
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          RESULT: ${{ steps.merge.outputs.result }}
+        run: |
+          set -euo pipefail
+          pending="$(gh pr view "$PR_NUMBER" --json labels \
+            --jq '[.labels[].name] | index("agent:review") != null')"
+          # The label must come off and go on again: only `labeled` starts a review.
+          if [ "$RESULT" = "conflict" ] || [ "$pending" = "true" ]; then
+            gh pr edit "$PR_NUMBER" --remove-label "agent:review" || true
+            gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
+            gh pr edit "$PR_NUMBER" --add-label "agent:review"
+          fi
+
+      - name: Hand it to a person on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          why="The run failed before it could push."
+          [ -s /tmp/update-branch-stuck.md ] && why="$(cat /tmp/update-branch-stuck.md)"
+          gh label create "needs-a-human" --color D93F0B \
+            --description "The factory is waiting on a person" || true
+          gh pr edit "$PR_NUMBER" --add-label "needs-a-human" --add-label "agent:blocked" || true
+          gh pr comment "$PR_NUMBER" --body "$(printf '%s\n\n%s\n\n%s' \
+            "**This pull request could not be brought up to date with \`main\`** — [logs](${RUN_URL})." \
+            "$why" \
+            "Merge \`main\` into \`${BRANCH}\` by hand, or close the pull request. Then take \`agent:blocked\` off. <!-- factory:status -->")"
+
+      - name: Remove in-progress if the run did not finish
+        # On success the review step took it off, and the review run may
+        # already have put its own on.
+        if: (failure() || cancelled()) && steps.merge.outputs.result == 'conflict'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
