@@ -25,7 +25,9 @@ Disposable is also why `scripts/seed.ts` is part of every schema change rather t
 
 5. **Typecheck** — `npm run typecheck`.
 
-Done when every table changed in step 1 is accounted for in step 3, `npm run db:seed` prints its summary, and the typecheck passes.
+6. **Guard** — `npm run check:migrations`. It fails when the snapshot in `drizzle/meta/` drifts from the schema, when a merged migration was edited, or when the new migration loses a table, column, row or value. If the loss is intended, declare it in the pull request body under `## Data loss`, one bullet per table or column (ADR 0016).
+
+Done when every table changed in step 1 is accounted for in step 3, `npm run db:seed` prints its summary, and the typecheck and the guard pass.
 
 ## When the seed fails to start
 

@@ -17,6 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
+    "check:migrations": "tsx scripts/check-migrations.ts",
     "loc": "git ls-files | grep -vE '(lock|.db|_snapshot.json)' | xargs wc -l",
     "lint:oxlint": "oxlint -c .oxlintrc.json",
     "lint:boundaries": "if git rev-parse -q --verify HEAD >/dev/null; then depcruise app packages --cache node_modules/.cache/dependency-cruiser; else depcruise app packages; fi",
