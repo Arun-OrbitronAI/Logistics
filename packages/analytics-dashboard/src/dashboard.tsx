@@ -24,9 +24,9 @@ export type DashboardProps = {
 export function Dashboard({ widgets, document, activeTabId }: DashboardProps) {
   const registry = useMemo(() => registerWidgets(widgets), [widgets]);
   const [store] = useState(() => createDashboardStore(document));
-  const shown = useStore(store, (state) => state.document);
+  const stored = useStore(store, (state) => state.document);
   const tab = activeTab(
-    activeTabId === undefined ? shown : { ...shown, activeTabId }
+    activeTabId === undefined ? stored : { ...stored, activeTabId }
   );
   const placements = tab.placements.flatMap((placement) => {
     const widget = registry.get(placement.widgetId);
