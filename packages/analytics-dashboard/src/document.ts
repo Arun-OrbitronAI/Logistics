@@ -40,14 +40,18 @@ export type PlacementMove = {
   toIndex: number;
 };
 
+/** What names a new Tab. */
+export type NewTab = Pick<Tab, "id" | "name">;
+
+function emptyTab(tab: NewTab, edited: boolean): Tab {
+  return { ...tab, placements: [], templateId: null, edited };
+}
+
 /** A new, empty Dashboard with one Tab, which is shown. */
-export function createDocument(tab: {
-  id: string;
-  name: string;
-}): DashboardDocument {
+export function createDocument(tab: NewTab): DashboardDocument {
   return {
     schemaVersion: SCHEMA_VERSION,
-    tabs: [{ ...tab, placements: [], templateId: null, edited: false }],
+    tabs: [emptyTab(tab, false)],
     activeTabId: tab.id,
   };
 }
@@ -130,15 +134,9 @@ export function movePlacement(
 /** Appends a new, empty Tab. */
 export function addTab(
   document: DashboardDocument,
-  tab: { id: string; name: string }
+  tab: NewTab
 ): DashboardDocument {
-  return {
-    ...document,
-    tabs: [
-      ...document.tabs,
-      { ...tab, placements: [], templateId: null, edited: true },
-    ],
-  };
+  return { ...document, tabs: [...document.tabs, emptyTab(tab, true)] };
 }
 
 /**
