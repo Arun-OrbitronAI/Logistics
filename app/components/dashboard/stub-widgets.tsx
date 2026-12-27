@@ -6,8 +6,14 @@ import {
   type Widget,
 } from "@arun-orbitronai/analytics-dashboard";
 import {
+  areaChartWidget,
+  barChartWidget,
+  CATEGORY_CHART_DEFAULT_SIZE,
   DATA_TABLE_DEFAULT_SIZE,
+  DONUT_CHART_DEFAULT_SIZE,
   dataTableWidget,
+  donutChartWidget,
+  lineChartWidget,
   STAT_CARD_DEFAULT_SIZE,
   statCardWidget,
 } from "@arun-orbitronai/analytics-dashboard/widgets";
@@ -35,6 +41,14 @@ function Figure({ data }: { data: { value: string; caption: string } }) {
 }
 
 let polls = 0;
+
+const WEEKS: [string, { opened: number; done: number }][] = [
+  ["Week 1", { opened: 14, done: 9 }],
+  ["Week 2", { opened: 11, done: 13 }],
+  ["Week 3", { opened: 18, done: 12 }],
+  ["Week 4", { opened: 9, done: 16 }],
+  ["Week 5", { opened: 15, done: 14 }],
+];
 
 const ONE_BY_ONE: PlacementSize = { columns: 1, rows: 1 };
 
@@ -114,6 +128,86 @@ const stubs: { widget: Widget; size: PlacementSize }[] = [
       },
     }),
     size: DATA_TABLE_DEFAULT_SIZE,
+  },
+  {
+    widget: lineChartWidget<"opened" | "done">({
+      id: "tasks-over-time",
+      meta: { title: "Tasks over time", description: "Opened and done." },
+      series: [
+        { key: "opened", label: "Opened" },
+        { key: "done", label: "Done" },
+      ],
+      categoryLabel: "Week",
+      dataFetcher: async ({ signal }) => {
+        await wait(400, signal);
+        return {
+          categories: WEEKS.map(([label, values]) => ({ label, values })),
+        };
+      },
+    }),
+    size: CATEGORY_CHART_DEFAULT_SIZE,
+  },
+  {
+    widget: donutChartWidget<"open" | "done" | "overdue">({
+      id: "tasks-by-status",
+      meta: { title: "Tasks by status", description: "Every Task's status." },
+      series: [
+        { key: "open", label: "Open" },
+        { key: "done", label: "Done" },
+        { key: "overdue", label: "Overdue" },
+      ],
+      dataFetcher: async ({ signal }) => {
+        await wait(400, signal);
+        return { values: { open: 12, done: 31, overdue: 3 } };
+      },
+    }),
+    size: DONUT_CHART_DEFAULT_SIZE,
+  },
+  {
+    widget: barChartWidget<"open" | "done">({
+      id: "tasks-by-user-chart",
+      meta: {
+        title: "Open and done by User",
+        description: "Each User's Tasks.",
+      },
+      series: [
+        { key: "open", label: "Open" },
+        { key: "done", label: "Done" },
+      ],
+      categoryLabel: "User",
+      dataFetcher: async ({ signal }) => {
+        await wait(400, signal);
+        return {
+          categories: [
+            { label: "Ada Admin", values: { open: 4, done: 31 } },
+            { label: "Mo Member", values: { open: 8, done: 25 } },
+            { label: "Sam Member", values: { open: 0, done: 17 } },
+          ],
+        };
+      },
+    }),
+    size: CATEGORY_CHART_DEFAULT_SIZE,
+  },
+  {
+    widget: areaChartWidget<"young" | "old">({
+      id: "open-tasks-by-age",
+      meta: { title: "Task age", description: "Stacked by age." },
+      series: [
+        { key: "young", label: "Under a week" },
+        { key: "old", label: "Over a week" },
+      ],
+      categoryLabel: "Week",
+      dataFetcher: async ({ signal }) => {
+        await wait(400, signal);
+        return {
+          categories: WEEKS.map(([label, { opened, done }]) => ({
+            label,
+            values: { young: opened, old: done / 2 },
+          })),
+        };
+      },
+    }),
+    size: CATEGORY_CHART_DEFAULT_SIZE,
   },
 ];
 
