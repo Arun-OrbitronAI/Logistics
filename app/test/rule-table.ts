@@ -14,7 +14,8 @@ export type RuleTable = {
   expected: string;
 };
 
-type Row = { cells: Map<string, string> };
+/** A row of the table: each header name to its cell. */
+type Row = Map<string, string>;
 
 const cellsOf = (line: string) => line.split("|").map((cell) => cell.trim());
 
@@ -28,9 +29,7 @@ function parse(text: string): { header: string[]; rows: Row[] } {
     header,
     rows: lines.map((line) => {
       const cells = cellsOf(line);
-      return {
-        cells: new Map(header.map((name, i) => [name, cells[i] ?? ""])),
-      };
+      return new Map(header.map((name, i) => [name, cells[i] ?? ""]));
     }),
   };
 }
@@ -62,10 +61,7 @@ export function checkRuleTable(
   }
   const label = (combination: string[]) => combination.join(" · ");
   const rowFor = new Map(
-    rows.map((row) => [
-      label(names.map((name) => row.cells.get(name) ?? "")),
-      row,
-    ])
+    rows.map((row) => [label(names.map((name) => row.get(name) ?? "")), row])
   );
   if (rowFor.size < rows.length) {
     problems.push("The table lists one combination twice.");
@@ -83,7 +79,7 @@ export function checkRuleTable(
       continue;
     }
     for (const action of table.actions) {
-      const expected = row.cells.get(action);
+      const expected = row.get(action);
       const actual = decide(combination, action);
       if (expected !== actual) {
         problems.push(

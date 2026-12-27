@@ -22,6 +22,16 @@ const listFiles = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, encoding: "utf8" }).sort();
 
 /**
+ * A fresh directory under `repoRoot`'s `node_modules/.cache`, where a schema
+ * file still resolves `drizzle-orm`.
+ */
+export function cacheDir(repoRoot: string, prefix: string): string {
+  const cache = join(repoRoot, "node_modules", ".cache");
+  mkdirSync(cache, { recursive: true });
+  return mkdtempSync(join(cache, prefix));
+}
+
+/**
  * `repoRoot` is where drizzle-kit and drizzle-orm are installed. The copy is
  * made under its `node_modules/.cache`, so a schema file there still resolves
  * `drizzle-orm`.
@@ -31,9 +41,7 @@ export function snapshotDrift(options: {
   schemaPath: string;
   migrationsFolder: string;
 }): Drift {
-  const cache = join(options.repoRoot, "node_modules", ".cache");
-  mkdirSync(cache, { recursive: true });
-  const work = mkdtempSync(join(cache, "migration-drift-"));
+  const work = cacheDir(options.repoRoot, "migration-drift-");
   try {
     cpSync(options.migrationsFolder, join(work, "out"), { recursive: true });
     const before = listFiles(join(work, "out"));

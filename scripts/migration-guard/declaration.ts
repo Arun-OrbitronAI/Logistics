@@ -15,7 +15,7 @@ const ANY_HEADING = /^#{1,6}\s/;
 const BULLET = /^\s*[-*+]\s+`?([\w.]+)`?/;
 
 /** The tables and columns the body declares as lost. */
-export function declaredLosses(body: string): Set<string> {
+function declaredLosses(body: string): Set<string> {
   const declared = new Set<string>();
   let inSection = false;
   for (const line of body.split("\n")) {

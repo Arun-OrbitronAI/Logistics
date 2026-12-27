@@ -29,7 +29,7 @@ const ROWS_PER_TABLE = 3;
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
 /** Splits a migration the way Drizzle's migrator does. */
-export function statements(sql: string): string[] {
+function statements(sql: string): string[] {
   return sql
     .split("--> statement-breakpoint")
     .map((part) => part.trim())
@@ -92,7 +92,7 @@ const isRowId = (column: ColumnInfo) =>
   column.pk === 1 && column.type.toUpperCase() === "INTEGER";
 
 /** Adds rows to every table, with every column filled. */
-export function seed(db: Db, serialStart = 1): number {
+function seed(db: Db, serialStart = 1): number {
   let serial = serialStart;
   const tables = tableNames(db);
   for (const table of parentsFirst(db, tables)) {

@@ -1,14 +1,7 @@
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { snapshotDrift } from "./drift";
+import { cacheDir, snapshotDrift } from "./drift";
 
 const repoRoot = join(import.meta.dirname, "../..");
 const schemaPath = join(repoRoot, "app/db/schema.ts");
@@ -18,9 +11,7 @@ const migrationsFolder = join(repoRoot, "drizzle");
 // drizzle-orm.
 const planted: string[] = [];
 function plantDir() {
-  const cache = join(repoRoot, "node_modules", ".cache");
-  mkdirSync(cache, { recursive: true });
-  const dir = mkdtempSync(join(cache, "drift-test-"));
+  const dir = cacheDir(repoRoot, "drift-test-");
   planted.push(dir);
   return dir;
 }
