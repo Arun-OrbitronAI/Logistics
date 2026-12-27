@@ -1,6 +1,6 @@
 import { type FormEvent, useId, useState } from "react";
 import type { Tab } from "./document";
-import { useMessages } from "./messages";
+import { useMessages } from "./language";
 import { focusOnMount, Modal } from "./modal";
 import type { RegisteredWidget } from "./widget";
 

@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import type { Tab } from "./document";
-import { useMessages } from "./messages";
+import { useMessages } from "./language";
 import { focusOnMount, Modal } from "./modal";
 
 /** Asks before a Tab and its Placements go: the autosave makes it final. */

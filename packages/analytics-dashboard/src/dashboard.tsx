@@ -3,12 +3,8 @@ import { useStore } from "zustand";
 import type { SaveStatus } from "./autosave";
 import { ConflictDialog } from "./conflict-dialog";
 import { LoadedDashboard } from "./loaded";
-import {
-  language,
-  LanguageProvider,
-  type Messages,
-  useMessages,
-} from "./messages";
+import { language, LanguageProvider, useMessages } from "./language";
+import type { Messages } from "./messages";
 import type { PersistenceAdapter } from "./persistence";
 import { isFromNewerRelease } from "./read-document";
 import { DashboardSession } from "./session";

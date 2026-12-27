@@ -14,7 +14,7 @@ import {
 } from "./document";
 import { Frame } from "./frame";
 import { newId } from "./ids";
-import { useMessages } from "./messages";
+import { useMessages } from "./language";
 import { isFromNewerRelease } from "./read-document";
 import type { DashboardSession } from "./session";
 import type { DashboardStore } from "./store";

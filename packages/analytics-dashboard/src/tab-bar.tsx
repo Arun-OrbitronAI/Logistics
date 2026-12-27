@@ -1,7 +1,7 @@
 import { type FormEvent, useId } from "react";
 import { DeleteTab } from "./delete-tab";
 import { normalizeTabName, type Tab } from "./document";
-import { useMessages } from "./messages";
+import { useMessages } from "./language";
 
 /**
  * The Dashboard's Tabs, in order, each a button that shows it. In Edit mode

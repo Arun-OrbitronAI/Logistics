@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useStore } from "zustand";
 import type { Placement } from "./document";
-import { useFormatTime, useMessages } from "./messages";
+import { useFormatTime, useMessages } from "./language";
 import type { DashboardStore, PlacementResult } from "./store";
 import { usePlacementData } from "./use-placement-data";
 import { NEAR_VIEWPORT, useInViewport } from "./viewport";

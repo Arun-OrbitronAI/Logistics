@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { useMessages } from "./messages";
+import { useMessages } from "./language";
 import { focusOnMount, Modal } from "./modal";
 import type { Conflict } from "./store";
 
