@@ -1,6 +1,10 @@
-import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
+import {
+  createMemoryAdapter,
+  Dashboard,
+} from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
 import "@arun-orbitronai/analytics-dashboard/shadcn.css";
+import { useState } from "react";
 import { Link } from "react-router";
 import { stubDocument, stubWidgets } from "~/components/dashboard/stub-widgets";
 import { requireUser } from "~/lib/services.server";
@@ -16,6 +20,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function DashboardPage({ loaderData }: Route.ComponentProps) {
+  // In memory until the dashboards module stores each User's document.
+  const [adapter] = useState(() => createMemoryAdapter(stubDocument));
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-8">
       <header className="flex items-baseline justify-between">
@@ -27,7 +33,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
-      <Dashboard widgets={stubWidgets} document={stubDocument} />
+      <Dashboard widgets={stubWidgets} adapter={adapter} />
     </main>
   );
 }

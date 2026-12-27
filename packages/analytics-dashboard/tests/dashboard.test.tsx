@@ -1,8 +1,9 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { axe } from "vitest-axe";
 import {
+  createMemoryAdapter,
   Dashboard,
   type DashboardDocument,
 } from "@arun-orbitronai/analytics-dashboard";
@@ -26,15 +27,15 @@ function twoTabs(activeTabId: string): DashboardDocument {
 }
 
 describe("<Dashboard>", () => {
-  it("renders a Dashboard region inside the framework root", () => {
-    render(<Dashboard widgets={[]} document={documentWith()} />);
+  it("renders a Dashboard region inside the framework root", async () => {
+    await renderDashboard([], documentWith());
 
     const dashboard = screen.getByRole("region", { name: "Dashboard" });
     expect(dashboard.classList.contains("ad-root")).toBe(true);
   });
 
-  it("says plainly that a Tab has no widgets yet", () => {
-    render(<Dashboard widgets={[]} document={documentWith()} />);
+  it("says plainly that a Tab has no widgets yet", async () => {
+    await renderDashboard([], documentWith());
 
     expect(screen.getByText("No widgets yet.")).toBeTruthy();
     expect(screen.queryByRole("article")).toBeNull();
@@ -98,18 +99,17 @@ describe("<Dashboard>", () => {
     expect(article.dataset.rows).toBe("2");
   });
 
-  it("renders on the server as busy, before any fetch", () => {
+  it("renders on the server as loading, before any load or fetch", () => {
     const revenue = stubWidget("revenue");
 
     const html = renderToString(
       <Dashboard
         widgets={[revenue.widget]}
-        document={documentWith("revenue")}
+        adapter={createMemoryAdapter(documentWith("revenue"))}
       />
     );
 
-    expect(html).toContain('aria-busy="true"');
-    expect(html).toContain("Loading…");
+    expect(html).toContain("Loading your Dashboard…");
     expect(revenue.fetches).toHaveLength(0);
   });
 

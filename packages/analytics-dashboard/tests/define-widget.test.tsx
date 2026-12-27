@@ -1,6 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  createMemoryAdapter,
   Dashboard,
   defineWidget,
   type Widget,
@@ -73,7 +74,12 @@ describe("defineWidget", () => {
 describe("registering Widgets with a Dashboard", () => {
   function renderWith(widgets: Widget[]) {
     return () =>
-      render(<Dashboard widgets={widgets} document={documentWith()} />);
+      render(
+        <Dashboard
+          widgets={widgets}
+          adapter={createMemoryAdapter(documentWith())}
+        />
+      );
   }
 
   it("throws on two Widgets with one ID", () => {
