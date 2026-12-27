@@ -43,6 +43,7 @@ async function renderBound(startTabId: string, follow = true) {
     const [tabId, setTabId] = useState(startTabId);
     return (
       <Dashboard
+        canAccessWidget={() => true}
         widgets={widgets}
         adapter={storage.adapter}
         activeTabId={tabId}
@@ -61,7 +62,13 @@ async function renderBound(startTabId: string, follow = true) {
 describe("choosing a Tab", () => {
   it("is saved with a Dashboard that has been saved", async () => {
     const storage = recordingAdapter(twoTabs());
-    render(<Dashboard widgets={widgets} adapter={storage.adapter} />);
+    render(
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={widgets}
+        adapter={storage.adapter}
+      />
+    );
     await settle();
 
     click("Orders");
@@ -106,7 +113,13 @@ describe("choosing a Tab", () => {
   it("shows a read-only document's Tabs, with no Edit mode, and saves nothing", async () => {
     const newer = { ...twoTabs(), schemaVersion: 2 } as unknown;
     const storage = recordingAdapter(newer as DashboardDocument);
-    render(<Dashboard widgets={widgets} adapter={storage.adapter} />);
+    render(
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={widgets}
+        adapter={storage.adapter}
+      />
+    );
     await settle();
     expect(queryButton("Customize")).toBeNull();
 
@@ -203,6 +216,7 @@ describe("a Product that leaves the Tab to the Dashboard", () => {
     const asked: string[] = [];
     render(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={widgets}
         adapter={storage.adapter}
         onActiveTabChange={(tabId) => asked.push(tabId)}

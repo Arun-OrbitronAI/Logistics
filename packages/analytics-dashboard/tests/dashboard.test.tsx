@@ -104,6 +104,7 @@ describe("<Dashboard>", () => {
 
     const html = renderToString(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[revenue.widget]}
         adapter={createMemoryAdapter(documentWith("revenue"))}
       />

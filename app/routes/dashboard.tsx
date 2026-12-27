@@ -31,7 +31,12 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
-      <Dashboard widgets={hostWidgets} adapter={adapter} />
+      {/* Every User may see every Widget until the host has Roles. */}
+      <Dashboard
+        widgets={hostWidgets}
+        adapter={adapter}
+        canAccessWidget={() => true}
+      />
     </main>
   );
 }

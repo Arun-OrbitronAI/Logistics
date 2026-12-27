@@ -11,6 +11,7 @@ import {
   renameTab,
   showTab,
   type Tab,
+  visiblePlacements,
 } from "./document";
 import { Frame } from "./frame";
 import { newId } from "./ids";
@@ -89,6 +90,19 @@ function shownTabActions({
 
 type Actions = ReturnType<typeof shownTabActions>;
 
+/**
+ * The shown Tab's Placements of the Widgets `registry` holds, which are the
+ * ones the Product permits, each with its Widget.
+ */
+function shownPlacements(tab: Tab, registry: Map<string, RegisteredWidget>) {
+  return visiblePlacements(tab, (widgetId) => registry.has(widgetId)).map(
+    (placement) => ({
+      placement,
+      widget: registry.get(placement.widgetId) as RegisteredWidget,
+    })
+  );
+}
+
 function Placements({
   store,
   actions,
@@ -102,10 +116,7 @@ function Placements({
   editing: boolean;
   registry: Map<string, RegisteredWidget>;
 }) {
-  const placements = tab.placements.flatMap((placement) => {
-    const widget = registry.get(placement.widgetId);
-    return widget ? [{ placement, widget }] : [];
-  });
+  const placements = shownPlacements(tab, registry);
   if (placements.length === 0) {
     return (
       <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
