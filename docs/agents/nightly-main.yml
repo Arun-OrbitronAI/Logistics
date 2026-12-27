@@ -1,8 +1,9 @@
 name: Nightly check of main
 
 # ═══════════════════════════════════════════════════════════════════════════
-# STAGED HERE, NOT LIVE. An agent may not write to `.github/` (ADR 0014), so
-# this file waits for a person to move it:
+# STAGED HERE, NOT LIVE. A change to `.github/` needs a person to merge it
+# (ADR 0014, docs/agents/merge-policy.md), so this file waits for a person
+# to move it:
 #
 #   git mv docs/agents/nightly-main.yml .github/workflows/nightly-main.yml
 #

@@ -6,8 +6,9 @@ built on top of the break.
 
 ## Turn it on
 
-An agent may not write to `.github/` (ADR 0014), so the workflow is staged
-in this directory. A person turns it on:
+A change to `.github/` needs a person to merge it (ADR 0014,
+[merge-policy.md](./merge-policy.md)), so the workflow is staged in this
+directory. A person turns it on:
 
 ```sh
 git mv docs/agents/nightly-main.yml .github/workflows/nightly-main.yml
