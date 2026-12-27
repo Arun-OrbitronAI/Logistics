@@ -72,6 +72,16 @@ describe("Retry now", () => {
 
     expect(storage.saves).toEqual([]);
   });
+
+  it("does nothing while the document loads", () => {
+    const session = new DashboardSession({
+      load: () => new Promise(() => {}),
+      save: () => Promise.reject(new Error("Not loaded.")),
+    });
+    session.start();
+
+    expect(() => session.retry()).not.toThrow();
+  });
 });
 
 describe("leaving the page", () => {
@@ -121,6 +131,32 @@ describe("leaving the page", () => {
 
     expect(wouldWarn()).toBe(true);
     unmount();
+  });
+
+  it("does not warn while the document loads", () => {
+    const errors: unknown[] = [];
+    const record = (event: ErrorEvent) => errors.push(event.error);
+    window.addEventListener("error", record);
+    const session = new DashboardSession({
+      load: () => new Promise(() => {}),
+      save: () => Promise.reject(new Error("Not loaded.")),
+    });
+    const unmount = session.mount();
+
+    expect(wouldWarn()).toBe(false);
+    expect(errors).toEqual([]);
+    unmount();
+    window.removeEventListener("error", record);
+  });
+
+  it("saves a waiting edit as the Dashboard unmounts", async () => {
+    const { storage, edit, unmount } = await mounted();
+    edit("Mine");
+
+    unmount();
+    await advance(0);
+
+    expect(storage.saves).toEqual([{ name: "Mine", revision: "1" }]);
   });
 
   it("stops listening once the Dashboard unmounts", async () => {

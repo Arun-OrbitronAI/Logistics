@@ -91,8 +91,9 @@ export class Autosave {
 
   /** The User asked to retry a failed save now, not on the backoff. */
   retryNow() {
+    // The backoff's timer may stay: `#save` ignores it while this one runs,
+    // and replaces it after.
     if (this.#failures === 0) return;
-    clearTimeout(this.#timer);
     void this.#save();
   }
 
