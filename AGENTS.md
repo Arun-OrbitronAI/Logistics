@@ -17,6 +17,7 @@ software factory: see `docs/agents/factory.md`.
 | Browser      | `npm run test:e2e` (Playwright smoke test of the host, own database)      |
 | Package      | `npm run check:package` (build, `size-limit` budgets, `npm pack` check)   |
 | Schema       | `npm run db:generate` after editing `app/db/schema.ts`                    |
+| Migrations   | `npm run check:migrations` (snapshot drift, data a new migration loses)   |
 | Build, serve | `npm run build`, then `npm run start`                                     |
 | Format       | `npm run format`                                                          |
 
