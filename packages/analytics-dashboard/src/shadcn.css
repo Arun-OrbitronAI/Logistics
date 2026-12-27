@@ -1,0 +1,37 @@
+/*
+ * Opt-in (ADR 0011): import after styles.css to theme the framework from a
+ * shadcn/ui Product's own variables. Each `--ad-x` reads `var(--x)`, again on
+ * `.dark`, so a `.dark` below the root re-reads the dark values. The plain
+ * selectors outrank the zero-specificity defaults in the same layer, and any
+ * `--ad-*` the Product sets itself, unlayered, still wins.
+ */
+@layer theme {
+  :root,
+  .dark {
+    --ad-background: var(--background);
+    --ad-foreground: var(--foreground);
+    --ad-card: var(--card);
+    --ad-card-foreground: var(--card-foreground);
+    --ad-popover: var(--popover);
+    --ad-popover-foreground: var(--popover-foreground);
+    --ad-primary: var(--primary);
+    --ad-primary-foreground: var(--primary-foreground);
+    --ad-secondary: var(--secondary);
+    --ad-secondary-foreground: var(--secondary-foreground);
+    --ad-muted: var(--muted);
+    --ad-muted-foreground: var(--muted-foreground);
+    --ad-accent: var(--accent);
+    --ad-accent-foreground: var(--accent-foreground);
+    --ad-destructive: var(--destructive);
+    --ad-border: var(--border);
+    --ad-input: var(--input);
+    --ad-ring: var(--ring);
+    --ad-chart-1: var(--chart-1);
+    --ad-chart-2: var(--chart-2);
+    --ad-chart-3: var(--chart-3);
+    --ad-chart-4: var(--chart-4);
+    --ad-chart-5: var(--chart-5);
+    --ad-radius: var(--radius);
+    --ad-font-sans: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  }
+}
