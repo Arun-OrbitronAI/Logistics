@@ -1,4 +1,8 @@
-on: pull_request
+# `edited` re-runs the check when the pull request body changes: the migration
+# guard reads a declared data loss from the body (scripts/migration-guard).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
 
 jobs:
   check:
