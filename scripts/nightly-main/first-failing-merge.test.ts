@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { Git } from "../diff-base";
 import {
+  FALLBACK_RANGE,
   findFirstFailingMerge,
+  searchRange,
   verificationSteps,
 } from "./first-failing-merge";
 
@@ -62,5 +65,54 @@ describe("verificationSteps", () => {
         env: { MUTATE_DIFF_BASE: "abc123" },
       },
     ]);
+  });
+});
+
+/** A git that answers `rev-list` from a table keyed by the arguments. */
+function fakeGit(answers: Record<string, string[]>): Git {
+  return (args) => {
+    const key = args.join(" ");
+    if (key in answers) return answers[key];
+    throw new Error(`git ${key} failed`);
+  };
+}
+
+const fallback = `rev-list --first-parent --max-count=${FALLBACK_RANGE + 1} HEAD`;
+
+describe("searchRange", () => {
+  it("searches the merges since the last green night, oldest first", () => {
+    const git = fakeGit({
+      "rev-list --first-parent --reverse good..HEAD": ["m1", "m2"],
+    });
+    expect(searchRange(git, "good")).toEqual({
+      base: "good",
+      merges: ["m1", "m2"],
+    });
+  });
+
+  it("has nothing to search when nothing merged since the green night", () => {
+    const git = fakeGit({ "rev-list --first-parent --reverse good..HEAD": [] });
+    expect(searchRange(git, "good")).toBeNull();
+  });
+
+  it("without a green night, takes the commit before the last merges to pass", () => {
+    const newestFirst = Array.from(
+      { length: FALLBACK_RANGE + 1 },
+      (_, i) => `c${FALLBACK_RANGE - i}`
+    );
+    const range = searchRange(fakeGit({ [fallback]: newestFirst }));
+    expect(range?.base).toBe("c0");
+    expect(range?.merges).toHaveLength(FALLBACK_RANGE);
+    expect(range?.merges[0]).toBe("c1");
+    expect(range?.merges.at(-1)).toBe(`c${FALLBACK_RANGE}`);
+  });
+
+  it("starts a short history after its root commit", () => {
+    const git = fakeGit({ [fallback]: ["head", "root"] });
+    expect(searchRange(git)).toEqual({ base: "root", merges: ["head"] });
+  });
+
+  it("has nothing to search in a history of one commit", () => {
+    expect(searchRange(fakeGit({ [fallback]: ["root"] }))).toBeNull();
   });
 });

@@ -2,9 +2,46 @@
  * Finding the merge that broke `main`, for the nightly check
  * (`scripts/nightly-main.ts`).
  *
- * Pure: the caller says how to verify a commit, so a test can stand in for
- * `npm run check` with a list of which commits fail.
+ * Pure: the caller says how to run git and how to verify a commit, so a
+ * test can stand in for the repository and for `npm run check`.
  */
+import type { Git } from "../diff-base";
+
+/** How far back to search when no nightly run has passed yet. */
+export const FALLBACK_RANGE = 20;
+
+/**
+ * The merges to search and the commit taken to pass before them.
+ *
+ * `merges` are the first-parent commits of `main` after `base`, oldest
+ * first, ending at HEAD.
+ */
+export type SearchRange = { base: string; merges: string[] };
+
+/**
+ * The range since `good`, the last commit a nightly run passed on. With no
+ * `good`, the last `FALLBACK_RANGE` merges, after the commit before them;
+ * a shorter history starts after its root commit. Null when there is
+ * nothing after the base to check.
+ */
+export function searchRange(git: Git, good?: string): SearchRange | null {
+  if (good) {
+    const merges = git([
+      "rev-list",
+      "--first-parent",
+      "--reverse",
+      `${good}..HEAD`,
+    ]);
+    return merges.length > 0 ? { base: good, merges } : null;
+  }
+  const [base, ...merges] = git([
+    "rev-list",
+    "--first-parent",
+    `--max-count=${FALLBACK_RANGE + 1}`,
+    "HEAD",
+  ]).reverse();
+  return merges.length > 0 ? { base, merges } : null;
+}
 
 /** One command the nightly check runs at a commit, in order. */
 export type VerificationStep = {

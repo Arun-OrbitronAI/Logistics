@@ -6,7 +6,7 @@
  * It verifies HEAD (see `verificationSteps`). If HEAD fails, it searches the
  * first-parent commits after `--good`, the last commit a nightly run passed
  * on, for the first that fails, each in a fresh worktree. Without `--good`
- * it searches the last `FALLBACK_RANGE` merges.
+ * it searches the last `FALLBACK_RANGE` merges (see `searchRange`).
  *
  * It writes `status=green` or `status=red` and `first_failing=<sha>` to
  * `$GITHUB_OUTPUT` when that is set, and exits 1 when HEAD fails. It opens
@@ -18,20 +18,18 @@ import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import type { Git } from "./diff-base";
 import {
   findFirstFailingMerge,
+  searchRange,
   verificationSteps,
 } from "./nightly-main/first-failing-merge";
 
-/** How far back to search when no nightly run has passed yet. */
-const FALLBACK_RANGE = 20;
-
-function git(args: string[], cwd?: string): string[] {
-  return execFileSync("git", args, { cwd, encoding: "utf8" })
+const git: Git = (args) =>
+  execFileSync("git", args, { encoding: "utf8" })
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
-}
 
 /** Run every verification step in `cwd`; false at the first that fails. */
 function verify(cwd: string, base: string, label: string): boolean {
@@ -76,23 +74,15 @@ function output(values: Record<string, string>) {
 }
 
 const { values } = parseArgs({ options: { good: { type: "string" } } });
-const merges = values.good
-  ? git(["rev-list", "--first-parent", "--reverse", `${values.good}..HEAD`])
-  : git([
-      "rev-list",
-      "--first-parent",
-      `--max-count=${FALLBACK_RANGE}`,
-      "HEAD",
-    ]).reverse();
+const range = searchRange(git, values.good);
 
-if (merges.length === 0) {
-  console.log(`Nothing merged since ${values.good}.`);
+if (range === null) {
+  console.log(`Nothing merged since ${values.good ?? "the root commit"}.`);
   output({ status: "green" });
   process.exit(0);
 }
 
-// The commit before the oldest merge searched, taken to pass.
-const base = values.good ?? git(["rev-parse", `${merges[0]}^`])[0];
+const { base, merges } = range;
 
 if (verify(process.cwd(), base, "HEAD")) {
   output({ status: "green" });
