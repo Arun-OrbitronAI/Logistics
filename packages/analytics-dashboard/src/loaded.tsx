@@ -16,6 +16,7 @@ import { Frame } from "./frame";
 import { newId } from "./ids";
 import { isFromNewerRelease } from "./read-document";
 import type { DashboardSession } from "./session";
+import type { DashboardStore } from "./store";
 import { TabBar, TabSettings } from "./tab-bar";
 import type { RegisteredWidget } from "./widget";
 
@@ -51,7 +52,7 @@ function shownTabActions(
   shownId: string,
   onActiveTabChange: ((tabId: string) => void) | undefined
 ) {
-  const tell = (tabId: string) => {
+  const askToShow = (tabId: string) => {
     if (tabId !== shownId) onActiveTabChange?.(tabId);
   };
   return {
@@ -64,11 +65,11 @@ function shownTabActions(
         next = changed.activeTabId;
         return changed;
       });
-      tell(next);
+      askToShow(next);
     },
     show(tabId: string) {
       session.show(tabId);
-      tell(tabId);
+      askToShow(tabId);
     },
   };
 }
@@ -76,13 +77,13 @@ function shownTabActions(
 type Actions = ReturnType<typeof shownTabActions>;
 
 function Placements({
-  session,
+  store,
   actions,
   tab,
   editing,
   registry,
 }: {
-  session: DashboardSession;
+  store: DashboardStore;
   actions: Actions;
   tab: Tab;
   editing: boolean;
@@ -107,7 +108,7 @@ function Placements({
         {placements.map(({ placement, widget }) => (
           <Frame
             key={placement.id}
-            store={session.store}
+            store={store}
             placement={placement}
             widget={widget}
             onRemove={
@@ -269,7 +270,7 @@ export function LoadedDashboard({
       )}
       <h2 className="ad:mb-4 ad:text-lg ad:font-semibold">{tab.name}</h2>
       <Placements
-        session={session}
+        store={session.store}
         actions={actions}
         tab={tab}
         editing={mode.editing}

@@ -89,7 +89,7 @@ function TabPicker({
 }
 
 /** *Add*, once a Widget is picked, and *Cancel*. */
-function Actions({
+function CatalogButtons({
   canAdd,
   onCancel,
 }: {
@@ -159,7 +159,7 @@ export function Catalog({
           onToggle={(widgetId) => setPicked(togglePicked(picked, widgetId))}
         />
         <TabPicker tabs={tabs} tabId={tabId} onChange={setTabId} />
-        <Actions canAdd={picked.size > 0} onCancel={onClose} />
+        <CatalogButtons canAdd={picked.size > 0} onCancel={onClose} />
       </form>
     </Modal>
   );
