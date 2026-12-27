@@ -198,9 +198,12 @@ export function DashboardView({
   locale,
   ...shown
 }: Omit<DashboardProps, "adapter"> & { session: DashboardSession }) {
-  const text = useMemo(() => language(messages, locale), [messages, locale]);
+  const productLanguage = useMemo(
+    () => language(messages, locale),
+    [messages, locale]
+  );
   return (
-    <LanguageProvider value={text}>
+    <LanguageProvider value={productLanguage}>
       <DashboardSection {...shown} locale={locale} />
     </LanguageProvider>
   );

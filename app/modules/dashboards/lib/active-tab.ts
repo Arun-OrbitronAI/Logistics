@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** The search parameter that names the Tab the Dashboard page shows. */
-export const TAB_PARAM = "tab";
+const TAB_PARAM = "tab";
 
 const tabIdSchema = z.string().min(1);
 

@@ -21,13 +21,13 @@ import type { DashboardStore } from "./store";
 import { TabBar, TabSettings } from "./tab-bar";
 import type { RegisteredWidget } from "./widget";
 
-/** Adds a Tab, named by `name`, and shows it. */
+/** Adds a Tab, named by `nameFor`, and shows it. */
 const addTabAndShow =
-  (name: (count: number) => string) =>
+  (nameFor: (count: number) => string) =>
   (document: DashboardDocument): DashboardDocument => {
     const id = newId();
     return showTab(
-      addTab(document, { id, name: newTabName(document, name) }),
+      addTab(document, { id, name: newTabName(document, nameFor) }),
       id
     );
   };
