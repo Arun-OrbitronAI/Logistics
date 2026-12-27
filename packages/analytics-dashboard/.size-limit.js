@@ -3,9 +3,21 @@
 // produce it.
 import { existsSync, readdirSync } from "node:fs";
 
-const chartChunks = existsSync("dist")
-  ? readdirSync("dist").filter((file) => /^chart.*\.js$/.test(file))
+const ENTRIES = ["index.js", "widgets.js"];
+const chunks = existsSync("dist")
+  ? readdirSync("dist").filter(
+      (file) => file.endsWith(".js") && !ENTRIES.includes(file)
+    )
   : [];
+const chartChunks = chunks.filter((file) => file.startsWith("chart"));
+
+// A chunk no budget covers would ship unmeasured: fail rather than skip it.
+const unbudgeted = chunks.filter((file) => !chartChunks.includes(file));
+if (unbudgeted.length > 0) {
+  throw new Error(
+    `No size budget covers dist/${unbudgeted.join(", dist/")}: name the chart chunk chart*.js, or budget the chunk here.`
+  );
+}
 
 export default [
   { name: "core", path: "dist/index.js", limit: "45 KB", gzip: true },
