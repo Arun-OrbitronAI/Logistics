@@ -6,22 +6,33 @@ async function signIn(page: Page) {
   await page.waitForURL("**/tasks");
 }
 
-test("a signed-in User sees an empty Dashboard styled by the package", async ({
+test("a signed-in User sees a Tab of Widgets, each loading its own data", async ({
   page,
 }) => {
   await signIn(page);
   await page.goto("/dashboard");
 
   const dashboard = page.getByRole("region", { name: "Dashboard" });
-  await expect(dashboard).toBeVisible();
-  await expect(dashboard.getByText("No widgets yet.")).toBeVisible();
+  await expect(
+    dashboard.getByRole("heading", { name: "Overview" })
+  ).toBeVisible();
+  const frame = (title: string) =>
+    dashboard.getByRole("article", { name: title });
+  await expect(frame("Open tasks").getByText("12")).toBeVisible();
+  await expect(
+    frame("Overdue tasks").getByText("No data to show.")
+  ).toBeVisible();
+  await expect(
+    frame("Task feed").getByText("This widget could not load.")
+  ).toBeVisible();
+  await expect(frame("Tasks done").getByText("Updated")).toBeVisible();
   // The package's own stylesheet reached the page: its tokens are defined
   // and its prefixed utilities apply inside the framework root.
   const border = await dashboard.evaluate((root) =>
     getComputedStyle(root).getPropertyValue("--ad-border")
   );
   expect(border).not.toBe("");
-  await expect(dashboard.locator("> div")).toHaveCSS("border-style", "dashed");
+  await expect(frame("Open tasks")).toHaveCSS("border-style", "solid");
 });
 
 test("a Product's layered rule overrides a token (ADR 0011)", async ({
@@ -33,11 +44,8 @@ test("a Product's layered rule overrides a token (ADR 0011)", async ({
     content: "@layer base { :root { --ad-border: rgb(255, 0, 0); } }",
   });
 
-  const dashboard = page.getByRole("region", { name: "Dashboard" });
-  await expect(dashboard.locator("> div")).toHaveCSS(
-    "border-color",
-    "rgb(255, 0, 0)"
-  );
+  const frame = page.getByRole("article", { name: "Open tasks" });
+  await expect(frame).toHaveCSS("border-color", "rgb(255, 0, 0)");
 });
 
 test("the Dashboard asks for sign-in first", async ({ page }) => {

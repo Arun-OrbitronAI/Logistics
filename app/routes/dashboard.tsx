@@ -1,6 +1,7 @@
 import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
 import { Link } from "react-router";
+import { stubDocument, stubWidgets } from "~/components/dashboard/stub-widgets";
 import { requireUser } from "~/lib/services.server";
 import type { Route } from "./+types/dashboard";
 
@@ -25,7 +26,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
-      <Dashboard />
+      <Dashboard widgets={stubWidgets} document={stubDocument} />
     </main>
   );
 }
