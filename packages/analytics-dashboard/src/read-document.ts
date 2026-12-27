@@ -33,16 +33,16 @@ const isTab = shaped({
   edited: oneOf(true, false),
 });
 
-const hasTabs = (schemaVersion: Check) =>
+const documentAt = (schemaVersion: Check) =>
   shaped({
     schemaVersion,
     activeTabId: isString,
     tabs: (value) => listOf(isTab)(value) && (value as unknown[]).length > 0,
   });
 
-const isVersion1 = hasTabs(oneOf(1));
+const isVersion1 = documentAt(oneOf(1));
 
-const isNewer = hasTabs(
+const isNewer = documentAt(
   (value) => Number.isInteger(value) && (value as number) > SCHEMA_VERSION
 );
 
