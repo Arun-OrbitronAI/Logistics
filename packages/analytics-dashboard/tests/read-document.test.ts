@@ -1,7 +1,7 @@
 // Reading a stored document is internal to the package (ADR 0008: the
 // framework owns migration), so tested from its own file.
 import { describe, expect, it } from "vitest";
-import { readDocument } from "../src/read-document";
+import { readDocument, readNewerDocument } from "../src/read-document";
 import { documentWith } from "./stubs";
 
 const valid = () => documentWith("revenue");
@@ -69,5 +69,34 @@ describe("reading a stored Dashboard document", () => {
     document.tabs.push(linked);
 
     expect(readDocument(document)?.tabs).toEqual([tab(), linked]);
+  });
+});
+
+describe("reading a document a newer release saved", () => {
+  it("reads one whose Tabs and Placements this release can show", () => {
+    const document = { ...valid(), schemaVersion: 2, filters: {} };
+
+    expect(readNewerDocument(document)).toEqual(document);
+    expect(readNewerDocument({ ...valid(), schemaVersion: 30 })).toBeTruthy();
+  });
+
+  it("refuses a current, older or unversioned document", () => {
+    for (const schemaVersion of [1, 0, 1.5, "2", undefined]) {
+      expect(readNewerDocument({ ...valid(), schemaVersion })).toBeNull();
+    }
+  });
+
+  it("refuses one whose Tabs it cannot show", () => {
+    expect(readNewerDocument(null)).toBeNull();
+    const newer = (change: Record<string, unknown>) => ({
+      ...valid(),
+      schemaVersion: 2,
+      ...change,
+    });
+    expect(readNewerDocument(newer({ tabs: [] }))).toBeNull();
+    expect(readNewerDocument(newer({ activeTabId: 1 }))).toBeNull();
+    expect(
+      readNewerDocument(newer({ tabs: [{ ...tab(), placements: null }] }))
+    ).toBeNull();
   });
 });
