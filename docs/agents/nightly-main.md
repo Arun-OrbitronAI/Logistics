@@ -38,7 +38,8 @@ Bombadil (#43) joins as one more step in `verificationSteps`
    revert for that merge is already open, it opens no second one.
 3. **It pauses the chain.** It takes `agent:implement-spec` off every open
    spec and comments on each one, saying why. It does this even when git
-   could not make a clean revert.
+   could not make a clean revert, and when the search died or ran out of
+   time before it named a merge.
 
 To resume, merge the revert (or fix `main` another way), then put
 `agent:implement-spec` back on the spec.

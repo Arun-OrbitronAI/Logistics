@@ -1,17 +1,20 @@
 /**
- * The nightly check of `main`. `docs/agents/nightly-main.yml` runs it.
+ * The nightly check of `main`. `docs/agents/nightly-main.yml` runs it twice,
+ * as two steps, so a search that runs out of time keeps the first's answer:
  *
  *     npx tsx scripts/nightly-main.ts [--good <sha>]
+ *     npx tsx scripts/nightly-main.ts --search [--good <sha>]
  *
- * It verifies HEAD (see `verificationSteps`). If HEAD fails, it searches the
+ * The first verifies HEAD (see `verificationSteps`), writes `status=green` or
+ * `status=red`, and exits 1 when HEAD fails. The second searches the
  * first-parent commits after `--good`, the last commit a nightly run passed
- * on, for the first that fails, each in a fresh worktree. Without `--good`
- * it searches the last `FALLBACK_RANGE` merges (see `searchRange`).
+ * on, for the first that fails, each in a fresh worktree, and writes
+ * `first_failing=<sha>`. Without `--good` both use the last `FALLBACK_RANGE`
+ * merges (see `searchRange`). Each writes to `$GITHUB_OUTPUT` when that is
+ * set.
  *
- * It writes `status=green` or `status=red` and `first_failing=<sha>` to
- * `$GITHUB_OUTPUT` when that is set, and exits 1 when HEAD fails. It opens
- * nothing and holds no token: the workflow's next job opens the revert pull
- * request and pauses the chain.
+ * It opens nothing and holds no token: the workflow's next job opens the
+ * revert pull request and pauses the chain.
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -73,7 +76,9 @@ function output(values: Record<string, string>) {
   if (file) appendFileSync(file, `${lines.join("\n")}\n`);
 }
 
-const { values } = parseArgs({ options: { good: { type: "string" } } });
+const { values } = parseArgs({
+  options: { good: { type: "string" }, search: { type: "boolean" } },
+});
 const range = searchRange(git, values.good);
 
 if (range === null) {
@@ -84,14 +89,18 @@ if (range === null) {
 
 const { base, merges } = range;
 
+if (values.search) {
+  const firstFailing = await findFirstFailingMerge(merges, async (sha) =>
+    verifyCommit(sha, base)
+  );
+  console.log(`\nFirst failing merge: ${firstFailing}`);
+  output({ first_failing: firstFailing });
+  process.exit(0);
+}
+
 if (verify(process.cwd(), base, "HEAD")) {
   output({ status: "green" });
   process.exit(0);
 }
-
-const firstFailing = await findFirstFailingMerge(merges, async (sha) =>
-  verifyCommit(sha, base)
-);
-console.log(`\nFirst failing merge: ${firstFailing}`);
-output({ status: "red", first_failing: firstFailing });
+output({ status: "red" });
 process.exit(1);

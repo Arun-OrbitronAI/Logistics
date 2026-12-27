@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 300
     outputs:
       status: ${{ steps.check.outputs.status }}
-      first_failing: ${{ steps.check.outputs.first_failing }}
+      first_failing: ${{ steps.search.outputs.first_failing }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -76,11 +76,21 @@ jobs:
             --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-      - name: Check main, and find the first failing merge
+      - name: Check main
         id: check
         env:
           GOOD: ${{ steps.good.outputs.sha }}
         run: npx tsx scripts/nightly-main.ts ${GOOD:+--good "$GOOD"}
+
+      # A step of its own, with a timeout inside the job's, so a search that
+      # runs out of time still leaves `status=red` and the chain is paused.
+      - name: Find the first failing merge
+        id: search
+        if: failure() && steps.check.outputs.status == 'red'
+        timeout-minutes: 240
+        env:
+          GOOD: ${{ steps.good.outputs.sha }}
+        run: npx tsx scripts/nightly-main.ts --search ${GOOD:+--good "$GOOD"}
 
       # Bombadil (#43) joins once it lands, as one more entry in
       # `verificationSteps` (scripts/nightly-main/first-failing-merge.ts), so
@@ -104,8 +114,10 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.FACTORY_PAT }}
 
+      # Skipped when the search died before it named a merge.
       - name: Open a pull request that reverts the first failing merge
         id: revert
+        if: env.SHA != ''
         run: |
           branch="nightly/revert-${SHA:0:7}"
           existing=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
@@ -146,16 +158,23 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       # Pause the chain even when the revert could not be opened (a conflict
-      # with a later merge): building on a broken main is the thing to stop.
+      # with a later merge, or a search that never named a merge): building
+      # on a broken main is the thing to stop.
       - name: Take agent:implement-spec off every open spec
         if: ${{ !cancelled() }}
         env:
           REVERT_URL: ${{ steps.revert.outputs.url }}
         run: |
-          revert=${REVERT_URL:-"none: git could not revert it cleanly, see the run"}
+          if [ -n "$SHA" ]; then
+            found="the first merge it fails on is $SHA"
+            revert=${REVERT_URL:-"none: git could not revert it cleanly, see the run"}
+          else
+            found="the search for the first failing merge did not finish"
+            revert="none: see the run"
+          fi
           comment=$(printf '%s\n' \
             "<!-- factory:status -->" \
-            "Paused: the [nightly check of \`main\`]($RUN_URL) failed, and the first merge it fails on is $SHA." \
+            "Paused: the [nightly check of \`main\`]($RUN_URL) failed, and $found." \
             "" \
             "Revert pull request: $revert" \
             "" \
