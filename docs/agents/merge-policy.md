@@ -36,6 +36,21 @@ true:
 
 If any one is false, or you are not sure, a human reviews it.
 
+## Required checks
+
+Auto-merge relies on CI, not on what the review agent reports. CI's `check`
+job runs `npm run check`, which fails the pull request when any of these fail:
+
+- the tests, including every vitest-axe assertion;
+- Stryker on the lines the pull request changed (`npm run test:mutation`,
+  which in CI diffs against the base GitHub merged the pull request into; any
+  surviving mutant fails it, `thresholds.break` in `stryker.conf.mjs`);
+- the package's `size-limit` budgets (`npm run check:package`);
+- the Playwright suite against the built host (`npm run test:e2e`).
+
+`main`'s ruleset lists `check` as a required status check, so none of these
+can be skipped by a merge.
+
 ## This repository
 
 With the repo variable `FACTORY_AUTO_MERGE_ONE_WAY` set to `true`, conditions 1
