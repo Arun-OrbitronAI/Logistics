@@ -253,6 +253,18 @@ describe("a returning User", () => {
     ]);
   });
 
+  it("saves a Template update with a Tab chosen on a saved Dashboard", async () => {
+    const storage = recordingAdapter();
+    await savedAfterRename(storage, [finance], "Mine");
+
+    await renderWith(storage.adapter, offering(finance, operations));
+    fireEvent.click(screen.getByRole("button", { name: "Operations" }));
+    const stored = await savedDocument(storage);
+
+    expect(stored.tabs.map(({ name }) => name)).toEqual(["Mine", "Operations"]);
+    expect(stored.activeTabId).toBe("template:operations");
+  });
+
   it("has no accessibility violations with Template Tabs", async () => {
     vi.useRealTimers();
     const view = await renderWith(

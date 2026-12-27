@@ -78,7 +78,8 @@ with their first edit. A Template Tab follows its Template until the User
 edits it (ADR 0009): when the Template's `revision` changes it is rebuilt in
 place, and when the Template leaves the list it goes. Once edited, the Tab is
 the User's. A new Template is appended as a Tab, unless the User deleted its
-Tab before. A Template update is saved only with the User's next edit.
+Tab before. A Template update is not saved on its own: it is saved with
+the User's next save, an edit or, once the Dashboard is saved, a Tab chosen.
 
 To bind the Tab to a router, pass `activeTabId` and `onActiveTabChange`
 together. `activeTabId` then decides the Tab shown, in place of the document's

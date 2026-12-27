@@ -23,8 +23,8 @@ const noTemplates: LoadTemplates = async () => [];
  * is stored cannot be read. A first Dashboard is built from the User's
  * Templates and not saved until its User edits it (ADR 0009), so it has no
  * Revision. A saved one is brought up to the current Templates, which is
- * saved only with the User's next edit. A document a newer release saved is
- * shown read-only, as it is (ADR 0008).
+ * saved only with what the User next saves: an edit, or a Tab chosen. A
+ * document a newer release saved is shown read-only, as it is (ADR 0008).
  */
 function read(stored: StoredDocument | null, templates: readonly Template[]) {
   if (!stored) {

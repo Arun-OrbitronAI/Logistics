@@ -54,7 +54,8 @@ document's active Tab is the one they edited.
   keeping its link). Both new fields are optional, so documents saved before
   them still read, at `schemaVersion: 1`.
 - Applying a Template update never writes on its own; it reaches storage with
-  the User's next edit, so it adds no conflicts to ADR 0008's compare-and-set.
+  the User's next save (an edit, or a Tab chosen on a Dashboard already
+  saved), so it adds no conflicts to ADR 0008's compare-and-set.
 - A Role lost and then regained brings its Tabs back, because removing a
   Template Tab does not settle its Template. A Tab the User deleted never
   returns.
