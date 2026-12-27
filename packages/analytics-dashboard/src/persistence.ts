@@ -34,6 +34,15 @@ export class StaleRevisionError extends Error {
   }
 }
 
+/**
+ * The Revision after `revision`: a count, so always different from it, even
+ * when what is stored was written by something other than these adapters.
+ */
+function nextRevision(revision: string): string {
+  const count = Number.parseInt(revision, 10);
+  return String(Number.isSafeInteger(count) ? count + 1 : 1);
+}
+
 /** Reads and writes one stored value; the two shipped adapters share it. */
 function compareAndSet(
   read: () => StoredDocument | null,
@@ -47,7 +56,7 @@ function compareAndSet(
       if (stored && stored.revision !== expectedRevision) {
         throw new StaleRevisionError(stored);
       }
-      const revision = String(Number(stored?.revision ?? 0) + 1);
+      const revision = stored ? nextRevision(stored.revision) : "1";
       write({ document: structuredClone(document), revision });
       return { revision };
     },

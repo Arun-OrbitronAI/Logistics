@@ -140,6 +140,23 @@ describe("the localStorage adapter", () => {
     });
   });
 
+  it("gives a new Revision over one it did not write", async () => {
+    localStorage.setItem(
+      "mine",
+      JSON.stringify({ document: named("Theirs"), revision: "etag-a" })
+    );
+    const adapter = createLocalStorageAdapter("mine");
+
+    const { revision } = await adapter.save(named("Mine"), "etag-a");
+    expect(revision).toBe("1");
+    await expect(adapter.save(named("Again"), "etag-a")).rejects.toThrow(
+      StaleRevisionError
+    );
+    expect(await adapter.save(named("Again"), revision)).toEqual({
+      revision: "2",
+    });
+  });
+
   it("uses the storage it is given", async () => {
     const storage = new Map<string, string>();
     const adapter = createLocalStorageAdapter("mine", {
