@@ -6,13 +6,15 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "../app/db/schema";
+import { overviewDocument } from "../app/modules/dashboards/index";
+import { createDashboardStore } from "../app/modules/dashboards/index.server";
 import { createTaskStore } from "../app/modules/tasks/index.server";
 
 const file = process.env.DATABASE_PATH ?? "data.db";
 const sqlite = new Database(file);
 sqlite.pragma("foreign_keys = OFF");
 // Children before parents. Add every new table here (database-migrations skill).
-for (const table of ["tasks", "users", "__drizzle_migrations"]) {
+for (const table of ["dashboards", "tasks", "users", "__drizzle_migrations"]) {
   sqlite.exec(`DROP TABLE IF EXISTS ${table}`);
 }
 sqlite.pragma("foreign_keys = ON");
@@ -54,8 +56,15 @@ for (const title of [
 const done = store.create(ada.id, "Set up the factory secrets");
 store.complete(ada, done.id);
 
+// Each seeded User starts with a saved Dashboard: one Overview Tab of the
+// host's Widgets.
+const dashboards = createDashboardStore(db, { now: () => new Date(tick) });
+for (const user of [ada, mo]) {
+  dashboards.save(user.id, overviewDocument(), null);
+}
+
 const counts = Object.fromEntries(
-  ["users", "tasks"].map((t) => [
+  ["users", "tasks", "dashboards"].map((t) => [
     t,
     (sqlite.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n,
   ])

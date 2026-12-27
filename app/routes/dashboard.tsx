@@ -1,12 +1,10 @@
-import {
-  createMemoryAdapter,
-  Dashboard,
-} from "@arun-orbitronai/analytics-dashboard";
+import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
 import "@arun-orbitronai/analytics-dashboard/shadcn.css";
 import { useState } from "react";
 import { Link } from "react-router";
-import { stubDocument, stubWidgets } from "~/components/dashboard/stub-widgets";
+import { hostWidgets } from "~/components/dashboard/host-widgets";
+import { createFetchAdapter } from "~/modules/dashboards/client";
 import { requireUser } from "~/lib/services.server";
 import type { Route } from "./+types/dashboard";
 
@@ -20,8 +18,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 }
 
 export default function DashboardPage({ loaderData }: Route.ComponentProps) {
-  // In memory until the dashboards module stores each User's document.
-  const [adapter] = useState(() => createMemoryAdapter(stubDocument));
+  // The User's Dashboard document, kept by the dashboards module in SQLite.
+  const [adapter] = useState(() => createFetchAdapter("/api/dashboard"));
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-8">
       <header className="flex items-baseline justify-between">
@@ -33,7 +31,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
-      <Dashboard widgets={stubWidgets} adapter={adapter} />
+      <Dashboard widgets={hostWidgets} adapter={adapter} />
     </main>
   );
 }
