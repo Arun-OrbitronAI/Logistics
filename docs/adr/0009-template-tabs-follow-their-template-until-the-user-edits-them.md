@@ -7,9 +7,9 @@ becomes one Template Tab, which follows its Template until the User edits it:
 a Tab of their own still receives updates to the Template Tabs they left alone
 (FR-13). A Template Tab carries its Template's id and revision until the User's
 first edit to it (adding, removing, reordering or moving a Placement, renaming
-the Tab). That edit, or deleting the Tab, drops the link and makes it an
-ordinary Tab, and settles the Template: its id is recorded in the Dashboard
-document (ADR 0008) so the Template never comes back as a new Tab.
+the Tab). That edit, or deleting the Tab, makes it an ordinary Tab that no
+longer follows the Template, and settles the Template: the Dashboard document
+(ADR 0008) records it, so the Template never comes back as a new Tab.
 
 On every load a Template Tab is rebuilt in place when its Template's revision
 changes, and removed when its Template leaves the User's list: a Template Tab
