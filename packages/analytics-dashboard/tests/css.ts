@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -41,9 +42,11 @@ export function source(file: string): string {
   return readFileSync(`${root}src/${file}`, "utf8");
 }
 
-/** Every file in the package's `src/`, by name. */
+/** Every file in the package's `src/`, in its folders too, by path from `src/`. */
 export function sourceFiles(): string[] {
-  return readdirSync(`${root}src`, { recursive: true, encoding: "utf8" });
+  return readdirSync(`${root}src`, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(`${root}src`, join(entry.parentPath, entry.name)));
 }
 
 /**

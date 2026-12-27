@@ -3,6 +3,11 @@ import {
   defineWidget,
   SCHEMA_VERSION,
 } from "@arun-orbitronai/analytics-dashboard";
+import {
+  DATA_TABLE_DEFAULT_SIZE,
+  dataTableWidget,
+  statCardWidget,
+} from "@arun-orbitronai/analytics-dashboard/widgets";
 
 // Stub Widgets with fixed data, until the dashboards module serves real data.
 // Each shows one state of the Frame.
@@ -29,15 +34,14 @@ function Figure({ data }: { data: { value: string; caption: string } }) {
 let polls = 0;
 
 export const stubWidgets = [
-  defineWidget({
+  statCardWidget({
     id: "open-tasks",
     meta: { title: "Open tasks", description: "Tasks not yet done." },
-    defaultSize: { columns: 1, rows: 1 },
+    comparisonLabel: "since yesterday",
     dataFetcher: async ({ signal }) => {
       await wait(400, signal);
-      return { value: "12", caption: "across every User" };
+      return { value: 12, previous: 9 };
     },
-    loadComponent: async () => Figure,
   }),
   defineWidget({
     id: "tasks-done",
@@ -71,6 +75,25 @@ export const stubWidgets = [
     },
     loadComponent: async () => Figure,
   }),
+  dataTableWidget<"user" | "open" | "done">({
+    id: "tasks-by-user",
+    meta: { title: "Tasks by User", description: "Each User's Tasks." },
+    columns: [
+      { key: "user", label: "User" },
+      { key: "open", label: "Open" },
+      { key: "done", label: "Done" },
+    ],
+    dataFetcher: async ({ signal }) => {
+      await wait(400, signal);
+      return {
+        rows: [
+          { user: "Ada Admin", open: 4, done: 31 },
+          { user: "Mo Member", open: 8, done: 1250 },
+          { user: "Sam Member", open: 0, done: 17 },
+        ],
+      };
+    },
+  }),
 ];
 
 export const stubDocument: DashboardDocument = {
@@ -85,7 +108,10 @@ export const stubDocument: DashboardDocument = {
       placements: stubWidgets.map((widget) => ({
         id: `overview-${widget.id}`,
         widgetId: widget.id,
-        size: { columns: 1, rows: 1 },
+        size:
+          widget.id === "tasks-by-user"
+            ? DATA_TABLE_DEFAULT_SIZE
+            : { columns: 1, rows: 1 },
       })),
     },
   ],

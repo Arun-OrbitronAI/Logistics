@@ -39,6 +39,52 @@ refresh and on the polling interval. A failed fetch, a failed component load
 and a component that throws while it renders each show the error state in
 their own Placement only.
 
+## Base Widgets
+
+`./widgets` has ready-made Widgets. Each factory takes what `defineWidget`
+takes except `loadComponent`, which it supplies; `defaultSize` is optional.
+Each takes one `formatValue`, which formats every number it shows (by default,
+`Intl.NumberFormat`).
+
+```tsx
+import {
+  dataTableWidget,
+  statCardWidget,
+} from "@arun-orbitronai/analytics-dashboard/widgets";
+
+const revenue = statCardWidget({
+  id: "revenue",
+  meta: { title: "Revenue", description: "Revenue this month" },
+  formatValue: (value) => `USD ${value.toLocaleString()}`,
+  comparisonLabel: "on last month",
+  dataFetcher: async () => ({ value: 1500, previous: 1200 }),
+});
+
+const lanes = dataTableWidget<"lane" | "loads">({
+  id: "lanes",
+  meta: { title: "Lanes", description: "Loads by lane" },
+  columns: [
+    { key: "lane", label: "Lane" },
+    { key: "loads", label: "Loads" },
+  ],
+  formatValue: (value, key) => value.toLocaleString(),
+  dataFetcher: async () => ({ rows: [{ lane: "North", loads: 1200 }] }),
+});
+```
+
+| Factory           | Data                                           | Default size                     | Empty when        |
+| ----------------- | ---------------------------------------------- | -------------------------------- | ----------------- |
+| `statCardWidget`  | `{ value: number \| null; previous?: number }` | `STAT_CARD_DEFAULT_SIZE`, 1 × 1  | `value` is null   |
+| `dataTableWidget` | `{ rows: Record<key, string \| number>[] }`    | `DATA_TABLE_DEFAULT_SIZE`, 2 × 2 | there are no rows |
+
+A StatCard shows its figure and, given `previous`, the change from it,
+followed by `comparisonLabel`. A DataTable's `formatValue` is told the
+column's key; text cells show as they are. Its User sorts by any column
+(ascending, then descending) and narrows the rows with one text filter that
+matches any shown cell, whatever its case. Every row shows: there is no
+pagination. `filterLabel` and `noMatchLabel` replace its two strings. A
+Product's own `isEmpty` replaces either default.
+
 `styles.css` is one precompiled stylesheet. Its utilities carry the `ad:`
 prefix and its reset applies only inside the framework root, so it neither
 styles nor is broken by the Product's own CSS.
