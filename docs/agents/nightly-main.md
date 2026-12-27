@@ -19,16 +19,14 @@ It needs the `FACTORY_PAT` that the other workflows already use (see
 ## What it runs
 
 At 03:00 UTC, and from the Run workflow button,
-[`scripts/nightly-main.ts`](../../scripts/nightly-main.ts) runs these on
-`main`:
+[`scripts/nightly-main.ts`](../../scripts/nightly-main.ts) runs
+`npm run check` on `main`: formatting, lint, typecheck, boundaries, the full
+tests, mutation, the package checks and Playwright. Mutation grades every
+line merged since the last green night: `MUTATE_DIFF_BASE` gives it that
+base, since on `main` the usual diff against `origin/main` is empty.
 
-1. `npm run check`: formatting, lint, typecheck, boundaries, the full tests,
-   the package checks and Playwright.
-2. `npm run test:mutation` over every line merged since the last green night.
-   `MUTATE_DIFF_BASE` gives it that base, since on `main` the usual diff
-   against `origin/main` is empty.
-
-Bombadil (#43) joins as one more step once it lands.
+Bombadil (#43) joins as one more step in `verificationSteps`
+(`scripts/nightly-main/first-failing-merge.ts`) once it lands.
 
 ## When it fails
 

@@ -48,7 +48,7 @@ describe("findFirstFailingMerge", () => {
 });
 
 describe("verificationSteps", () => {
-  it("runs check, then mutation since the base, in that order", () => {
+  it("runs check once, with mutation graded since the base", () => {
     expect(
       verificationSteps("abc123").map(({ command, args, env }) => ({
         command,
@@ -56,10 +56,9 @@ describe("verificationSteps", () => {
         env,
       }))
     ).toEqual([
-      { command: "npm", args: ["run", "check"], env: undefined },
       {
         command: "npm",
-        args: ["run", "test:mutation"],
+        args: ["run", "check"],
         env: { MUTATE_DIFF_BASE: "abc123" },
       },
     ]);

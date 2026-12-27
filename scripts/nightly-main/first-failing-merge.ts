@@ -15,18 +15,18 @@ export type VerificationStep = {
 };
 
 /**
- * What the nightly check runs at an installed commit: `check` (formatting, lint,
- * typecheck, boundaries, the full tests, the package checks and Playwright),
- * then mutation over every line changed since `base`, the last commit the
- * check passed on.
+ * What the nightly check runs at an installed commit: `check` (formatting,
+ * lint, typecheck, boundaries, the full tests, mutation, the package checks
+ * and Playwright). `MUTATE_DIFF_BASE` points its mutation run at every line
+ * changed since `base`, the last commit the check passed on: on `main` the
+ * usual base is HEAD itself, and mutation would grade nothing.
  */
 export function verificationSteps(base: string): VerificationStep[] {
   return [
-    { name: "check", command: "npm", args: ["run", "check"] },
     {
-      name: "mutation",
+      name: "check",
       command: "npm",
-      args: ["run", "test:mutation"],
+      args: ["run", "check"],
       env: { MUTATE_DIFF_BASE: base },
     },
   ];
