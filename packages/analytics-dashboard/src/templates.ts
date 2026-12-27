@@ -1,6 +1,6 @@
 import {
   type DashboardDocument,
-  type PlacementSize,
+  type Placement,
   SCHEMA_VERSION,
   type Tab,
 } from "./document";
@@ -14,7 +14,7 @@ export type Template = {
   id: string;
   revision: string;
   name: string;
-  placements: readonly { widgetId: string; size: PlacementSize }[];
+  placements: readonly Omit<Placement, "id">[];
 };
 
 /** The Tab shown when no other is left: empty, unedited. */
@@ -74,13 +74,13 @@ export function mergeTemplates(
       ? [tab]
       : [templateTab(template, tab.id)];
   });
-  const linked = new Set([
+  const hasTabOrSettled = new Set<string | null>([
     // Stryker disable next-line ArrayDeclaration: no Template is settled without the list
     ...(document.settledTemplateIds ?? []),
     ...document.tabs.map(({ templateId }) => templateId),
   ]);
   const added = [...byId.values()]
-    .filter(({ id }) => !linked.has(id))
+    .filter(({ id }) => !hasTabOrSettled.has(id))
     .map((template) => templateTab(template));
   const tabs = [...kept, ...added];
   if (tabs.length === 0) tabs.push(FALLBACK_TAB);
