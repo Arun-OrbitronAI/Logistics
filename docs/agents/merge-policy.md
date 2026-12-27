@@ -34,6 +34,8 @@ true:
    the format of data saved in the browser.
 4. `npm run check` and the automated review are both green.
 
+If any one is false, or you are not sure, a human reviews it.
+
 ## Required checks
 
 Auto-merge relies on CI, not on what the review agent reports. CI's `check`
@@ -48,8 +50,6 @@ job runs `npm run check`, which fails the pull request when any of these fail:
 
 `main`'s ruleset lists `check` as a required status check, so none of these
 can be skipped by a merge.
-
-If any one is false, or you are not sure, a human reviews it.
 
 ## This repository
 
