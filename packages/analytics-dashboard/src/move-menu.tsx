@@ -50,8 +50,8 @@ function ChoiceList({
 }
 
 /**
- * A button that shows or hides a list of choices: the Move menu and *Copy to
- * tab* (GLOSSARY.md). Choosing closes it; where focus goes then is the
+ * A button that shows or hides a list of choices: the Move menu (GLOSSARY.md)
+ * and *Copy to tab*. Choosing closes it; where focus goes then is the
  * chooser's to decide. Escape closes it and gives focus back to the button.
  * `focusKey`, if given, names the button, so focus can be given back to it
  * after a move re-renders the item.

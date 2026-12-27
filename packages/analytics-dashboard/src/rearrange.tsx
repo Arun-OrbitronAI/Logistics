@@ -197,7 +197,7 @@ function copyChoices(at: PlacementAt): MenuChoice[] {
 }
 
 /**
- * A Placement's Move menu and *Copy to tab* (GLOSSARY.md): the way to
+ * A Placement's Move menu (GLOSSARY.md) and *Copy to tab*: the way to
  * rearrange without dragging. Each is an edit; focus returns to the moved
  * Placement and a live region announces the move. A Placement moved to
  * another Tab is followed there, so focus can return to it. *Copy to tab*
