@@ -20,6 +20,6 @@ export class WidgetBoundary extends Component<
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed === false ? this.props.children : null;
   }
 }
