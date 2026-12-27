@@ -78,9 +78,11 @@ Pull requests tabs by that label.
 | a pull request | review       | a review and a merge. The verdict's `## Merge` section says why it could not merge itself. Merging closes its ticket and moves the spec chain along.                |
 
 Take `needs-a-human` off an issue once you have decided. A pull request leaves
-the inbox when it merges or closes. While it carries `needs-a-human`, no agent
-touches it, not even to merge `main` in. To hand it back, answer its findings,
-take the label off, and add `agent:review` if it should be reviewed again.
+the inbox when it merges or closes. While it carries `needs-a-human`,
+`agent-update-branch.yml` does not merge `main` into it, so it can fall behind
+`main` or into conflict with it: merge `main` in yourself, or take the label
+off and the next run does. To hand it back, answer its findings, take the
+label off, and add `agent:review` if it should be reviewed again.
 
 ## The intake rule
 
