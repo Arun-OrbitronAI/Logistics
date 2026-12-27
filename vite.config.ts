@@ -12,4 +12,7 @@ export default defineConfig({
   plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
   resolve: { conditions: ["source", ...defaultClientConditions] },
   ssr: { resolve: { conditions: ["source", ...defaultServerConditions] } },
+  // Running from source, the package's own dependencies are found only when a
+  // page first imports them, and the re-bundle then loads a second React.
+  optimizeDeps: { include: ["zustand", "zustand/vanilla"] },
 });

@@ -1,0 +1,160 @@
+/**
+ * The Dashboard document (ADR 0008): one User's whole Dashboard as a single
+ * versioned value, and every change to it as a pure function. The store and
+ * the interface call these; nothing else edits a document.
+ */
+
+/** The shape this release writes. Any change to it is a breaking change. */
+export const SCHEMA_VERSION = 1;
+
+/** How many Layout columns and rows a Placement spans. */
+export type PlacementSize = { columns: 1 | 2 | 3 | 4; rows: 1 | 2 };
+
+/** One Widget on one Tab. */
+export type Placement = { id: string; widgetId: string; size: PlacementSize };
+
+/**
+ * A named page of Placements. `templateId` links a Tab built from a Template;
+ * `edited` says its User has changed it, so it no longer follows that
+ * Template (ADR 0009).
+ */
+export type Tab = {
+  id: string;
+  name: string;
+  placements: Placement[];
+  templateId: string | null;
+  edited: boolean;
+};
+
+/** One User's Dashboard: its Tabs, in order, and the one shown. */
+export type DashboardDocument = {
+  schemaVersion: typeof SCHEMA_VERSION;
+  tabs: Tab[];
+  activeTabId: string;
+};
+
+/** Where `movePlacement` puts a Placement: a Tab and an index in it. */
+export type PlacementMove = {
+  placementId: string;
+  toTabId: string;
+  toIndex: number;
+};
+
+/** A new, empty Dashboard with one Tab, which is shown. */
+export function createDocument(tab: {
+  id: string;
+  name: string;
+}): DashboardDocument {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    tabs: [{ ...tab, placements: [], templateId: null, edited: false }],
+    activeTabId: tab.id,
+  };
+}
+
+/** The Tab shown: the active one, or the first if none matches. */
+export function activeTab(document: DashboardDocument): Tab {
+  return (
+    document.tabs.find((tab) => tab.id === document.activeTabId) ??
+    document.tabs[0]
+  );
+}
+
+function editTab(
+  document: DashboardDocument,
+  tabId: string,
+  change: (placements: Placement[]) => Placement[]
+): DashboardDocument {
+  return {
+    ...document,
+    tabs: document.tabs.map((tab) =>
+      tab.id === tabId
+        ? { ...tab, placements: change(tab.placements), edited: true }
+        : tab
+    ),
+  };
+}
+
+function findPlacement(document: DashboardDocument, placementId: string) {
+  for (const tab of document.tabs) {
+    const placement = tab.placements.find(({ id }) => id === placementId);
+    if (placement) return { tab, placement };
+  }
+  return null;
+}
+
+/** Appends Placements to the end of a Tab's Layout. */
+export function addPlacements(
+  document: DashboardDocument,
+  tabId: string,
+  placements: Placement[]
+): DashboardDocument {
+  return editTab(document, tabId, (current) => [...current, ...placements]);
+}
+
+/** Removes a Placement from whichever Tab holds it. */
+export function removePlacement(
+  document: DashboardDocument,
+  placementId: string
+): DashboardDocument {
+  const found = findPlacement(document, placementId);
+  if (!found) return document;
+  return editTab(document, found.tab.id, (placements) =>
+    placements.filter(({ id }) => id !== placementId)
+  );
+}
+
+/**
+ * Moves a Placement to an index on a Tab, the same one or another. The index
+ * is clamped to the Tab's Layout; an unknown Placement or Tab changes nothing.
+ */
+export function movePlacement(
+  document: DashboardDocument,
+  move: PlacementMove
+): DashboardDocument {
+  const found = findPlacement(document, move.placementId);
+  if (!found || !document.tabs.some((tab) => tab.id === move.toTabId)) {
+    return document;
+  }
+  const without = removePlacement(document, move.placementId);
+  return editTab(without, move.toTabId, (placements) => {
+    const index = Math.min(Math.max(move.toIndex, 0), placements.length);
+    return [
+      ...placements.slice(0, index),
+      found.placement,
+      ...placements.slice(index),
+    ];
+  });
+}
+
+/** Appends a new, empty Tab. */
+export function addTab(
+  document: DashboardDocument,
+  tab: { id: string; name: string }
+): DashboardDocument {
+  return {
+    ...document,
+    tabs: [
+      ...document.tabs,
+      { ...tab, placements: [], templateId: null, edited: true },
+    ],
+  };
+}
+
+/**
+ * Removes a Tab and its Placements. The last Tab stays: a Dashboard always
+ * has one. Removing the shown Tab shows the one that took its place.
+ */
+export function removeTab(
+  document: DashboardDocument,
+  tabId: string
+): DashboardDocument {
+  const index = document.tabs.findIndex((tab) => tab.id === tabId);
+  if (index < 0 || document.tabs.length === 1) return document;
+  const tabs = document.tabs.filter(({ id }) => id !== tabId);
+  const activeTabId =
+    document.activeTabId === tabId
+      ? tabs[Math.min(index, tabs.length - 1)].id
+      : document.activeTabId;
+  return { ...document, tabs, activeTabId };
+}
