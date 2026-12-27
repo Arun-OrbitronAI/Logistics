@@ -1,0 +1,187 @@
+name: Nightly check of main
+
+# ═══════════════════════════════════════════════════════════════════════════
+# STAGED HERE, NOT LIVE. A change to `.github/` needs a person to merge it
+# (ADR 0014, docs/agents/merge-policy.md), so this file waits for a person
+# to move it:
+#
+#   git mv docs/agents/nightly-main.yml .github/workflows/nightly-main.yml
+#
+# See docs/agents/nightly-main.md.
+#
+# WHAT IT DOES
+#
+#   Every night, on `main`: `npm run check` (which runs the full tests,
+#   mutation and Playwright), with mutation over every line merged since the
+#   last green night. If that fails, it finds the first failing merge, opens a pull
+#   request that reverts it, and takes `agent:implement-spec` off every open
+#   spec, with a comment saying why, so the chain stops building on the break.
+#
+#        ┌────────┐ green                    ┌────────┐
+#        │ verify ├────────► stop            │ revert │──► revert PR
+#        └───┬────┘                          │        │──► chain paused
+#            │ red: first failing merge ────►└────────┘
+#
+# WHAT IT NEEDS
+#
+#   secrets.FACTORY_PAT  — as in docs/agents/factory.md. Only the `revert`
+#                          job has it, and that job runs `git` and `gh`, no
+#                          code from the repository. `verify` runs the
+#                          repository's code at old commits and has only the
+#                          read-only GITHUB_TOKEN.
+#   secrets.GITHUB_TOKEN — the checkout, and `gh run list` to find the last
+#                          green night.
+# ═══════════════════════════════════════════════════════════════════════════
+
+on:
+  schedule:
+    # 03:00 UTC. GitHub turns a schedule off after sixty days with no commits.
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read # the checkout
+  actions: read # `gh run list`, for the last green night
+
+# One night at a time, never cancelled.
+concurrency:
+  group: nightly-main
+  cancel-in-progress: false
+
+jobs:
+  # ── verify ────────────────────────────────────────────────────────────────
+  # Runs the checks on main and, when they fail, searches the merges since
+  # the last green night for the first that fails (scripts/nightly-main.ts).
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    outputs:
+      status: ${{ steps.check.outputs.status }}
+      first_failing: ${{ steps.search.outputs.first_failing }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0 # the search walks main's history
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: pipx install semgrep
+
+      - name: Find the last commit a nightly run passed on
+        id: good
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh run list --workflow nightly-main.yml --branch main \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Check main
+        id: check
+        env:
+          GOOD: ${{ steps.good.outputs.sha }}
+        run: npx tsx scripts/nightly-main.ts ${GOOD:+--good "$GOOD"}
+
+      # A step of its own, with a timeout inside the job's, so a search that
+      # runs out of time still leaves `status=red` and the chain is paused.
+      - name: Find the first failing merge
+        id: search
+        if: failure() && steps.check.outputs.status == 'red'
+        timeout-minutes: 240
+        env:
+          GOOD: ${{ steps.good.outputs.sha }}
+        run: npx tsx scripts/nightly-main.ts --search ${GOOD:+--good "$GOOD"}
+
+      # Bombadil (#43) joins once it lands, as one more entry in
+      # `verificationSteps` (scripts/nightly-main/first-failing-merge.ts), so
+      # a Bombadil failure is searched too.
+
+  # ── revert ────────────────────────────────────────────────────────────────
+  # Opens the revert pull request and pauses the chain. Only `git` and `gh`.
+  revert:
+    needs: verify
+    if: failure() && needs.verify.outputs.status == 'red'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+      SHA: ${{ needs.verify.outputs.first_failing }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.FACTORY_PAT }}
+
+      # Skipped when the search died before it named a merge.
+      - name: Open a pull request that reverts the first failing merge
+        id: revert
+        if: env.SHA != ''
+        run: |
+          branch="nightly/revert-${SHA:0:7}"
+          existing=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+          if [ -n "$existing" ]; then
+            echo "A revert is already open: $existing"
+            echo "url=$existing" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          subject=$(git log -1 --format=%s "$SHA")
+          git config user.name "agent-factory[bot]"
+          git config user.email "agent-factory[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          # A merge commit reverts against its first parent; a squash does not.
+          if [ "$(git rev-list --parents -n 1 "$SHA" | wc -w)" -gt 2 ]; then
+            git revert --no-edit -m 1 "$SHA"
+          else
+            git revert --no-edit "$SHA"
+          fi
+          git push --force origin "$branch"
+          gh label create needs-a-human --color D93F0B --force \
+            --description "Waiting for a person: see docs/agents/factory.md"
+          body=$(printf '%s\n' \
+            "The [nightly check of \`main\`]($RUN_URL) failed. The first merge it fails on is $SHA:" \
+            "" \
+            "> $subject" \
+            "" \
+            "This reverts it. Every open spec's \`agent:implement-spec\` label is off until \`main\` is green again." \
+            "" \
+            "A person reviews and merges this: read the failing run first, since a later merge may be what really needs fixing." \
+            "" \
+            "## Merge Danger" \
+            "" \
+            "**Door:** one-way" \
+            "" \
+            "**Blast Radius:** main")
+          url=$(gh pr create --base main --head "$branch" \
+            --title "Revert \"$subject\"" --body "$body" --label needs-a-human)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # Pause the chain even when the revert could not be opened (a conflict
+      # with a later merge, or a search that never named a merge): building
+      # on a broken main is the thing to stop.
+      - name: Take agent:implement-spec off every open spec
+        if: ${{ !cancelled() }}
+        env:
+          REVERT_URL: ${{ steps.revert.outputs.url }}
+        run: |
+          if [ -n "$SHA" ]; then
+            found="the first merge it fails on is $SHA"
+            revert=${REVERT_URL:-"none: git could not revert it cleanly, see the run"}
+          else
+            found="the search for the first failing merge did not finish"
+            revert="none: see the run"
+          fi
+          comment=$(printf '%s\n' \
+            "<!-- factory:status -->" \
+            "Paused: the [nightly check of \`main\`]($RUN_URL) failed, and $found." \
+            "" \
+            "Revert pull request: $revert" \
+            "" \
+            "The chain would build more tickets on top of the break, so \`agent:implement-spec\` is off this spec. Put it back once \`main\` is green again.")
+          for spec in $(gh issue list --label agent:implement-spec --state open \
+            --limit 100 --json number --jq '.[].number'); do
+            gh issue edit "$spec" --remove-label agent:implement-spec
+            gh issue comment "$spec" --body "$comment"
+          done

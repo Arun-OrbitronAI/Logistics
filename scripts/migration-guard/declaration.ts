@@ -1,4 +1,4 @@
-// A pull request may lose data on purpose (ADR 0015). It says so in its body,
+// A pull request may lose data on purpose (ADR 0016). It says so in its body,
 // under a "## Data loss" heading, one bullet per table or column it loses:
 //
 //   ## Data loss

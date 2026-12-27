@@ -1,5 +1,6 @@
 import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
+import "@arun-orbitronai/analytics-dashboard/shadcn.css";
 import { Link } from "react-router";
 import { stubDocument, stubWidgets } from "~/components/dashboard/stub-widgets";
 import { requireUser } from "~/lib/services.server";
@@ -16,7 +17,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="mx-auto max-w-6xl space-y-4 p-8">
+    <main className="mx-auto max-w-7xl space-y-4 p-8">
       <header className="flex items-baseline justify-between">
         <h1 className="text-3xl font-semibold">Dashboard</h1>
         <p className="text-sm text-muted-foreground">

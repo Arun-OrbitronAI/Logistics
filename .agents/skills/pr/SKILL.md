@@ -171,4 +171,4 @@ The blast radius is the potential impact or scope of the changes introduced by t
 
 ### Data loss
 
-Add this section only when a migration loses a table, column, row or value on purpose. `npm run check:migrations` fails until the body names each one (ADR 0015): one bullet per table or column, with why, e.g. ``- `users.role`: replaced by access_level, copied first``.
+Add this section only when a migration loses a table, column, row or value on purpose. `npm run check:migrations` fails until the body names each one (ADR 0016): one bullet per table or column, with why, e.g. ``- `users.role`: replaced by access_level, copied first``.

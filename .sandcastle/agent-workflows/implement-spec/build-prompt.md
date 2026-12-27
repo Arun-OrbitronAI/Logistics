@@ -12,6 +12,11 @@ Read CODING_STANDARDS.md.
   test can call, never inline in a component.
 - Tests ship in this ticket. End with more passing tests than you started
   with.
+- When `.sandcastle/acceptance/ticket-<n>.json` exists for this ticket, the
+  tests it lists are the ticket's acceptance tests, written before you
+  started. Make them pass; never change them or the manifest:
+  `npm run lint:acceptance` fails the pull request if you do (ADR 0015). If
+  one is wrong, say so in /tmp/pr-body.md.
 - The review workflow checks you against the ticket's "Done when". Reread it
   before you stop.
 - `npm run build` must pass too.

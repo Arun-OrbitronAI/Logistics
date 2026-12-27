@@ -1,7 +1,9 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { useStore } from "zustand";
 import type { Placement } from "./document";
 import type { DashboardStore, PlacementResult } from "./store";
 import { usePlacementData } from "./use-placement-data";
+import { NEAR_VIEWPORT, useInViewport } from "./viewport";
 import type { RegisteredWidget } from "./widget";
 import { WidgetBoundary } from "./widget-boundary";
 
@@ -43,7 +45,7 @@ function Body({
         <button
           type="button"
           onClick={onRetry}
-          className="ad:rounded-ad ad:border ad:border-ad-border ad:px-3 ad:py-1 ad:text-sm"
+          className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
           Retry
         </button>
@@ -65,6 +67,35 @@ function Body({
   );
 }
 
+function Header({
+  titleId,
+  title,
+  busy,
+  onRefresh,
+}: {
+  titleId: string;
+  title: string;
+  busy: boolean;
+  onRefresh: () => void;
+}) {
+  return (
+    <header className="ad:flex ad:items-center ad:justify-between ad:gap-2">
+      <h3 id={titleId} className="ad:text-sm ad:font-medium">
+        {title}
+      </h3>
+      <button
+        type="button"
+        onClick={onRefresh}
+        disabled={busy}
+        aria-label={`Refresh ${title}`}
+        className="ad:rounded-ad ad:px-2 ad:text-sm ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+      >
+        ↻
+      </button>
+    </header>
+  );
+}
+
 function Status({ result }: { result: PlacementResult }) {
   const stale = result.loaded !== null && result.failed;
   return (
@@ -83,8 +114,29 @@ function Status({ result }: { result: PlacementResult }) {
 }
 
 /**
+ * Whether a Placement should have loaded (it has come near the viewport, or
+ * fetched before) and may poll (it is on screen). `ref` goes on the element
+ * that is watched.
+ */
+function usePlacementVisibility(store: DashboardStore, placementId: string) {
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const fetchedBefore = useStore(
+    store,
+    (state) => placementId in state.results
+  );
+  const near = useInViewport(element, NEAR_VIEWPORT);
+  const onScreen = useInViewport(element);
+  return { ref: setElement, mounted: near || fetchedBefore, live: onScreen };
+}
+
+/**
  * Everything around a Placement's Widget (ADR 0010): its title, its loading,
  * empty, error and stale states, when it last refreshed, and its refresh.
+ *
+ * It loads its Widget and data only once it comes near the viewport, and
+ * keeps them after. A Placement that has fetched before, on a Tab shown
+ * again, loads at once and shows its last data meanwhile. It polls only while
+ * it is on screen and the page is visible.
  */
 export function Frame({
   store,
@@ -95,33 +147,31 @@ export function Frame({
   placement: Placement;
   widget: RegisteredWidget;
 }) {
-  const { result, refresh } = usePlacementData(store, widget, placement.id);
+  const { ref, mounted, live } = usePlacementVisibility(store, placement.id);
+  const { result, refresh } = usePlacementData(store, widget, {
+    placementId: placement.id,
+    mounted,
+    live,
+  });
   const titleId = useId();
   const { title } = widget.meta;
   const state = frameState(result, widget.isEmpty);
   return (
     <article
+      ref={ref}
       aria-labelledby={titleId}
       aria-busy={result.fetching}
       data-state={state}
       data-columns={placement.size.columns}
       data-rows={placement.size.rows}
-      className="ad-placement ad:flex ad:flex-col ad:gap-3 ad:rounded-ad ad:border ad:border-ad-border ad:p-4"
+      className="ad-placement ad:flex ad:flex-col ad:gap-3 ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-card ad:p-4 ad:text-ad-card-foreground"
     >
-      <header className="ad:flex ad:items-center ad:justify-between ad:gap-2">
-        <h3 id={titleId} className="ad:text-sm ad:font-medium">
-          {title}
-        </h3>
-        <button
-          type="button"
-          onClick={refresh}
-          disabled={result.fetching}
-          aria-label={`Refresh ${title}`}
-          className="ad:rounded-ad ad:px-2 ad:text-sm ad:disabled:opacity-50"
-        >
-          ↻
-        </button>
-      </header>
+      <Header
+        titleId={titleId}
+        title={title}
+        busy={result.fetching}
+        onRefresh={refresh}
+      />
       <div className="ad:min-h-0 ad:flex-1">
         <Body
           state={state}

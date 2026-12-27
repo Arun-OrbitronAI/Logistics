@@ -48,8 +48,69 @@ test("a Product's layered rule overrides a token (ADR 0011)", async ({
   await expect(frame).toHaveCSS("border-color", "rgb(255, 0, 0)");
 });
 
+test("the Layout reflows to 4, 3, 2 and 1 columns by its width", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const layout = page
+    .getByRole("region", { name: "Dashboard" })
+    .locator(".ad-layout");
+  const columns = () =>
+    layout.evaluate(
+      (grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length
+    );
+
+  for (const [width, expected] of [
+    [1440, 4],
+    [1100, 3],
+    [800, 2],
+    [500, 1],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(columns).toBe(expected);
+  }
+});
+
+test("a Placement far below the fold loads only when scrolled near", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 400, height: 300 });
+  await signIn(page);
+  await page.goto("/dashboard");
+
+  const feed = page.getByRole("article", { name: "Task feed" });
+  await expect(
+    page.getByRole("article", { name: "Open tasks" }).getByText("12")
+  ).toBeVisible();
+  await expect(feed).toHaveAttribute("aria-busy", "true");
+  await expect(feed.getByText("This widget could not load.")).toHaveCount(0);
+
+  await feed.scrollIntoViewIfNeeded();
+  await expect(feed.getByText("This widget could not load.")).toBeVisible();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(feed.getByText("This widget could not load.")).toHaveCount(1);
+});
+
 test("the Dashboard asks for sign-in first", async ({ page }) => {
   await page.goto("/dashboard");
 
   await expect(page).toHaveURL(/\/login/);
+});
+
+test("the host's shadcn variables theme the Frame, dark under .dark (shadcn.css)", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const frame = page.getByRole("article", { name: "Open tasks" });
+
+  await page.addStyleTag({ content: ":root { --card: rgb(1, 2, 3); }" });
+  await expect(frame).toHaveCSS("background-color", "rgb(1, 2, 3)");
+
+  // A `.dark` below the root: the Frame re-reads the host's dark --card.
+  await page.addStyleTag({ content: ".dark { --card: rgb(4, 5, 6); }" });
+  await page.locator("main").evaluate((main) => main.classList.add("dark"));
+  await expect(frame).toHaveCSS("background-color", "rgb(4, 5, 6)");
 });

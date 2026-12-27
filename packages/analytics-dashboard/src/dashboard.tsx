@@ -10,16 +10,24 @@ export type DashboardProps = {
   widgets: readonly Widget[];
   /** The Dashboard document to show. Read once, when the Dashboard mounts. */
   document: DashboardDocument;
+  /**
+   * The Tab to show, in place of the document's active Tab. A Tab not shown
+   * unmounts, and keeps its last data for when it is shown again.
+   */
+  activeTabId?: string;
 };
 
 /**
  * A User's Dashboard: the shown Tab's Placements, each in a Frame that loads
  * its own data. Throws on a bad `widgets` list.
  */
-export function Dashboard({ widgets, document }: DashboardProps) {
+export function Dashboard({ widgets, document, activeTabId }: DashboardProps) {
   const registry = useMemo(() => registerWidgets(widgets), [widgets]);
   const [store] = useState(() => createDashboardStore(document));
-  const tab = activeTab(useStore(store, (state) => state.document));
+  const stored = useStore(store, (state) => state.document);
+  const tab = activeTab(
+    activeTabId === undefined ? stored : { ...stored, activeTabId }
+  );
   const placements = tab.placements.flatMap((placement) => {
     const widget = registry.get(placement.widgetId);
     return widget ? [{ placement, widget }] : [];

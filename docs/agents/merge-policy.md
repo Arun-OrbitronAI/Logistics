@@ -43,7 +43,7 @@ job runs `npm run check`, which fails the pull request when any of these fail:
 
 - the migration guard (`npm run check:migrations`): snapshot drift, an edited
   merged migration, or data a new migration loses that the body does not
-  declare under `## Data loss` (ADR 0015);
+  declare under `## Data loss` (ADR 0016);
 - the tests, including every vitest-axe assertion, and the access-rules table
   (`app/test/access-rules.test.ts`);
 - Stryker on the lines the pull request changed (`npm run test:mutation`,
