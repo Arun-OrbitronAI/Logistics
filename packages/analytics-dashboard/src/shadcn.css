@@ -1,7 +1,9 @@
 /*
  * Opt-in (ADR 0011): import after styles.css to theme the framework from a
- * shadcn/ui Product's own variables. Each `--ad-x` reads `var(--x)`, again on
- * `.dark`, so a `.dark` below the root re-reads the dark values. The plain
+ * shadcn/ui Product's own variables. Each `--ad-x` reads `var(--x)`. Each
+ * colour reads it again on `.dark`, so a `.dark` below the root re-reads the
+ * dark values; the radius and the font have no dark value, so a `.dark` never
+ * resets an override of theirs. The plain
  * selectors outrank the zero-specificity defaults in the same layer, and any
  * `--ad-*` the Product sets itself, unlayered, still wins.
  */
@@ -31,6 +33,9 @@
     --ad-chart-3: var(--chart-3);
     --ad-chart-4: var(--chart-4);
     --ad-chart-5: var(--chart-5);
+  }
+
+  :root {
     --ad-radius: var(--radius);
     --ad-font-sans: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   }

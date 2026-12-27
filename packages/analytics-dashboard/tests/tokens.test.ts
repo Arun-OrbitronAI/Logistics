@@ -45,8 +45,12 @@ describe("the --ad-* tokens", () => {
   });
 
   it("4. are each mapped by shadcn.css to shadcn's variable of the same name", () => {
-    const mapping = declarations(source("shadcn.css"), ":root, .dark");
+    const shadcn = source("shadcn.css");
+    const colors = declarations(shadcn, ":root, .dark");
+    const mapping = new Map([...colors, ...declarations(shadcn, ":root")]);
 
+    // Only a colour is re-read on `.dark`, as only a colour has a dark default.
+    expect(sorted(colors.keys())).toEqual(sorted(COLOR_TOKENS));
     expect(sorted(mapping.keys())).toEqual(sorted(PUBLIC_TOKENS));
     for (const [token, value] of mapping) {
       expect(value).toMatch(
