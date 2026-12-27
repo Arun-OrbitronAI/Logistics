@@ -11,12 +11,14 @@ import { claudeAgent, outputDir, required } from "../shared/common";
 import { meterCost } from "../shared/cost";
 import {
   buildManifest,
+  changedPaths,
   commitMessage,
   isAcceptanceTest,
   isPlaywrightTest,
   manifestPath,
   notFailingInPlaywright,
   notFailingInVitest,
+  ticketTitle,
 } from "./protect";
 
 // The acceptance step: runs before implement, on the ticket's branch. The
@@ -26,16 +28,18 @@ import {
 // them with their manifest. From then on `npm run lint:acceptance` fails any
 // later commit that changes them (ADR 0015).
 
-const ticket = Number(required("TICKET"));
-if (!Number.isInteger(ticket) || ticket <= 0) {
-  console.error(`TICKET must be an issue number, not '${process.env.TICKET}'.`);
-  process.exit(1);
-}
-
 const fail = (message: string): never => {
   console.error(message);
   process.exit(1);
 };
+
+const ticket = Number(required("TICKET"));
+if (!Number.isInteger(ticket) || ticket <= 0) {
+  fail(`TICKET must be an issue number, not '${process.env.TICKET}'.`);
+}
+
+/** Where the workflow writes the ticket, as the prompts say. */
+const TICKET_FILE = "/tmp/ticket.md";
 
 const meter = meterCost("acceptance");
 await sandcastle
@@ -49,14 +53,13 @@ await sandcastle
   .finally(meter.writeCost);
 
 // 1. Only tests, and only at the seams.
-const changed = execFileSync(
-  "git",
-  ["status", "--porcelain", "--untracked-files=all"],
-  { encoding: "utf8" }
-)
-  .split("\n")
-  .filter(Boolean)
-  .map((line) => line.slice(3));
+const changed = changedPaths(
+  execFileSync(
+    "git",
+    ["status", "--porcelain=v1", "-z", "--untracked-files=all"],
+    { encoding: "utf8" }
+  )
+);
 if (changed.length === 0)
   fail(`The agent wrote no acceptance tests for #${ticket}.`);
 const strays = changed.filter((file) => !isAcceptanceTest(file));
@@ -121,10 +124,7 @@ fs.writeFileSync(
   `${JSON.stringify(manifest, null, 2)}\n`
 );
 
-const title = fs
-  .readFileSync("/tmp/ticket.md", "utf8")
-  .split("\n")[0]
-  .replace(/^#\s*/, "");
+const title = ticketTitle(fs.readFileSync(TICKET_FILE, "utf8"));
 execFileSync("git", ["add", manifestPath(ticket), ...changed], {
   stdio: "inherit",
 });

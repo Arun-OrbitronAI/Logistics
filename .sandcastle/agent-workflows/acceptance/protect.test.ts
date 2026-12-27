@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildManifest,
   changedFiles,
+  changedPaths,
   commitMessage,
   isAcceptanceCommit,
   isAcceptanceTest,
@@ -12,6 +13,7 @@ import {
   notFailingInVitest,
   protectedPaths,
   sha256,
+  ticketTitle,
   violations,
 } from "./protect";
 
@@ -205,5 +207,29 @@ describe("red before green", () => {
       })
     ).toEqual(["no test ran"]);
     expect(() => notFailingInPlaywright({ stats: { expected: 0 } })).toThrow();
+  });
+});
+
+describe("the step's inputs", () => {
+  it("reads the paths from git status, with both paths of a rename", () => {
+    expect(
+      changedPaths(
+        "?? e2e/tabs.acceptance.spec.ts\0 M app/a b.ts\0R  e2e/new.acceptance.spec.ts\0app/old.ts\0C  x.ts\0y.ts\0"
+      )
+    ).toEqual([
+      "e2e/tabs.acceptance.spec.ts",
+      "app/a b.ts",
+      "e2e/new.acceptance.spec.ts",
+      "app/old.ts",
+      "x.ts",
+      "y.ts",
+    ]);
+    expect(changedPaths("")).toEqual([]);
+  });
+
+  it("takes the ticket's title from its first line", () => {
+    expect(ticketTitle("# Add a Tab \n\nBody")).toBe("Add a Tab");
+    expect(ticketTitle("#Add a Tab")).toBe("Add a Tab");
+    expect(ticketTitle("Add a # Tab")).toBe("Add a # Tab");
   });
 });

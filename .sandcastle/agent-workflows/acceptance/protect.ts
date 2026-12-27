@@ -161,3 +161,22 @@ export const notFailingInPlaywright = (report: unknown): string[] => {
   if (unexpected === 0) return ["no test ran"];
   return [];
 };
+
+/**
+ * The paths in `git status --porcelain=v1 -z` output. A rename or copy
+ * gives both its paths, so a moved file outside the seams is still caught.
+ */
+export const changedPaths = (porcelain: string): string[] => {
+  const entries = porcelain.split("\0").filter(Boolean);
+  const paths: string[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const status = entries[i].slice(0, 2);
+    paths.push(entries[i].slice(3));
+    if (/[RC]/.test(status)) paths.push(entries[++i]);
+  }
+  return paths;
+};
+
+/** A ticket's title: the first line of its Markdown, without the `#`. */
+export const ticketTitle = (markdown: string): string =>
+  markdown.split("\n")[0].replace(/^#\s*/, "").trim();
