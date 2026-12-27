@@ -1,5 +1,5 @@
 import { Autosave } from "./autosave";
-import { createDocument, type DashboardDocument } from "./document";
+import { createDocument, type DashboardDocument, showTab } from "./document";
 import { newId } from "./ids";
 import type { PersistenceAdapter, StoredDocument } from "./persistence";
 import {
@@ -120,6 +120,21 @@ export class DashboardSession {
     if (document === current) return;
     this.store.setState({ document });
     autosave.schedule(document);
+  };
+
+  /**
+   * Shows a Tab. Choosing a Tab is not an edit (ADR 0009): a Dashboard never
+   * saved stays unsaved, and a read-only document shows its Tabs unsaved too.
+   */
+  show = (tabId: string) => {
+    const autosave = this.#autosave;
+    if (!autosave) return;
+    // The document arrives with the autosave queue, in `#load`.
+    const current = this.store.getState().document as DashboardDocument;
+    const document = showTab(current, tabId);
+    if (document === current) return;
+    this.store.setState({ document });
+    if (!isFromNewerRelease(document)) autosave.note(document);
   };
 
   /** Resolves a conflict with the stored document. */

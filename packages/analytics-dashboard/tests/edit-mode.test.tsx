@@ -1,6 +1,6 @@
 // Edit mode and Tabs (issue #39): *Customize* / *Done*, a tab bar editable
-// only in Edit mode, removing a Placement, and adding, renaming and deleting
-// Tabs with at least one always left. Each edit autosaves.
+// only in Edit mode, removing a Placement, and adding and renaming Tabs.
+// Each edit autosaves. Deleting a Tab is in delete-tab.test.tsx.
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
@@ -178,36 +178,5 @@ describe("managing Tabs", () => {
     click("Orders");
 
     expect(tabName()).toHaveProperty("value", "Orders");
-  });
-
-  it("deletes the shown Tab, shows the next, and saves", async () => {
-    const { storage } = await renderEditable(widgets, twoTabs());
-    click("Customize");
-
-    click("Delete tab");
-
-    expect(tabNames()).toEqual(["Orders", "Add tab"]);
-    expect(placementTitles()).toEqual(["Title of orders"]);
-    const stored = await savedDocument(storage);
-    expect(stored.tabs.map(({ id }) => id)).toEqual(["orders"]);
-    expect(stored.activeTabId).toBe("orders");
-  });
-
-  it("keeps the last Tab: Delete tab is disabled, and says why", async () => {
-    await renderEditable(widgets, twoTabs());
-    click("Customize");
-    expect(button("Delete tab")).toHaveProperty("disabled", false);
-    expect(
-      screen.queryByText("A Dashboard keeps at least one Tab.")
-    ).toBeNull();
-
-    click("Delete tab");
-
-    const remove = button("Delete tab");
-    expect(remove).toHaveProperty("disabled", true);
-    const hint = screen.getByText("A Dashboard keeps at least one Tab.");
-    expect(remove.getAttribute("aria-describedby")).toBe(hint.id);
-    fireEvent.click(remove);
-    expect(tabNames()).toEqual(["Orders", "Add tab"]);
   });
 });

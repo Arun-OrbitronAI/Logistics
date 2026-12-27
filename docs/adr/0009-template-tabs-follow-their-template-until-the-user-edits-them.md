@@ -18,6 +18,11 @@ new and not settled is appended as a Template Tab, so a User who gains a Role
 gets its Templates. A first-time User's Dashboard is not saved until their
 first edit, so until then it is simply rebuilt from the current Templates.
 
+Choosing which Tab to show is not an edit. It changes the active Tab in the
+Dashboard document, and is saved only with a Dashboard that has already been
+saved, or along with an edit on its way. So a first-time User who only looks
+from Tab to Tab still saves nothing.
+
 ## Considered Options
 
 - **One "customized" flag for the whole Dashboard.** Simpler, but any edit,

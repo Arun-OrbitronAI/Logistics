@@ -32,7 +32,7 @@ function containFocus(event: KeyboardEvent<HTMLElement>) {
 
 /**
  * A modal dialog over the page, titled, that keeps focus inside it. Escape
- * closes it when it has `onClose`; an `alert` asks for a choice instead.
+ * closes it when it has `onClose`. An `alert` interrupts to ask for a choice.
  */
 export function Modal({
   title,

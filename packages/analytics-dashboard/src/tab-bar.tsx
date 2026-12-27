@@ -1,4 +1,5 @@
 import { type FormEvent, useId } from "react";
+import { DeleteTab } from "./delete-tab";
 import type { Tab } from "./document";
 
 /**
@@ -49,37 +50,8 @@ export function TabBar({
   );
 }
 
-/** Deletes the shown Tab, or says why the last one cannot be. */
-function DeleteTab({
-  canDelete,
-  onDelete,
-}: {
-  canDelete: boolean;
-  onDelete: () => void;
-}) {
-  const hintId = useId();
-  return (
-    <>
-      <button
-        type="button"
-        onClick={onDelete}
-        disabled={!canDelete}
-        aria-describedby={canDelete ? undefined : hintId}
-        className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:text-ad-destructive ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
-      >
-        Delete tab
-      </button>
-      {!canDelete && (
-        <p id={hintId} className="ad:text-xs ad:text-ad-muted-foreground">
-          A Dashboard keeps at least one Tab.
-        </p>
-      )}
-    </>
-  );
-}
-
 /**
- * Edit mode's controls for the shown Tab: rename it, or delete it. The last
+ * Edit mode's controls for the shown Tab: rename it, or delete it once confirmed. The last
  * Tab cannot be deleted: a Dashboard always keeps one. Key it by the Tab's
  * id, so a name typed for one Tab does not stay for the next.
  */
@@ -121,7 +93,7 @@ export function TabSettings({
       >
         Rename
       </button>
-      <DeleteTab canDelete={canDelete} onDelete={onDelete} />
+      <DeleteTab tab={tab} canDelete={canDelete} onDelete={onDelete} />
     </form>
   );
 }

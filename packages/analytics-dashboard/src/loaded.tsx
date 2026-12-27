@@ -14,6 +14,7 @@ import {
 } from "./document";
 import { Frame } from "./frame";
 import { newId } from "./ids";
+import { isFromNewerRelease } from "./read-document";
 import type { DashboardSession } from "./session";
 import { TabBar, TabSettings } from "./tab-bar";
 import type { RegisteredWidget } from "./widget";
@@ -38,13 +39,52 @@ const addWidgets =
       }))
     );
 
+type Change = (document: DashboardDocument) => DashboardDocument;
+
+/**
+ * What the User does to the Dashboard from the Tab they are shown. An edit is
+ * made with that Tab active, so it lands where they are looking when the
+ * Product chose the Tab. The Product is told each time the Tab to show
+ * changes.
+ */
+function shownTabActions(
+  session: DashboardSession,
+  shownId: string,
+  onActiveTabChange: ((tabId: string) => void) | undefined
+) {
+  const tell = (tabId: string) => {
+    if (tabId !== shownId) onActiveTabChange?.(tabId);
+  };
+  return {
+    edit(change: Change) {
+      let next = shownId;
+      session.edit((current) => {
+        const shown = showTab(current, shownId);
+        const changed = change(shown);
+        if (changed === shown) return current;
+        next = changed.activeTabId;
+        return changed;
+      });
+      tell(next);
+    },
+    show(tabId: string) {
+      session.show(tabId);
+      tell(tabId);
+    },
+  };
+}
+
+type Actions = ReturnType<typeof shownTabActions>;
+
 function Placements({
   session,
+  actions,
   tab,
   editing,
   registry,
 }: {
   session: DashboardSession;
+  actions: Actions;
   tab: Tab;
   editing: boolean;
   registry: Map<string, RegisteredWidget>;
@@ -74,7 +114,7 @@ function Placements({
             onRemove={
               editing
                 ? () =>
-                    session.edit((document) =>
+                    actions.edit((document) =>
                       removePlacement(document, placement.id)
                     )
                 : undefined
@@ -140,49 +180,53 @@ function useEditMode() {
   };
 }
 
-/** The tab bar, and the buttons that enter, leave and use Edit mode. */
+/**
+ * The tab bar, and the buttons that enter, leave and use Edit mode. A
+ * read-only document has no Edit mode.
+ */
 function Toolbar({
-  session,
+  actions,
   document,
   tab,
   mode,
 }: {
-  session: DashboardSession;
+  actions: Actions;
   document: DashboardDocument;
   tab: Tab;
   mode: ReturnType<typeof useEditMode>;
 }) {
-  const { edit } = session;
   return (
     <div className="ad:mb-4 ad:flex ad:flex-wrap ad:items-center ad:justify-between ad:gap-2">
       <TabBar
         tabs={document.tabs}
         shownId={tab.id}
         editing={mode.editing}
-        onShow={(tabId) => edit((current) => showTab(current, tabId))}
-        onAdd={() => edit(addTabAndShow)}
+        onShow={actions.show}
+        onAdd={() => actions.edit(addTabAndShow)}
       />
-      <EditButtons
-        editing={mode.editing}
-        addWidgetsButton={mode.addWidgetsButton}
-        onAddWidgets={mode.openCatalog}
-        onToggle={mode.toggle}
-      />
+      {!isFromNewerRelease(document) && (
+        <EditButtons
+          editing={mode.editing}
+          addWidgetsButton={mode.addWidgetsButton}
+          onAddWidgets={mode.openCatalog}
+          onToggle={mode.toggle}
+        />
+      )}
     </div>
   );
 }
 
 /** Edit mode's rename and delete, for the shown Tab. */
 function ShownTabSettings({
-  session,
+  actions,
   document,
   tab,
 }: {
-  session: DashboardSession;
+  actions: Actions;
   document: DashboardDocument;
   tab: Tab;
 }) {
-  const { edit } = session;
+  const { edit } = actions;
   return (
     <TabSettings
       key={tab.id}
@@ -198,33 +242,36 @@ function ShownTabSettings({
  * A loaded Dashboard: its tab bar and its shown Tab. *Customize* enters Edit
  * mode, where the User adds Widgets from the Catalog, removes Placements, and
  * adds, renames and deletes Tabs; *Done* leaves it. Each edit goes through
- * the session, which saves it.
+ * the session, which saves it. Choosing a Tab is not an edit (ADR 0009).
  */
 export function LoadedDashboard({
   session,
   document,
   activeTabId,
+  onActiveTabChange,
   registry,
 }: {
   session: DashboardSession;
   document: DashboardDocument;
   activeTabId: string | undefined;
+  onActiveTabChange: ((tabId: string) => void) | undefined;
   registry: Map<string, RegisteredWidget>;
 }) {
   const mode = useEditMode();
-  const { edit } = session;
   const tab = activeTab(
     activeTabId === undefined ? document : { ...document, activeTabId }
   );
+  const actions = shownTabActions(session, tab.id, onActiveTabChange);
   return (
     <>
-      <Toolbar session={session} document={document} tab={tab} mode={mode} />
+      <Toolbar actions={actions} document={document} tab={tab} mode={mode} />
       {mode.editing && (
-        <ShownTabSettings session={session} document={document} tab={tab} />
+        <ShownTabSettings actions={actions} document={document} tab={tab} />
       )}
       <h2 className="ad:mb-4 ad:text-lg ad:font-semibold">{tab.name}</h2>
       <Placements
         session={session}
+        actions={actions}
         tab={tab}
         editing={mode.editing}
         registry={registry}
@@ -235,7 +282,7 @@ export function LoadedDashboard({
           tabs={document.tabs}
           initialTabId={tab.id}
           onAdd={(tabId, widgets) => {
-            edit(addWidgets(tabId, widgets));
+            actions.edit(addWidgets(tabId, widgets));
             mode.closeCatalog();
           }}
           onClose={mode.closeCatalog}

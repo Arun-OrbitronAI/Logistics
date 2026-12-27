@@ -6,6 +6,7 @@ import { LoadedDashboard } from "./loaded";
 import type { PersistenceAdapter } from "./persistence";
 import { isFromNewerRelease } from "./read-document";
 import { DashboardSession } from "./session";
+import type { DashboardStore } from "./store";
 import { type RegisteredWidget, registerWidgets, type Widget } from "./widget";
 
 export type DashboardProps = {
@@ -18,9 +19,17 @@ export type DashboardProps = {
   adapter: PersistenceAdapter;
   /**
    * The Tab to show, in place of the document's active Tab. A Tab not shown
-   * unmounts, and keeps its last data for when it is shown again.
+   * unmounts, and keeps its last data for when it is shown again. With it,
+   * the Product decides the Tab: pass `onActiveTabChange` too, and answer it
+   * with the new `activeTabId`, or the tab bar cannot change the Tab.
    */
   activeTabId?: string;
+  /**
+   * Called with a Tab's id when the User's action asks for that Tab to be
+   * shown: choosing it on the tab bar, adding it, or deleting the Tab shown
+   * before it.
+   */
+  onActiveTabChange?: (tabId: string) => void;
 };
 
 const SAVE_STATUS: Record<SaveStatus, string> = {
@@ -35,10 +44,12 @@ const SAVE_STATUS: Record<SaveStatus, string> = {
 function Body({
   session,
   activeTabId,
+  onActiveTabChange,
   registry,
 }: {
   session: DashboardSession;
   activeTabId: string | undefined;
+  onActiveTabChange: ((tabId: string) => void) | undefined;
   registry: Map<string, RegisteredWidget>;
 }) {
   const { store } = session;
@@ -50,6 +61,7 @@ function Body({
         session={session}
         document={document}
         activeTabId={activeTabId}
+        onActiveTabChange={onActiveTabChange}
         registry={registry}
       />
     );
@@ -97,18 +109,20 @@ export function DashboardView({
   widgets,
   session,
   activeTabId,
-}: {
-  widgets: readonly Widget[];
-  session: DashboardSession;
-  activeTabId?: string;
-}) {
+  onActiveTabChange,
+}: Omit<DashboardProps, "adapter"> & { session: DashboardSession }) {
   const registry = useMemo(() => registerWidgets(widgets), [widgets]);
   const saveStatus = useStore(session.store, (state) => state.saveStatus);
   const conflict = useStore(session.store, (state) => state.conflict);
   return (
     <section aria-label="Dashboard" className="ad-root">
       <NewerReleaseNotice store={session.store} />
-      <Body session={session} activeTabId={activeTabId} registry={registry} />
+      <Body
+        session={session}
+        activeTabId={activeTabId}
+        onActiveTabChange={onActiveTabChange}
+        registry={registry}
+      />
       <div className="ad:mt-2 ad:flex ad:items-center ad:gap-2">
         <output className="ad:block ad:text-xs ad:text-ad-muted-foreground">
           {SAVE_STATUS[saveStatus]}
@@ -139,15 +153,9 @@ export function DashboardView({
  * each edit, with the shown Tab's Placements each in a Frame that loads its
  * own data. Throws on a bad `widgets` list.
  */
-export function Dashboard({ widgets, adapter, activeTabId }: DashboardProps) {
+export function Dashboard({ adapter, ...shown }: DashboardProps) {
   const [session] = useState(() => new DashboardSession(adapter));
   // Stryker disable next-line ArrayDeclaration: the session never changes
   useEffect(() => session.mount(), [session]);
-  return (
-    <DashboardView
-      widgets={widgets}
-      session={session}
-      activeTabId={activeTabId}
-    />
-  );
+  return <DashboardView {...shown} session={session} />;
 }
