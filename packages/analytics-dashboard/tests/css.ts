@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -41,6 +41,11 @@ export function source(file: string): string {
   return readFileSync(`${root}src/${file}`, "utf8");
 }
 
+/** Every file in the package's `src/`, by name. */
+export function sourceFiles(): string[] {
+  return readdirSync(`${root}src`, { recursive: true, encoding: "utf8" });
+}
+
 /**
  * The stylesheet as the build ships it: Tailwind's CLI with --minify, which
  * drops any selector the browser would reject.
@@ -53,12 +58,18 @@ export function compiledStyles(): string {
   );
 }
 
-/** The custom properties every rule with this exact selector declares. */
+/**
+ * The custom properties every rule with this selector declares. Whitespace in
+ * the selector matches any whitespace, so `:root, .dark` finds a selector list
+ * however it is wrapped.
+ */
 export function declarations(
   css: string,
   selector: string
 ): Map<string, string> {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = selector
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/\s+/g, "\\s*");
   const found = new Map<string, string>();
   for (const [, body] of css.matchAll(
     new RegExp(`(?:^|[{};\\s])${escaped}\\s*\\{([^{}]*)\\}`, "g")

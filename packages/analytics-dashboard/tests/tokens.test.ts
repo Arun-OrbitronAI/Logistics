@@ -9,6 +9,7 @@ import {
   declarations,
   PUBLIC_TOKENS,
   source,
+  sourceFiles,
 } from "./css";
 
 const styles = source("styles.css");
@@ -44,7 +45,7 @@ describe("the --ad-* tokens", () => {
   });
 
   it("4. are each mapped by shadcn.css to shadcn's variable of the same name", () => {
-    const mapping = declarations(source("shadcn.css"), ":root,\n  .dark");
+    const mapping = declarations(source("shadcn.css"), ":root, .dark");
 
     expect(sorted(mapping.keys())).toEqual(sorted(PUBLIC_TOKENS));
     for (const [token, value] of mapping) {
@@ -57,7 +58,7 @@ describe("the --ad-* tokens", () => {
   it("5. back every colour utility, and are the only --ad-* the package reads", () => {
     const utilities = declarations(styles, "@theme inline");
     const read = [
-      ...["styles.css", "dashboard.tsx", "frame.tsx"]
+      ...sourceFiles()
         .map(source)
         .join("\n")
         .matchAll(/var\((--ad-[\w-]+)/g),
