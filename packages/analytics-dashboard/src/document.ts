@@ -131,6 +131,44 @@ export function movePlacement(
   });
 }
 
+/**
+ * Copies a Placement to the end of a Tab, as a new Placement with `copyId`.
+ * An unknown Placement or Tab changes nothing.
+ */
+export function copyPlacement(
+  document: DashboardDocument,
+  copy: { placementId: string; toTabId: string; copyId: string }
+): DashboardDocument {
+  const found = findPlacement(document, copy.placementId);
+  if (!found || !document.tabs.some((tab) => tab.id === copy.toTabId)) {
+    return document;
+  }
+  return addPlacements(document, copy.toTabId, [
+    { ...found.placement, id: copy.copyId },
+  ]);
+}
+
+/**
+ * Moves a Tab to an index in the tab bar. The index is clamped; an unknown
+ * Tab, or one already there, changes nothing. No Tab is marked edited: the
+ * order of Tabs is the Dashboard's, not a Tab's (ADR 0009).
+ */
+export function moveTab(
+  document: DashboardDocument,
+  tabId: string,
+  toIndex: number
+): DashboardDocument {
+  const from = document.tabs.findIndex(({ id }) => id === tabId);
+  if (from < 0) return document;
+  const rest = document.tabs.filter(({ id }) => id !== tabId);
+  const index = Math.min(Math.max(toIndex, 0), rest.length);
+  if (index === from) return document;
+  return {
+    ...document,
+    tabs: [...rest.slice(0, index), document.tabs[from], ...rest.slice(index)],
+  };
+}
+
 /** Appends a new, empty Tab. */
 export function addTab(
   document: DashboardDocument,

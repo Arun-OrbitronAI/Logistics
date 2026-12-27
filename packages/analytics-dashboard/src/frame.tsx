@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useStore } from "zustand";
 import type { Placement } from "./document";
 import type { DashboardStore, PlacementResult } from "./store";
@@ -67,18 +67,21 @@ function Body({
   );
 }
 
+/** What Edit mode offers on a Placement: its menus, and removing it. */
+export type PlacementEdit = { menus: ReactNode; onRemove: () => void };
+
 function Header({
   titleId,
   title,
   busy,
   onRefresh,
-  onRemove,
+  edit,
 }: {
   titleId: string;
   title: string;
   busy: boolean;
   onRefresh: () => void;
-  onRemove?: () => void;
+  edit?: PlacementEdit;
 }) {
   return (
     <header className="ad:flex ad:items-center ad:gap-2">
@@ -94,10 +97,11 @@ function Header({
       >
         ↻
       </button>
-      {onRemove && (
+      {edit?.menus}
+      {edit && (
         <button
           type="button"
-          onClick={onRemove}
+          onClick={edit.onRemove}
           aria-label={`Remove ${title}`}
           className="ad:rounded-ad ad:px-2 ad:text-sm ad:text-ad-destructive ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
@@ -149,18 +153,19 @@ function usePlacementVisibility(store: DashboardStore, placementId: string) {
  * keeps them after. A Placement that has fetched before, on a Tab shown
  * again, loads at once and shows its last data meanwhile. It polls only while
  * it is on screen and the page is visible. In Edit mode it offers to remove
- * the Placement, through `onRemove`.
+ * the Placement and shows its menus, the Move menu and *Copy to tab*, through
+ * `edit`.
  */
 export function Frame({
   store,
   placement,
   widget,
-  onRemove,
+  edit,
 }: {
   store: DashboardStore;
   placement: Placement;
   widget: RegisteredWidget;
-  onRemove?: () => void;
+  edit?: PlacementEdit;
 }) {
   const { ref, mounted, live } = usePlacementVisibility(store, placement.id);
   const { result, refresh } = usePlacementData(store, widget, {
@@ -186,7 +191,7 @@ export function Frame({
         title={title}
         busy={result.fetching}
         onRefresh={refresh}
-        onRemove={onRemove}
+        edit={edit}
       />
       <div className="ad:min-h-0 ad:flex-1">
         <Body
