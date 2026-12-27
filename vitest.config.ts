@@ -26,8 +26,7 @@ export default defineConfig({
         },
       },
       {
-        // The framework is tested as a Product sees it: through its package
-        // name, resolved to `src/` by the `source` condition, in jsdom.
+        // Tested through its package name, resolved to `src/` (ADR 0012).
         resolve: { conditions: ["source"] },
         test: {
           name: "analytics-dashboard",

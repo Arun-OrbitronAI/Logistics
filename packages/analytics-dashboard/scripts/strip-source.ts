@@ -1,5 +1,5 @@
 // `prepack` and `postpack`. The `source` export condition points the host and
-// the tests at `src/`; a published package has no `src/`, so the packed
+// the tests at `src/` (ADR 0012); a published package has no `src/`, so the packed
 // package.json must not carry it. `strip` saves package.json aside and writes
 // it without the condition; `restore` puts the saved one back.
 //

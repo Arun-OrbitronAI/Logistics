@@ -7,9 +7,7 @@ import {
 } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-// The host runs the analytics dashboard package from its `src/`, through the
-// `source` export condition, so a change to the package shows without a
-// rebuild. A published copy has no such condition (its `prepack` strips it).
+// The host runs the analytics dashboard package from its `src/` (ADR 0012).
 export default defineConfig({
   plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
   resolve: { conditions: ["source", ...defaultClientConditions] },
