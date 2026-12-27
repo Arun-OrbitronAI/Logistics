@@ -74,6 +74,11 @@ One named set of values a chart **Base Widget** draws in one chart colour,
 declared when the **Widget** is registered; a chart has one to five.
 _Avoid_: Dataset, line (for any Series), metric
 
+**Category**:
+One labelled step along a LineChart's, BarChart's or AreaChart's axis, with a
+value for each of its **Series**; a row of the chart's table.
+_Avoid_: Bucket, point, x value
+
 **Placement**:
 One **Widget** on one **Tab**, at a position in its **Layout**. The same
 **Widget** may have **Placements** on several **Tabs**; the screen still calls a
