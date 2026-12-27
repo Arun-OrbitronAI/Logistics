@@ -6,6 +6,7 @@ import {
   rejectLatest,
   renderDashboard,
   resolveLatest,
+  settle,
   stubWidget,
 } from "./stubs";
 
@@ -106,6 +107,14 @@ describe("a Placement's Frame (ADR 0010)", () => {
     expect(article.dataset.state).toBe("error");
 
     fireEvent.click(within(article).getByRole("button", { name: "Retry" }));
+    await settle();
+    expect(article.dataset.state).toBe("loading");
+    expect(within(article).getByText("Loading…")).toBeTruthy();
+    expect(within(article).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(
+      within(article).queryByText("This widget could not load.")
+    ).toBeNull();
+
     await resolveLatest(revenue, "42");
 
     expect(revenue.fetches).toHaveLength(2);
