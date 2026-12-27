@@ -240,6 +240,7 @@ describe("switching Tabs", () => {
     const adapter = createMemoryAdapter(document);
     return (activeTabId: string) => (
       <Dashboard
+        canAccessWidget={() => true}
         widgets={widgets}
         adapter={adapter}
         activeTabId={activeTabId}

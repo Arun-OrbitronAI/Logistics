@@ -27,7 +27,13 @@ const openTasks = defineWidget<{ count: number }>({
 const adapter = createLocalStorageAdapter("analytics-dashboard");
 
 export function AnalyticsPage() {
-  return <Dashboard widgets={[openTasks]} adapter={adapter} />;
+  return (
+    <Dashboard
+      widgets={[openTasks]}
+      adapter={adapter}
+      canAccessWidget={(widgetId) => widgetId === "open-tasks"}
+    />
+  );
 }
 ```
 
@@ -53,6 +59,14 @@ last data at once when it is shown again.
 The tab bar shows each Tab, and choosing one makes it the document's active
 Tab. Choosing a Tab is not an edit: it is saved with a Dashboard that has been
 saved, and a Dashboard never saved stays unsaved until its first edit.
+
+The Product decides which Widgets the User may see with `canAccessWidget`, a
+sync function from a Widget's ID to `true` or `false`: the framework never
+sees Roles (ADR 0009). It is asked on every render, so pass a new function when
+access changes. The Catalog lists only the Widgets it permits. A Placement of
+a Widget it does not permit is hidden and the Layout closes the gap, but the
+Placement stays in the Dashboard document, and comes back where it was when
+access returns.
 
 To bind the Tab to a router, pass `activeTabId` and `onActiveTabChange`
 together. `activeTabId` then decides the Tab shown, in place of the document's

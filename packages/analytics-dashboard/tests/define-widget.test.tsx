@@ -76,6 +76,7 @@ describe("registering Widgets with a Dashboard", () => {
     return () =>
       render(
         <Dashboard
+          canAccessWidget={() => true}
           widgets={widgets}
           adapter={createMemoryAdapter(documentWith())}
         />

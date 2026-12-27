@@ -89,6 +89,19 @@ function shownTabActions({
 
 type Actions = ReturnType<typeof shownTabActions>;
 
+/**
+ * The shown Tab's Placements the User may see, in order, each with its Widget.
+ * `registry` holds only the Widgets the Product permits, so a revoked
+ * Placement is left out and the Layout closes its gap, but it stays in the
+ * Tab for when access returns (ADR 0009).
+ */
+function shownPlacements(tab: Tab, registry: Map<string, RegisteredWidget>) {
+  return tab.placements.flatMap((placement) => {
+    const widget = registry.get(placement.widgetId);
+    return widget ? [{ placement, widget }] : [];
+  });
+}
+
 function Placements({
   store,
   actions,
@@ -102,10 +115,7 @@ function Placements({
   editing: boolean;
   registry: Map<string, RegisteredWidget>;
 }) {
-  const placements = tab.placements.flatMap((placement) => {
-    const widget = registry.get(placement.widgetId);
-    return widget ? [{ placement, widget }] : [];
-  });
+  const placements = shownPlacements(tab, registry);
   if (placements.length === 0) {
     return (
       <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
