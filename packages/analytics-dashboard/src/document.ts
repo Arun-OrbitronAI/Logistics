@@ -15,8 +15,8 @@ export type Placement = { id: string; widgetId: string; size: PlacementSize };
 
 /**
  * A named page of Placements. `templateId` links a Tab built from a Template,
- * and `templateRevision` names the Revision of that Template it was built
- * from; `edited` says its User has changed it, so it no longer follows that
+ * and `templateRevision` is the Template revision it was built from
+ * (GLOSSARY.md); `edited` says its User has changed it, so it no longer follows that
  * Template (ADR 0009).
  */
 export type Tab = {

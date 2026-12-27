@@ -59,3 +59,17 @@ document's active Tab is the one they edited.
 - A Role lost and then regained brings its Tabs back, because removing a
   Template Tab does not settle its Template. A Tab the User deleted never
   returns.
+
+## Amendments
+
+- 2026-12-27, PR #73: choosing which Tab to show is not an edit, and an edit
+  made while the Product decides the Tab is made with that Tab active. The
+  first version of this ADR did not say what a Tab choice was.
+- 2026-12-27, PR #78: the Dashboard document links a Template Tab with the
+  flat fields `templateId`, `templateRevision` and `edited`, where this ADR
+  first said `template: { id, revision }`. The document model had shipped
+  `templateId` and `edited` on every Tab before Templates were built, so the
+  flat shape reads every document already saved, and the nested one would
+  have needed a migration. The package is not published yet (`0.x`, ADR
+  0013), so `schemaVersion` stays 1. `Template.revision` is a **Template
+  revision** (GLOSSARY.md), not the Revision of ADR 0008.

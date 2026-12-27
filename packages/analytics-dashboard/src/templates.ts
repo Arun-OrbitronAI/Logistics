@@ -7,8 +7,10 @@ import {
 
 /**
  * A starting Tab the Product offers the User, already resolved from their
- * Roles (ADR 0009). `revision` names this version of it: when it changes,
- * every Tab built from it that its User has not edited is rebuilt.
+ * Roles (ADR 0009). `revision` is its Template revision (GLOSSARY.md), which
+ * the Product changes with the Template: every Tab built from the older one
+ * that its User has not edited is then rebuilt. It is not a document's
+ * Revision.
  */
 export type Template = {
   id: string;

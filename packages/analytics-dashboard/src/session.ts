@@ -49,6 +49,7 @@ export class DashboardSession {
   #autosave: Autosave | null = null;
   #loading = false;
   /** The Templates read with the document, for the one a conflict brings. */
+  // Stryker disable next-line ArrayDeclaration: `#load` sets it before any save, so before any conflict
   #templates: readonly Template[] = [];
 
   constructor(
