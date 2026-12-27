@@ -114,6 +114,14 @@ module.exports = {
       },
     },
     {
+      name: "framework-no-host",
+      comment:
+        "The analytics dashboard package is a framework any Product installs, so it may not import from app/: the host imports the package, never the reverse (ADR 0005).",
+      severity: "error",
+      from: { path: "^packages/" },
+      to: { path: "^app/" },
+    },
+    {
       name: "server-code-no-components",
       comment:
         "Modules and app/lib hold data and logic; components depend on them, never the reverse. A type a component and a module share lives in the module.",

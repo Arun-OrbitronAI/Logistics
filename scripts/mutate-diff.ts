@@ -47,11 +47,12 @@ const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
  * changes. Everywhere else, every mutant comes back `NoCoverage`, which you
  * already knew, and the run costs minutes to tell you.
  *
- * Today that is `app/modules/`: every module there has its own tests (see
- * `scripts/check-module-tests.js`). The screens in `app/` have only smoke
+ * Today that is `app/modules/`, where every module has its own tests (see
+ * `scripts/check-module-tests.js`), and the analytics dashboard package's
+ * `src/`, tested through its package name. The screens in `app/` have only smoke
  * tests, so a mutant there mostly comes back `NoCoverage`.
  */
-const TESTED_ROOTS = ["app/modules/"];
+const TESTED_ROOTS = ["app/modules/", "packages/analytics-dashboard/src/"];
 
 /**
  * Run git and return its output, one line per entry.
