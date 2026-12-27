@@ -18,6 +18,11 @@
  *
  * Any other clone with neither ref gets null, and the caller examines only
  * the uncommitted changes.
+ *
+ * `MUTATE_DIFF_BASE` names the base instead, ahead of all of the above. The
+ * nightly check of `main` (`scripts/nightly-main.ts`) sets it to the last
+ * commit it passed on: on `main` itself the merge base is HEAD, and the diff
+ * would be empty.
  */
 export type Git = (
   args: string[],
@@ -28,6 +33,7 @@ export function findDiffBase(
   git: Git,
   env: Record<string, string | undefined>
 ): string | null {
+  if (env.MUTATE_DIFF_BASE) return env.MUTATE_DIFF_BASE;
   for (const ref of ["origin/main", "main"]) {
     const [sha] = git(["merge-base", "HEAD", ref], { optional: true });
     if (sha) return sha;

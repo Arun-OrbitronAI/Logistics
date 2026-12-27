@@ -22,6 +22,11 @@ splitting a function off a lint exemption list. A fix is done when
 `npm run check` passes and the hook accepts its commit. Commit each fix on
 its own. The workflow pushes your commits. Leave `.github/` untouched.
 
+The tests listed in `.sandcastle/acceptance/` are fixed, and so are the
+manifests: `npm run lint:acceptance` fails any commit of yours that changes
+them (ADR 0015). A wrong acceptance test is a decision for a person: leave
+it as a finding.
+
 Every finding you leave becomes an inline comment on the first line it
 concerns, one comment per finding. You will be asked for them as structured
 output. Its body says what decision it needs.

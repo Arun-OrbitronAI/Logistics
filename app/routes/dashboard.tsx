@@ -1,5 +1,6 @@
 import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
+import "@arun-orbitronai/analytics-dashboard/shadcn.css";
 import { Link } from "react-router";
 import { stubDocument, stubWidgets } from "~/components/dashboard/stub-widgets";
 import { requireUser } from "~/lib/services.server";

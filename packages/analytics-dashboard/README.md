@@ -52,6 +52,46 @@ data at once when it is shown again.
 prefix and its reset applies only inside the framework root, so it neither
 styles nor is broken by the Product's own CSS.
 
+## Theming
+
+The framework is themed only in CSS, through its own `--ad-*` tokens
+(ADR 0011). Set any of them on the framework's root or on any ancestor:
+
+```css
+:root {
+  --ad-primary: oklch(0.45 0.2 260);
+}
+.dark {
+  --ad-primary: oklch(0.8 0.12 260);
+}
+```
+
+| Tokens                                                                 | What                               |
+| ---------------------------------------------------------------------- | ---------------------------------- |
+| `--ad-background`, `--ad-foreground`                                   | The Dashboard's surface and text   |
+| `--ad-card`, `--ad-card-foreground`                                    | A Frame                            |
+| `--ad-popover`, `--ad-popover-foreground`                              | Menus, dialogs and popovers        |
+| `--ad-primary`, `--ad-secondary`, `--ad-accent` and each `-foreground` | Controls                           |
+| `--ad-muted`, `--ad-muted-foreground`                                  | Quiet surfaces and secondary text  |
+| `--ad-destructive`                                                     | Errors                             |
+| `--ad-border`, `--ad-input`, `--ad-ring`                               | Borders, inputs and the focus ring |
+| `--ad-chart-1` to `--ad-chart-5`                                       | Chart series, in order             |
+| `--ad-radius`, `--ad-font-sans`                                        | Corner radius and the font         |
+
+The defaults, light on `:root` and dark on `.dark`, have zero specificity, so
+any rule of the Product's wins. Dark mode follows a `.dark` class on an
+ancestor and nothing else; a Product that overrides a colour token writes its
+dark value too. The defaults meet WCAG AA: 4.5:1 for text, 3:1 for the focus
+ring and each chart series, on the background and on a Frame.
+
+A shadcn/ui Product can instead import the opt-in mapping after
+`styles.css`; each `--ad-x` then reads the Product's own `--x`:
+
+```ts
+import "@arun-orbitronai/analytics-dashboard/styles.css";
+import "@arun-orbitronai/analytics-dashboard/shadcn.css";
+```
+
 ## Entries
 
 | Import                                            | What                                              |
@@ -59,6 +99,7 @@ styles nor is broken by the Product's own CSS.
 | `@arun-orbitronai/analytics-dashboard`            | `Dashboard`, `defineWidget`, the document's types |
 | `@arun-orbitronai/analytics-dashboard/widgets`    | Base Widget factories                             |
 | `@arun-orbitronai/analytics-dashboard/styles.css` | The framework's styles                            |
+| `@arun-orbitronai/analytics-dashboard/shadcn.css` | Opt-in: the tokens read shadcn/ui's variables     |
 
 ## Working on the package
 

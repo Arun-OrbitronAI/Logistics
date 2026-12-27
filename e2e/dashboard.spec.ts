@@ -98,3 +98,19 @@ test("the Dashboard asks for sign-in first", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/login/);
 });
+
+test("the host's shadcn variables theme the Frame, dark under .dark (shadcn.css)", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const frame = page.getByRole("article", { name: "Open tasks" });
+
+  await page.addStyleTag({ content: ":root { --card: rgb(1, 2, 3); }" });
+  await expect(frame).toHaveCSS("background-color", "rgb(1, 2, 3)");
+
+  // A `.dark` below the root: the Frame re-reads the host's dark --card.
+  await page.addStyleTag({ content: ".dark { --card: rgb(4, 5, 6); }" });
+  await page.locator("main").evaluate((main) => main.classList.add("dark"));
+  await expect(frame).toHaveCSS("background-color", "rgb(4, 5, 6)");
+});
