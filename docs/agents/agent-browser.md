@@ -73,9 +73,9 @@ agent-browser find role button click --name "Mo Member"
 agent-browser wait --url "**/tasks"
 ```
 
-`npm run db:seed` on a fresh database gives these people:
+`npm run db:seed` on a fresh database gives these Users:
 
-| id  | Person    | Access level |
+| id  | User      | Access level |
 | --- | --------- | ------------ |
 | 1   | Ada Admin | admin        |
 | 2   | Mo Member | member       |
