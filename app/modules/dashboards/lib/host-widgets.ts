@@ -36,10 +36,10 @@ export type HostWidgetId = (typeof HostWidgetId)[keyof typeof HostWidgetId];
  * starts from the framework's own empty Tab until Templates arrive.
  */
 export function overviewDocument(): DashboardDocument {
-  const placement = (
-    widgetId: HostWidgetId,
-    size: PlacementSize = STAT_CARD_DEFAULT_SIZE
-  ) => ({
+  // Overdue tasks and Task feed are the host's own Widgets, not Base Widgets,
+  // and each declares this size as its defaultSize.
+  const oneCell: PlacementSize = { columns: 1, rows: 1 };
+  const placement = (widgetId: HostWidgetId, size: PlacementSize) => ({
     id: `overview-${widgetId}`,
     widgetId,
     size,
@@ -54,10 +54,10 @@ export function overviewDocument(): DashboardDocument {
         templateId: null,
         edited: false,
         placements: [
-          placement(HostWidgetId.OpenTasks),
-          placement(HostWidgetId.TasksDone),
-          placement(HostWidgetId.OverdueTasks),
-          placement(HostWidgetId.TaskFeed),
+          placement(HostWidgetId.OpenTasks, STAT_CARD_DEFAULT_SIZE),
+          placement(HostWidgetId.TasksDone, STAT_CARD_DEFAULT_SIZE),
+          placement(HostWidgetId.OverdueTasks, oneCell),
+          placement(HostWidgetId.TaskFeed, oneCell),
           placement(HostWidgetId.TasksByUser, DATA_TABLE_DEFAULT_SIZE),
           placement(HostWidgetId.TasksOverTime, CATEGORY_CHART_DEFAULT_SIZE),
           placement(HostWidgetId.TasksByStatus, DONUT_CHART_DEFAULT_SIZE),
