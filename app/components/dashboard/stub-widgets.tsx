@@ -148,17 +148,16 @@ const stubs: { widget: Widget; size: PlacementSize }[] = [
     size: CATEGORY_CHART_DEFAULT_SIZE,
   },
   {
-    widget: donutChartWidget<"open" | "done" | "overdue">({
+    widget: donutChartWidget<"open" | "done">({
       id: "tasks-by-status",
       meta: { title: "Tasks by status", description: "Every Task's status." },
       series: [
         { key: "open", label: "Open" },
         { key: "done", label: "Done" },
-        { key: "overdue", label: "Overdue" },
       ],
       dataFetcher: async ({ signal }) => {
         await wait(400, signal);
-        return { values: { open: 12, done: 31, overdue: 3 } };
+        return { values: { open: 12, done: 31 } };
       },
     }),
     size: DONUT_CHART_DEFAULT_SIZE,
@@ -189,12 +188,12 @@ const stubs: { widget: Widget; size: PlacementSize }[] = [
     size: CATEGORY_CHART_DEFAULT_SIZE,
   },
   {
-    widget: areaChartWidget<"young" | "old">({
+    widget: areaChartWidget<"underAWeek" | "overAWeek">({
       id: "open-tasks-by-age",
       meta: { title: "Task age", description: "Stacked by age." },
       series: [
-        { key: "young", label: "Under a week" },
-        { key: "old", label: "Over a week" },
+        { key: "underAWeek", label: "Under a week" },
+        { key: "overAWeek", label: "Over a week" },
       ],
       categoryLabel: "Week",
       dataFetcher: async ({ signal }) => {
@@ -202,7 +201,7 @@ const stubs: { widget: Widget; size: PlacementSize }[] = [
         return {
           categories: WEEKS.map(([label, { opened, done }]) => ({
             label,
-            values: { young: opened, old: done / 2 },
+            values: { underAWeek: opened, overAWeek: done / 2 },
           })),
         };
       },
