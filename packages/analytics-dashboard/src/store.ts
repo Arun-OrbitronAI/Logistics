@@ -48,6 +48,8 @@ export type Conflict = {
 export type DashboardState = {
   /** `null` until the adapter's `load` has answered. */
   document: DashboardDocument | null;
+  /** The document was saved by a newer release, so no edit is accepted. */
+  readOnly: boolean;
   loadFailed: boolean;
   saveStatus: SaveStatus;
   conflict: Conflict | null;
@@ -74,6 +76,7 @@ export function createDashboardStore() {
       }));
     return {
       document: null,
+      readOnly: false,
       loadFailed: false,
       // Stryker disable next-line StringLiteral: "idle" and "" both show nothing
       saveStatus: "idle",

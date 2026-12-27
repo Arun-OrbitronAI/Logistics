@@ -1,4 +1,4 @@
-import type { DashboardDocument } from "./document";
+import { type DashboardDocument, SCHEMA_VERSION } from "./document";
 
 type Check = (value: unknown) => boolean;
 
@@ -33,11 +33,18 @@ const isTab = shaped({
   edited: oneOf(true, false),
 });
 
-const isVersion1 = shaped({
-  schemaVersion: oneOf(1),
-  activeTabId: isString,
-  tabs: (value) => listOf(isTab)(value) && (value as unknown[]).length > 0,
-});
+const hasTabs = (schemaVersion: Check) =>
+  shaped({
+    schemaVersion,
+    activeTabId: isString,
+    tabs: (value) => listOf(isTab)(value) && (value as unknown[]).length > 0,
+  });
+
+const isVersion1 = hasTabs(oneOf(1));
+
+const isNewer = hasTabs(
+  (value) => Number.isInteger(value) && (value as number) > SCHEMA_VERSION
+);
 
 /**
  * Reads a stored Dashboard document of any schema version this release
@@ -46,4 +53,14 @@ const isVersion1 = shaped({
  */
 export function readDocument(value: unknown): DashboardDocument | null {
   return isVersion1(value) ? (value as DashboardDocument) : null;
+}
+
+/**
+ * Reads a stored Dashboard document a newer release saved, for showing
+ * read-only (ADR 0008), or `null` when it is not newer or its Tabs and
+ * Placements are not in a shape this release can show. Fields this release
+ * does not know are kept as they are; the result must never be saved.
+ */
+export function readNewerDocument(value: unknown): DashboardDocument | null {
+  return isNewer(value) ? (value as DashboardDocument) : null;
 }

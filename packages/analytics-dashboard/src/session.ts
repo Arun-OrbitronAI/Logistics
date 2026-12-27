@@ -2,21 +2,28 @@ import { Autosave } from "./autosave";
 import { createDocument, type DashboardDocument } from "./document";
 import { newId } from "./ids";
 import type { PersistenceAdapter, StoredDocument } from "./persistence";
-import { readDocument } from "./read-document";
+import { readDocument, readNewerDocument } from "./read-document";
 import { createDashboardStore } from "./store";
 
 /**
- * The document to show and the Revision it was saved at, or `null` when what
- * is stored cannot be read. A first Dashboard is not saved until its User
- * edits it (ADR 0009), so it has no Revision.
+ * The document to show, the Revision it was saved at, and whether it is
+ * read-only, or `null` when what is stored cannot be read. A first Dashboard
+ * is not saved until its User edits it (ADR 0009), so it has no Revision. A
+ * document a newer release saved is shown read-only (ADR 0008).
  */
 function read(stored: StoredDocument | null) {
   if (!stored) {
     const document = createDocument({ id: newId(), name: "Overview" });
-    return { document, revision: null };
+    return { document, revision: null, readOnly: false };
   }
-  const document = readDocument(stored.document);
-  return document && { document, revision: stored.revision };
+  const current = readDocument(stored.document);
+  if (current) {
+    return { document: current, revision: stored.revision, readOnly: false };
+  }
+  const newer = readNewerDocument(stored.document);
+  return (
+    newer && { document: newer, revision: stored.revision, readOnly: true }
+  );
 }
 
 /**
@@ -54,7 +61,7 @@ export class DashboardSession {
           },
         }),
     });
-    store.setState({ document: loaded.document });
+    store.setState({ document: loaded.document, readOnly: loaded.readOnly });
   }
 
   #resolve(
@@ -100,10 +107,13 @@ export class DashboardSession {
     };
   };
 
-  /** Applies a change to the document, and saves it. */
+  /**
+   * Applies a change to the document, and saves it. Does nothing to a
+   * read-only document: nothing is ever saved over it.
+   */
   edit = (change: (document: DashboardDocument) => DashboardDocument) => {
     const autosave = this.#autosave;
-    if (!autosave) return;
+    if (!autosave || this.store.getState().readOnly) return;
     // The document arrives with the autosave queue, in `#load`.
     const current = this.store.getState().document as DashboardDocument;
     const document = change(current);

@@ -134,8 +134,18 @@ export function DashboardView({
   const registry = useMemo(() => registerWidgets(widgets), [widgets]);
   const saveStatus = useStore(session.store, (state) => state.saveStatus);
   const conflict = useStore(session.store, (state) => state.conflict);
+  const readOnly = useStore(session.store, (state) => state.readOnly);
   return (
     <section aria-label="Dashboard" className="ad-root">
+      {readOnly && (
+        <p
+          role="note"
+          className="ad:mb-4 ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-muted ad:px-3 ad:py-2 ad:text-sm"
+        >
+          This Dashboard was saved by a newer release, so it cannot be changed
+          here.
+        </p>
+      )}
       <Body session={session} activeTabId={activeTabId} registry={registry} />
       <div className="ad:mt-2 ad:flex ad:items-center ad:gap-2">
         <output className="ad:block ad:text-xs ad:text-ad-muted-foreground">
