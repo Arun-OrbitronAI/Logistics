@@ -35,7 +35,9 @@ two Widgets with one ID. A Widget's component receives only `{ data }`: the
 Frame around it draws the loading, empty, error (with _Retry_) and stale
 states, when it last refreshed, and the refresh control (ADR 0010). Its
 `dataFetcher` gets `{ signal, widgetId, placementId }`, and runs on mount, on
-refresh and on the polling interval.
+refresh and on the polling interval. A failed fetch, a failed component load
+and a component that throws while it renders each show the error state in
+their own Placement only.
 
 `styles.css` is one precompiled stylesheet. Its utilities carry the `ad:`
 prefix and its reset applies only inside the framework root, so it neither

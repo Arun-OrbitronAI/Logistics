@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import {
   documentWith,
@@ -163,6 +163,39 @@ describe("a Placement's Frame (ADR 0010)", () => {
       within(frame("revenue")).getByText("This widget could not load.")
     ).toBeTruthy();
     expect(within(frame("orders")).getByText("Data: 7")).toBeTruthy();
+  });
+
+  it("keeps a Widget that throws while it renders to its own Placement, and renders it again on Retry", async () => {
+    let throws = true;
+    const revenue = stubWidget("revenue", {
+      loadComponent: async () =>
+        function Throwing({ data }: { data: string }) {
+          if (throws) throw new Error("The Widget broke.");
+          return <p>Data: {data}</p>;
+        },
+    });
+    const orders = stubWidget("orders");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    await renderDashboard(
+      [revenue.widget, orders.widget],
+      documentWith("revenue", "orders")
+    );
+
+    await resolveLatest(revenue, "42");
+    await resolveLatest(orders, "7");
+    quiet.mockRestore();
+
+    const article = frame("revenue");
+    expect(article.dataset.state).toBe("error");
+    expect(
+      within(article).getByText("This widget could not load.")
+    ).toBeTruthy();
+    expect(within(frame("orders")).getByText("Data: 7")).toBeTruthy();
+
+    throws = false;
+    fireEvent.click(within(article).getByRole("button", { name: "Retry" }));
+    await resolveLatest(revenue, "43");
+    expect(within(frame("revenue")).getByText("Data: 43")).toBeTruthy();
   });
 
   it("keeps the last data, marked stale, when a refresh fails", async () => {

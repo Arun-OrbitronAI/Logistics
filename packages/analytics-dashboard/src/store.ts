@@ -36,6 +36,8 @@ export type DashboardState = {
   fetchStarted: (placementId: string) => void;
   fetchSucceeded: (placementId: string, loaded: Loaded, at: number) => void;
   fetchFailed: (placementId: string) => void;
+  /** The Widget's component threw while rendering its data. */
+  renderFailed: (placementId: string) => void;
 };
 
 /** One store per Dashboard instance, so two Dashboards share nothing. */
@@ -64,6 +66,8 @@ export function createDashboardStore(document: DashboardDocument) {
         }),
       fetchFailed: (placementId) =>
         update(placementId, { failed: true, fetching: false }),
+      renderFailed: (placementId) =>
+        update(placementId, { loaded: null, failed: true, refreshedAt: null }),
     };
   });
 }

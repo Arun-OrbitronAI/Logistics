@@ -3,6 +3,7 @@ import type { Placement } from "./document";
 import type { DashboardStore, PlacementResult } from "./store";
 import { usePlacementData } from "./use-placement-data";
 import type { RegisteredWidget } from "./widget";
+import { WidgetBoundary } from "./widget-boundary";
 
 /** What the Frame shows in place of, or as, the Widget's body. */
 export type FrameState = "loading" | "error" | "empty" | "ready";
@@ -21,10 +22,12 @@ function Body({
   state,
   result,
   onRetry,
+  onRenderError,
 }: {
   state: FrameState;
   result: PlacementResult;
   onRetry: () => void;
+  onRenderError: () => void;
 }) {
   if (state === "loading") {
     return (
@@ -55,7 +58,11 @@ function Body({
   const { Component, data } = result.loaded as NonNullable<
     PlacementResult["loaded"]
   >;
-  return <Component data={data} />;
+  return (
+    <WidgetBoundary onError={onRenderError}>
+      <Component data={data} />
+    </WidgetBoundary>
+  );
 }
 
 function Status({ result }: { result: PlacementResult }) {
@@ -116,7 +123,12 @@ export function Frame({
         </button>
       </header>
       <div className="ad:min-h-0 ad:flex-1">
-        <Body state={state} result={result} onRetry={refresh} />
+        <Body
+          state={state}
+          result={result}
+          onRetry={refresh}
+          onRenderError={() => store.getState().renderFailed(placement.id)}
+        />
       </div>
       <Status result={result} />
     </article>
