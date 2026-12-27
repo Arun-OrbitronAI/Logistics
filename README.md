@@ -27,8 +27,10 @@ npm run dev            # http://localhost:5173, sign in at /login
 ## Check a change
 
 ```bash
-npm run check          # format, oxlint, typecheck, boundaries, module tests, semgrep, tests
-npm run test:mutation  # mutation testing on the lines your branch changed
+npm run check          # format, oxlint, typecheck, boundaries, module tests, semgrep,
+                       # tests (with axe), mutation testing on the lines your branch
+                       # changed, size budgets, Playwright against the built host
+npm run test:mutation  # the mutation testing step on its own
 ```
 
 CI runs `npm run check` on every pull request. The pre-commit hook formats and
