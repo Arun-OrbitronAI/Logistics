@@ -31,7 +31,12 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
-      <Dashboard widgets={hostWidgets} adapter={adapter} />
+      {/* The host permits every Widget (ADR 0009). */}
+      <Dashboard
+        widgets={hostWidgets}
+        adapter={adapter}
+        canAccessWidget={() => true}
+      />
     </main>
   );
 }

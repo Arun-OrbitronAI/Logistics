@@ -88,7 +88,11 @@ export async function renderDashboard(
   document: DashboardDocument
 ) {
   const view = render(
-    <Dashboard widgets={widgets} adapter={createMemoryAdapter(document)} />
+    <Dashboard
+      canAccessWidget={() => true}
+      widgets={widgets}
+      adapter={createMemoryAdapter(document)}
+    />
   );
   await settle();
   return view;

@@ -112,3 +112,16 @@ export function registerWidgets(
   }
   return registry;
 }
+
+/**
+ * The registered Widgets the Product permits, by ID, in the order it
+ * registered them: the Catalog, and the Widgets a Placement may show.
+ */
+export function permittedWidgets(
+  registry: ReadonlyMap<string, RegisteredWidget>,
+  canAccessWidget: (widgetId: string) => boolean
+): Map<string, RegisteredWidget> {
+  return new Map(
+    [...registry].filter(([widgetId]) => canAccessWidget(widgetId))
+  );
+}

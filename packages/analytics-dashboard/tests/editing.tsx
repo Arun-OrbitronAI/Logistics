@@ -19,6 +19,7 @@ export async function renderEditable(
   const storage = recordingAdapter(document);
   const view = render(
     <Dashboard
+      canAccessWidget={() => true}
       widgets={widgets}
       adapter={storage.adapter}
       activeTabId={activeTabId}
