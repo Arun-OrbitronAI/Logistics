@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import { build } from "tsdown";
 
 const ENTRIES = ["dist/index.js", "dist/widgets.js"];
-const STATIC_IMPORT = /\bfrom\s*["'](recharts[^"']*|\.\/chart-[^"']*)["']/g;
+const STATIC_IMPORT =
+  /\b(?:from|import)\s*["'](recharts[^"']*|\.\/chart-[^"']*)["']/g;
 const LAZY_CHART = /\bimport\(\s*["']\.\/(chart-[^"']+\.js)["']\s*\)/g;
 
 const problems = [];
