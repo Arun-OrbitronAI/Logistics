@@ -64,3 +64,12 @@ export function readDocument(value: unknown): DashboardDocument | null {
 export function readNewerDocument(value: unknown): DashboardDocument | null {
   return isNewer(value) ? (value as DashboardDocument) : null;
 }
+
+/**
+ * Whether a newer release saved the document, so it is shown read-only and
+ * never saved over (ADR 0008).
+ */
+export function isFromNewerRelease(document: DashboardDocument): boolean {
+  // `readNewerDocument` hands back versions later than the type names.
+  return (document.schemaVersion as number) > SCHEMA_VERSION;
+}
