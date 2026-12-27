@@ -17,7 +17,10 @@ name: Agent — Keep Pull Requests Current
 #
 # WHAT IT DOES, PER PULL REQUEST BEHIND `main`
 #   - It skips one labelled `agent:in-progress` (an agent is on it; the end of
-#     that run starts this workflow again), `agent:blocked` or `hold`.
+#     that run starts this workflow again), `agent:blocked` or `hold`, and one
+#     labelled `needs-a-human`: a person is deciding on it, and a resolution
+#     and a fresh review could change the code under their decision or merge
+#     it first. Once they take the label off, the next run picks it up.
 #   - It runs `git merge origin/main`. A clean merge is pushed as it is: CI
 #     runs again, and auto-merge, if it is on, goes ahead. If the pull request
 #     still carries `agent:review`, its review never ran (GitHub skipped it
@@ -69,7 +72,7 @@ jobs:
             --jq '[.[]
               | select(.isCrossRepository | not)
               | select(.headRefName | startswith("agent/"))
-              | select([.labels[].name] | any(IN("agent:in-progress", "agent:blocked", "hold")) | not)
+              | select([.labels[].name] | any(IN("agent:in-progress", "agent:blocked", "hold", "needs-a-human")) | not)
               | {number, branch: .headRefName}]' > /tmp/open.json
           behind='[]'
           for row in $(jq -c '.[]' /tmp/open.json); do
