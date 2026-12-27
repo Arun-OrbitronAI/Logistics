@@ -2,20 +2,26 @@ import { Autosave } from "./autosave";
 import { createDocument, type DashboardDocument } from "./document";
 import { newId } from "./ids";
 import type { PersistenceAdapter, StoredDocument } from "./persistence";
-import { readDocument } from "./read-document";
+import {
+  isFromNewerRelease,
+  readDocument,
+  readNewerDocument,
+} from "./read-document";
 import { createDashboardStore } from "./store";
 
 /**
  * The document to show and the Revision it was saved at, or `null` when what
  * is stored cannot be read. A first Dashboard is not saved until its User
- * edits it (ADR 0009), so it has no Revision.
+ * edits it (ADR 0009), so it has no Revision. A document a newer release saved
+ * is shown read-only (ADR 0008).
  */
 function read(stored: StoredDocument | null) {
   if (!stored) {
     const document = createDocument({ id: newId(), name: "Overview" });
     return { document, revision: null };
   }
-  const document = readDocument(stored.document);
+  const document =
+    readDocument(stored.document) ?? readNewerDocument(stored.document);
   return document && { document, revision: stored.revision };
 }
 
@@ -100,12 +106,16 @@ export class DashboardSession {
     };
   };
 
-  /** Applies a change to the document, and saves it. */
+  /**
+   * Applies a change to the document, and saves it. Does nothing to a
+   * read-only document: nothing is ever saved over it.
+   */
   edit = (change: (document: DashboardDocument) => DashboardDocument) => {
     const autosave = this.#autosave;
     if (!autosave) return;
     // The document arrives with the autosave queue, in `#load`.
     const current = this.store.getState().document as DashboardDocument;
+    if (isFromNewerRelease(current)) return;
     const document = change(current);
     if (document === current) return;
     this.store.setState({ document });

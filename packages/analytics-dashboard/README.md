@@ -118,7 +118,9 @@ type PersistenceAdapter = {
 ```
 
 `load` resolves to `null` when the User has never saved; the Dashboard then
-starts with one Tab and saves it only once the User edits it. The Revision is
+starts with one Tab and saves it only once the User edits it. A document a
+newer release saved opens read-only, with a notice: its Tabs and Placements
+show, no edit is accepted and nothing is saved over it. The Revision is
 an opaque string the adapter makes. `save` writes only if the stored Revision
 is still `expectedRevision` (`null`: nothing stored), and otherwise throws
 `new StaleRevisionError({ document, revision })` with what is stored now, or
