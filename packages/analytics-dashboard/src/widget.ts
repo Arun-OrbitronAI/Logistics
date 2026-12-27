@@ -73,14 +73,14 @@ export function defineWidget<TData>(
     );
   }
   const interval = definition.pollingIntervalMs;
-  if (interval !== undefined && !(interval >= MIN_POLLING_INTERVAL_MS)) {
+  if (
+    interval !== undefined &&
+    !(
+      interval >= MIN_POLLING_INTERVAL_MS && interval <= MAX_POLLING_INTERVAL_MS
+    )
+  ) {
     throw new Error(
-      `Widget "${definition.id}" polls every ${interval} ms: the least is ${MIN_POLLING_INTERVAL_MS}.`
-    );
-  }
-  if (interval !== undefined && interval > MAX_POLLING_INTERVAL_MS) {
-    throw new Error(
-      `Widget "${definition.id}" polls every ${interval} ms: the most is ${MAX_POLLING_INTERVAL_MS}.`
+      `Widget "${definition.id}" polls every ${interval} ms: it must be from ${MIN_POLLING_INTERVAL_MS} to ${MAX_POLLING_INTERVAL_MS}.`
     );
   }
   const { loadComponent, ...rest } = definition;

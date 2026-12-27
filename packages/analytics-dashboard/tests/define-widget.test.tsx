@@ -40,23 +40,18 @@ describe("defineWidget", () => {
     }
   );
 
-  it.each([4999, 0, -5000, Number.NaN])(
-    "throws on a polling interval of %d ms",
-    (pollingIntervalMs) => {
-      expect(() => defineWidget(definition({ pollingIntervalMs }))).toThrow(
-        `Widget "revenue" polls every ${pollingIntervalMs} ms: the least is 5000.`
-      );
-    }
-  );
-
-  it.each([2_147_483_648, Number.POSITIVE_INFINITY])(
-    "throws on a polling interval of %d ms, longer than a timer can wait",
-    (pollingIntervalMs) => {
-      expect(() => defineWidget(definition({ pollingIntervalMs }))).toThrow(
-        `Widget "revenue" polls every ${pollingIntervalMs} ms: the most is 2147483647.`
-      );
-    }
-  );
+  it.each([
+    4999,
+    0,
+    -5000,
+    Number.NaN,
+    2_147_483_648,
+    Number.POSITIVE_INFINITY,
+  ])("throws on a polling interval of %d ms", (pollingIntervalMs) => {
+    expect(() => defineWidget(definition({ pollingIntervalMs }))).toThrow(
+      `Widget "revenue" polls every ${pollingIntervalMs} ms: it must be from 5000 to 2147483647.`
+    );
+  });
 
   it.each([5000, 60_000, 2_147_483_647])(
     "accepts a polling interval of %d ms",
