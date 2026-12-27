@@ -3,9 +3,23 @@ import {
   StaleRevisionError,
   type StoredDocument,
 } from "@arun-orbitronai/analytics-dashboard";
+import { z } from "zod";
 import type { SaveRequest } from "./save-request";
 
 type Fetch = typeof fetch;
+
+/**
+ * What the resource route answers, checked before it reaches the framework.
+ * The transform only restates the type: zod reads an `unknown` key as optional.
+ */
+const storedSchema = z
+  .object({ document: z.unknown(), revision: z.string() })
+  .transform(
+    ({ document, revision }): StoredDocument => ({ document, revision })
+  )
+  .nullable();
+const loadedSchema = z.object({ stored: storedSchema });
+const savedSchema = z.object({ revision: z.string() });
 
 /** The response's JSON, or a thrown error naming what failed. */
 async function readJson(response: Response, what: string): Promise<unknown> {
@@ -30,10 +44,8 @@ export function createFetchAdapter(
       const response = await fetchImpl(url, {
         headers: { accept: "application/json" },
       });
-      const body = (await readJson(response, "Loading the Dashboard")) as {
-        stored: StoredDocument | null;
-      };
-      return body.stored;
+      const body = await readJson(response, "Loading the Dashboard");
+      return loadedSchema.parse(body).stored;
     },
     async save(document, expectedRevision) {
       const request: SaveRequest = { document, expectedRevision };
@@ -46,14 +58,12 @@ export function createFetchAdapter(
         body: JSON.stringify(request),
       });
       if (response.status === 409) {
-        const body = (await response.json()) as {
-          stored: StoredDocument | null;
-        };
+        const body = loadedSchema.parse(await response.json());
         throw new StaleRevisionError(body.stored);
       }
-      return (await readJson(response, "Saving the Dashboard")) as {
-        revision: string;
-      };
+      return savedSchema.parse(
+        await readJson(response, "Saving the Dashboard")
+      );
     },
   };
 }

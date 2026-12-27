@@ -40,6 +40,26 @@ describe("createFetchAdapter", () => {
     );
   });
 
+  it.each([
+    ["no stored key", {}],
+    ["a Revision that is not text", { stored: { document: {}, revision: 3 } }],
+  ])("fails a load whose answer has %s", async (_, body) => {
+    const adapter = createFetchAdapter("/api/dashboard", answering(200, body));
+    await expect(adapter.load()).rejects.toThrow();
+  });
+
+  it("fails a save whose answer has no Revision", async () => {
+    const adapter = createFetchAdapter("/api/dashboard", answering(200, {}));
+    await expect(adapter.save(overviewDocument(), null)).rejects.toThrow();
+  });
+
+  it("fails a 409 whose answer does not say what is stored", async () => {
+    const adapter = createFetchAdapter("/api/dashboard", answering(409, {}));
+    const failure = adapter.save(overviewDocument(), "3");
+    await expect(failure).rejects.toThrow();
+    await expect(failure).rejects.not.toBeInstanceOf(StaleRevisionError);
+  });
+
   it("saves the document and its Revision with a PUT, and returns the new one", async () => {
     const fetch = answering(200, { revision: "4" });
     const adapter = createFetchAdapter("/api/dashboard", fetch);
