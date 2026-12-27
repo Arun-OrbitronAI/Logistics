@@ -118,6 +118,11 @@ A **Placement**'s or **Tab**'s menu of moves (earlier, later, first, last, to
 another **Tab**): the way to rearrange without dragging.
 _Avoid_: Reorder menu, keyboard drag
 
+**Drag handle**:
+The control in **Edit mode** that a **Placement** or a **Tab** is dragged by,
+with a pointer or the keyboard, to a new place in its list.
+_Avoid_: Grip, drag button
+
 ### How it is kept
 
 **Dashboard document**:

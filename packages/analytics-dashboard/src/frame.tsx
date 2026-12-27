@@ -67,8 +67,15 @@ function Body({
   );
 }
 
-/** What Edit mode offers on a Placement: its menus, and removing it. */
-export type PlacementEdit = { menus: ReactNode; onRemove: () => void };
+/**
+ * What Edit mode offers on a Placement: the handle it is dragged by, its
+ * menus, and removing it.
+ */
+export type PlacementEdit = {
+  handle: ReactNode;
+  menus: ReactNode;
+  onRemove: () => void;
+};
 
 function Header({
   titleId,
@@ -85,6 +92,7 @@ function Header({
 }) {
   return (
     <header className="ad:flex ad:flex-wrap ad:items-center ad:gap-2">
+      {edit?.handle}
       <h3 id={titleId} className="ad:me-auto ad:text-sm ad:font-medium">
         {title}
       </h3>
@@ -153,8 +161,8 @@ function usePlacementVisibility(store: DashboardStore, placementId: string) {
  * keeps them after. A Placement that has fetched before, on a Tab shown
  * again, loads at once and shows its last data meanwhile. It polls only while
  * it is on screen and the page is visible. In Edit mode it offers to remove
- * the Placement and shows its menus, the Move menu and *Copy to tab*, through
- * `edit`.
+ * the Placement, and shows the handle it is dragged by and its menus, the
+ * Move menu and *Copy to tab*, through `edit`.
  */
 export function Frame({
   store,
@@ -184,6 +192,7 @@ export function Frame({
       data-state={state}
       data-columns={placement.size.columns}
       data-rows={placement.size.rows}
+      data-drag-item={placement.id}
       className="ad-placement ad:flex ad:flex-col ad:gap-3 ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-card ad:p-4 ad:text-ad-card-foreground"
     >
       <Header

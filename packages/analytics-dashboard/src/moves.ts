@@ -51,3 +51,19 @@ export function stepIndex(
   if (step === "last") return shown.length - 1;
   return step === "earlier" ? at - 1 : at + 1;
 }
+
+/**
+ * The index in `ids` to move an item to, so that it lands at `toShown` among
+ * those shown; or `null` when it is there already. A drag drops an item among
+ * those shown, and a hidden item keeps its place, as with a step. The index
+ * is the one `movePlacement` and `moveTab` take: counted in the list with
+ * the item still in it, which they leave it out of first.
+ */
+export function dropTarget(
+  { ids, shown }: ItemList,
+  id: string,
+  toShown: number
+): number | null {
+  if (shown.indexOf(id) === toShown) return null;
+  return ids.indexOf(shown[toShown]);
+}

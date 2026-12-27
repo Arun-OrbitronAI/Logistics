@@ -8,9 +8,11 @@ import {
   showTab,
   type Tab,
 } from "./document";
+import type { DragItem, Drop } from "./drag";
 import { newId } from "./ids";
 import { ChoiceMenu, type MenuChoice } from "./move-menu";
 import {
+  dropTarget,
   type ItemList,
   STEP_LABELS,
   STEPS,
@@ -21,12 +23,14 @@ import {
 type Change = (document: DashboardDocument) => DashboardDocument;
 
 /**
- * What a move needs from the Dashboard: a way to make an edit, and
- * `moved`, which announces it and gives focus back (`useMoveFeedback`).
+ * What a move needs from the Dashboard: a way to make an edit, `moved`,
+ * which announces it and gives focus back, and `say`, which only announces
+ * (`useMoveFeedback`).
  */
 export type MoveActions = {
   edit: (change: Change) => void;
   moved: (text: string, focusKey: string) => void;
+  say: (text: string) => void;
 };
 
 const positionOf = (index: number, count: number) =>
@@ -54,14 +58,19 @@ export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
     ].find((element) => element.dataset.focusKey === key);
     (moved ?? shown).focus();
   });
+  const say = (text: string) => {
+    // Stryker disable next-line ArithmeticOperator: any new count is a new key
+    setAnnouncement((last) => ({ text, count: (last?.count ?? 0) + 1 }));
+  };
   return {
     announcement,
     /** Says `text`, and gives focus to the item named `focusKey`. */
     moved(text: string, focusKey: string) {
       pending.current = focusKey;
-      // Stryker disable next-line ArithmeticOperator: any new count is a new key
-      setAnnouncement((last) => ({ text, count: (last?.count ?? 0) + 1 }));
+      say(text);
     },
+    /** Says `text`, and leaves focus where it is. */
+    say,
   };
 }
 
@@ -256,3 +265,57 @@ export function TabMoveMenu({
     />
   );
 }
+
+/**
+ * Drops a dragged Placement at `toIndex` among those `shown` on its Tab, as
+ * a Move menu's step does: an edit, announced, with focus on its drag handle.
+ * A hidden Placement keeps its place.
+ */
+export function dropPlacement(
+  { actions, tab }: { actions: MoveActions; tab: Tab },
+  shown: readonly DragItem[],
+  { id: placementId, toIndex }: Drop
+) {
+  const ids = tab.placements.map(({ id }) => id);
+  const list = { ids, shown: shown.map(({ id }) => id) };
+  const target = dropTarget(list, placementId, toIndex);
+  if (target === null) return;
+  const { label } = shown[list.shown.indexOf(placementId)];
+  actions.edit((current) =>
+    movePlacement(current, {
+      placementId,
+      toTabId: tab.id,
+      toIndex: target,
+    })
+  );
+  actions.moved(
+    `Moved ${label} to ${positionOf(toIndex, shown.length)}.`,
+    placementDragKey(placementId)
+  );
+}
+
+/**
+ * Drops a dragged Tab at `toIndex` on the tab bar, as its Move menu does:
+ * an edit, announced, with focus on its drag handle.
+ */
+export function dropTab(
+  actions: MoveActions,
+  document: DashboardDocument,
+  { id: tabId, toIndex }: Drop
+) {
+  const ids = document.tabs.map(({ id }) => id);
+  const target = dropTarget({ ids, shown: ids }, tabId, toIndex);
+  if (target === null) return;
+  const name = document.tabs[ids.indexOf(tabId)].name;
+  actions.edit((current) => moveTab(current, tabId, target));
+  actions.moved(
+    `Moved the Tab ${name} to ${positionOf(toIndex, ids.length)}.`,
+    tabDragKey(tabId)
+  );
+}
+
+/** The focus key of a Placement's drag handle. */
+export const placementDragKey = (placementId: string) => `drag:${placementId}`;
+
+/** The focus key of a Tab's drag handle on the tab bar. */
+export const tabDragKey = (tabId: string) => `drag-tab:${tabId}`;

@@ -49,5 +49,6 @@ packages/*/package.json.prepack
 /test-results/
 /playwright-report/
 
-# The chart chunks bundled with Recharts, for the size budgets
+# The chart chunks bundled with Recharts, and the drag chunk minified, for
+# the size budgets
 packages/*/.size/

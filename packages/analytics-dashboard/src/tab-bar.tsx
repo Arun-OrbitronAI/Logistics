@@ -1,11 +1,58 @@
 import { type FormEvent, type ReactNode, useId } from "react";
 import { DeleteTab } from "./delete-tab";
 import { normalizeTabName, type Tab } from "./document";
-import { tabFocusKey } from "./rearrange";
+import { DragHandle, type Drop, DragLayer, useDragList } from "./drag";
+import { tabDragKey, tabFocusKey } from "./rearrange";
+
+/** One Tab on the tab bar: in Edit mode, with the handle it is dragged by. */
+function TabItem({
+  tab,
+  shown,
+  editing,
+  onShow,
+}: {
+  tab: Tab;
+  shown: boolean;
+  editing: boolean;
+  onShow: (tabId: string) => void;
+}) {
+  return (
+    <li data-drag-item={tab.id} className="ad:flex ad:items-center">
+      {editing && (
+        <DragHandle label={`tab ${tab.name}`} focusKey={tabDragKey(tab.id)} />
+      )}
+      <button
+        type="button"
+        aria-current={shown ? "page" : undefined}
+        data-focus-key={tabFocusKey(tab.id)}
+        onClick={() => onShow(tab.id)}
+        className="ad:rounded-ad ad:px-3 ad:py-1 ad:text-sm ad:aria-[current=page]:bg-ad-secondary ad:aria-[current=page]:font-medium ad:aria-[current=page]:text-ad-secondary-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+      >
+        {tab.name}
+      </button>
+    </li>
+  );
+}
+
+/** *Add tab*, at the end of the tab bar in Edit mode. */
+function AddTab({ onAdd }: { onAdd: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+      >
+        Add tab
+      </button>
+    </li>
+  );
+}
 
 /**
  * The Dashboard's Tabs, in order, each a button that shows it. In Edit mode
- * it also offers *Add tab*.
+ * it also offers *Add tab*, and each Tab is dragged by its handle: `onDrop`
+ * is told of each drop.
  */
 export function TabBar({
   tabs,
@@ -13,41 +60,47 @@ export function TabBar({
   editing,
   onShow,
   onAdd,
+  onDrop,
+  say,
 }: {
   tabs: readonly Tab[];
   shownId: string;
   editing: boolean;
   onShow: (tabId: string) => void;
   onAdd: () => void;
+  onDrop: (drop: Drop) => void;
+  /** Says what a drag does, in the Dashboard's live region. */
+  say: (text: string) => void;
 }) {
+  const bar = useDragList<HTMLUListElement>();
+  const items = tabs.map(({ id, name }) => ({ id, label: `the Tab ${name}` }));
   return (
     <nav aria-label="Tabs">
-      <ul className="ad:flex ad:flex-wrap ad:items-center ad:gap-1">
+      <ul
+        {...bar.marks}
+        className="ad:flex ad:flex-wrap ad:items-center ad:gap-1"
+      >
         {tabs.map((tab) => (
-          <li key={tab.id}>
-            <button
-              type="button"
-              aria-current={tab.id === shownId ? "page" : undefined}
-              data-focus-key={tabFocusKey(tab.id)}
-              onClick={() => onShow(tab.id)}
-              className="ad:rounded-ad ad:px-3 ad:py-1 ad:text-sm ad:aria-[current=page]:bg-ad-secondary ad:aria-[current=page]:font-medium ad:aria-[current=page]:text-ad-secondary-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
-            >
-              {tab.name}
-            </button>
-          </li>
+          <TabItem
+            key={tab.id}
+            tab={tab}
+            shown={tab.id === shownId}
+            editing={editing}
+            onShow={onShow}
+          />
         ))}
-        {editing && (
-          <li>
-            <button
-              type="button"
-              onClick={onAdd}
-              className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
-            >
-              Add tab
-            </button>
-          </li>
-        )}
+        {editing && <AddTab onAdd={onAdd} />}
       </ul>
+      {editing && (
+        <DragLayer
+          root={bar.root}
+          onReady={bar.onReady}
+          group="tabs"
+          items={items}
+          onDrop={onDrop}
+          say={say}
+        />
+      )}
     </nav>
   );
 }
