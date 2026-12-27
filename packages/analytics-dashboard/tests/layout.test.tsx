@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
 import {
+  createMemoryAdapter,
   Dashboard,
   type DashboardDocument,
   type Widget,
@@ -236,10 +237,11 @@ describe("switching Tabs", () => {
   }
 
   function show(widgets: Widget[], document: DashboardDocument) {
+    const adapter = createMemoryAdapter(document);
     return (activeTabId: string) => (
       <Dashboard
         widgets={widgets}
-        document={document}
+        adapter={adapter}
         activeTabId={activeTabId}
       />
     );

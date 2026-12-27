@@ -1,0 +1,40 @@
+{
+  "packageMajor": 0,
+  "document": {
+    "schemaVersion": 1,
+    "activeTabId": "finance",
+    "tabs": [
+      {
+        "id": "overview",
+        "name": "Overview",
+        "templateId": null,
+        "edited": true,
+        "placements": [
+          {
+            "id": "p-open",
+            "widgetId": "open-tasks",
+            "size": { "columns": 1, "rows": 1 }
+          },
+          {
+            "id": "p-feed",
+            "widgetId": "task-feed",
+            "size": { "columns": 4, "rows": 2 }
+          }
+        ]
+      },
+      {
+        "id": "finance",
+        "name": "Finance",
+        "templateId": "finance-template",
+        "edited": false,
+        "placements": [
+          {
+            "id": "p-revenue",
+            "widgetId": "revenue",
+            "size": { "columns": 2, "rows": 1 }
+          }
+        ]
+      }
+    ]
+  }
+}

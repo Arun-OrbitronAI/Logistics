@@ -1,5 +1,6 @@
 import { act, render } from "@testing-library/react";
 import {
+  createMemoryAdapter,
   Dashboard,
   type DashboardDocument,
   defineWidget,
@@ -86,7 +87,9 @@ export async function renderDashboard(
   widgets: Widget[],
   document: DashboardDocument
 ) {
-  const view = render(<Dashboard widgets={widgets} document={document} />);
+  const view = render(
+    <Dashboard widgets={widgets} adapter={createMemoryAdapter(document)} />
+  );
   await settle();
   return view;
 }

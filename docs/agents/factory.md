@@ -51,7 +51,9 @@ pull request from an `agent/` branch that is behind it:
   `needs-a-human` and `agent:blocked`.
 
 It skips a pull request labelled `agent:in-progress`, `agent:blocked` or
-`hold`. The end of the agent run that held it starts the workflow again.
+`hold`; the end of the agent run that held it starts the workflow again. It
+also skips one labelled `needs-a-human`, which waits on a person: once they
+take the label off, the next merge into `main` or agent run picks it up.
 
 A new guard joins `npm run check` by its name alone, as a `lint:*` or
 `check:*` script (`scripts/check/steps.ts`), so two pull requests that each
@@ -76,7 +78,11 @@ Pull requests tabs by that label.
 | a pull request | review       | a review and a merge. The verdict's `## Merge` section says why it could not merge itself. Merging closes its ticket and moves the spec chain along.                |
 
 Take `needs-a-human` off an issue once you have decided. A pull request leaves
-the inbox when it merges or closes.
+the inbox when it merges or closes. While it carries `needs-a-human`,
+`agent-update-branch.yml` does not merge `main` into it, so it can fall behind
+`main` or into conflict with it: merge `main` in yourself, or take the label
+off and the next run does. To hand it back, answer its findings, take the
+label off, and add `agent:review` if it should be reviewed again.
 
 ## The intake rule
 
