@@ -1,51 +1,12 @@
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  type ReactNode,
-  useId,
-  useState,
-} from "react";
+import { type FormEvent, useId, useState } from "react";
 import type { Tab } from "./document";
+import { focusOnMount, Modal } from "./modal";
 import type { RegisteredWidget } from "./widget";
 
-/** The first Widget's checkbox takes focus as the Catalog opens. */
-function focusOnMount(input: HTMLInputElement | null) {
-  input?.focus();
-}
-
-/** A modal dialog over the page, titled, that Escape closes. */
-function Modal({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const titleId = useId();
-  function closeOnEscape(event: KeyboardEvent) {
-    if (event.key === "Escape") onClose();
-  }
-  return (
-    <div className="ad:fixed ad:inset-0 ad:z-50 ad:grid ad:place-items-center ad:bg-black/50 ad:p-4">
-      <dialog
-        open
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onKeyDown={closeOnEscape}
-        className="ad:static ad:m-0 ad:flex ad:max-h-full ad:w-full ad:max-w-lg ad:flex-col ad:gap-4 ad:overflow-y-auto ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-background ad:p-6 ad:text-ad-foreground"
-      >
-        <h2 id={titleId} className="ad:text-lg ad:font-semibold">
-          {title}
-        </h2>
-        {children}
-      </dialog>
-    </div>
-  );
-}
-
-/** One checkbox per Widget, with its title and description. */
+/**
+ * One checkbox per Widget, with its title and description. The first takes
+ * focus as the Catalog opens.
+ */
 function WidgetPicker({
   widgets,
   picked,
