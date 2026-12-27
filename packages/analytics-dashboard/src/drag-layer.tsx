@@ -13,7 +13,9 @@ import type { DragLayerProps, DragItem } from "./drag";
 /** What a dragged item carries: its name, for what a screen reader hears. */
 type Dragged = { label: string };
 
-const labelOf = (data: unknown) => (data as Dragged).label;
+function labelOf(data: unknown) {
+  return (data as Dragged).label;
+}
 
 /** An item's elements on the page: the item, and the handle it is dragged by. */
 type Found = { element: Element; handle: Element | undefined };
@@ -60,21 +62,22 @@ function Sortable({
 
 /**
  * What the layer does as a drag starts and ends: says it, and on a drop
- * somewhere new, calls `onDrop`.
+ * calls `onDrop`, which leaves a drop where the item started as it is.
  */
 function dragEvents({ onDrop, say }: Pick<DragLayerProps, "onDrop" | "say">) {
   return {
     onDragStart: ({ operation: { source } }: DragStartEvent) =>
       say(
+        // Stryker disable next-line OptionalChaining: a drag always has a source
         `Picked up ${labelOf(source?.data)}. Move it with the arrow keys, drop it with Space, or put it back with Escape.`
       ),
     onDragEnd: ({ operation: { source }, canceled }: DragEndEvent) => {
+      // Stryker disable next-line ConditionalExpression: every item here is sortable
       if (!isSortable(source)) return;
       if (canceled) {
         say(`Put ${labelOf(source.data)} back where it was.`);
         return;
       }
-      if (source.index === source.initialIndex) return;
       onDrop({ id: String(source.id), toIndex: source.index });
     },
   };
@@ -94,15 +97,17 @@ export function Draggables({
   ...events
 }: DragLayerProps) {
   const [found, setFound] = useState<Map<string, Found>>(new Map());
-  const ids = items.map(({ id }) => id).join(" ");
+  const ids = String(items.map(({ id }) => id));
   useLayoutEffect(() => {
     // The root is mounted before the layer is: it is the layer's sibling.
     setFound(findItems(root.current as HTMLElement));
   }, [root, ids]);
+  // Stryker disable ArrayDeclaration: onReady is a state setter, which never changes
   useEffect(() => {
     onReady(true);
     return () => onReady(false);
   }, [onReady]);
+  // Stryker restore ArrayDeclaration
   return (
     <DragDropProvider
       plugins={(defaults) =>

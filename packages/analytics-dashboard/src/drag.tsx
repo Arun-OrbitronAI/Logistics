@@ -36,7 +36,7 @@ export function useDragList<T extends HTMLElement>() {
   return {
     root,
     onReady: setReady,
-    marks: { ref: root, "data-drag-ready": ready ? "" : undefined },
+    marks: { ref: root, "data-drag-ready": ready || undefined },
   };
 }
 
@@ -57,20 +57,12 @@ export function DragLayer(props: DragLayerProps) {
 }
 
 /** The button an item is dragged by, named for the item. */
-export function DragHandle({
-  label,
-  focusKey,
-}: {
-  label: string;
-  /** Names the handle, so focus can be given back to it after a drop. */
-  focusKey: string;
-}) {
+export function DragHandle({ label }: { label: string }) {
   return (
     <button
       type="button"
       aria-label={`Drag ${label}`}
       data-drag-handle=""
-      data-focus-key={focusKey}
       className="ad:cursor-grab ad:touch-none ad:rounded-ad ad:p-1 ad:text-ad-muted-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
     >
       <svg
@@ -80,9 +72,12 @@ export function DragHandle({
         height="16"
         fill="currentColor"
       >
-        {[2, 8, 14].flatMap((y) =>
-          [2, 8].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />)
-        )}
+        <circle cx="2" cy="2" r="1.5" />
+        <circle cx="8" cy="2" r="1.5" />
+        <circle cx="2" cy="8" r="1.5" />
+        <circle cx="8" cy="8" r="1.5" />
+        <circle cx="2" cy="14" r="1.5" />
+        <circle cx="8" cy="14" r="1.5" />
       </svg>
     </button>
   );

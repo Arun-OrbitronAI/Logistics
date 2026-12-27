@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useId } from "react";
 import { DeleteTab } from "./delete-tab";
 import { normalizeTabName, type Tab } from "./document";
 import { DragHandle, type Drop, DragLayer, useDragList } from "./drag";
-import { tabDragKey, tabFocusKey } from "./rearrange";
+import { tabFocusKey } from "./rearrange";
 
 /** One Tab on the tab bar: in Edit mode, with the handle it is dragged by. */
 function TabItem({
@@ -18,9 +18,7 @@ function TabItem({
 }) {
   return (
     <li data-drag-item={tab.id} className="ad:flex ad:items-center">
-      {editing && (
-        <DragHandle label={`tab ${tab.name}`} focusKey={tabDragKey(tab.id)} />
-      )}
+      {editing && <DragHandle label={`tab ${tab.name}`} />}
       <button
         type="button"
         aria-current={shown ? "page" : undefined}

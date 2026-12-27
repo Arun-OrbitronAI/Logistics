@@ -208,6 +208,51 @@ describe("dragging a Placement", () => {
     expect(storage.saves).toEqual([]);
   });
 
+  it("drags on the Tab shown next, its Placements found again", async () => {
+    const document = twoTabs();
+    document.tabs[1].placements = ["orders", "stock"].map((widgetId) => ({
+      id: `placement-${widgetId}`,
+      widgetId,
+      size: { columns: 1, rows: 1 },
+    }));
+    document.tabs[0].placements.push({
+      id: "placement-stock-on-overview",
+      widgetId: "stock",
+      size: { columns: 1, rows: 1 },
+    });
+    const { storage } = await editing(document);
+
+    click("Orders");
+    await pause(50);
+    await dragByKeyboard("Drag Title of orders", ["ArrowRight"]);
+
+    expect(placementTitles()).toEqual(["Title of stock", "Title of orders"]);
+    await saved(storage, (stored) =>
+      expect(stored.tabs[1].placements.map(({ id }) => id)).toEqual([
+        "placement-stock",
+        "placement-orders",
+      ])
+    );
+  });
+
+  it("says what a drag does only in the Dashboard's own live region", async () => {
+    const { view } = await editing(documentWith("revenue", "orders"));
+
+    button("Drag Title of revenue").focus();
+    await press("Space");
+
+    // One polite region and one status, the save status: both the Dashboard's.
+    const regions = [
+      ...document.querySelectorAll("[aria-live]"),
+      ...screen.queryAllByRole("status"),
+    ];
+    expect(regions).toHaveLength(2);
+    for (const region of regions) {
+      expect(view.container.contains(region)).toBe(true);
+    }
+    await press("Escape");
+  });
+
   it("has no accessibility violations in Edit mode", async () => {
     const { view } = await editing(twoTabs());
 
@@ -230,6 +275,16 @@ describe("dragging a Tab", () => {
       expect(document.tabs.map(({ id }) => id)).toEqual(["orders", "overview"]);
       expect(document.tabs.map(({ edited }) => edited)).toEqual([false, false]);
     });
+  });
+
+  it("changes nothing when dropped where it started", async () => {
+    const { storage } = await editing(twoTabs());
+
+    await dragByKeyboard("Drag tab Orders", []);
+
+    expect(tabNames()).toEqual(["Overview", "Orders", "Add tab"]);
+    await pause(1100);
+    expect(storage.saves).toEqual([]);
   });
 
   it("puts it back on Escape", async () => {

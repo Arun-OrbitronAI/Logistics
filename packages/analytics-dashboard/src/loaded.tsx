@@ -22,7 +22,6 @@ import {
   type MoveActions,
   MoveAnnouncer,
   PlacementMenus,
-  placementDragKey,
   TabMoveMenu,
   useMoveFeedback,
 } from "./rearrange";
@@ -142,9 +141,7 @@ function PlacementFrame({
   const { title } = widget.meta;
   const edit: PlacementEdit | undefined = view.editing
     ? {
-        handle: (
-          <DragHandle label={title} focusKey={placementDragKey(placement.id)} />
-        ),
+        handle: <DragHandle label={title} />,
         menus: (
           <PlacementMenus
             actions={actions}

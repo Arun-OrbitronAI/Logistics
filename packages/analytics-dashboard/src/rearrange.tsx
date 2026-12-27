@@ -268,8 +268,9 @@ export function TabMoveMenu({
 
 /**
  * Drops a dragged Placement at `toIndex` among those `shown` on its Tab, as
- * a Move menu's step does: an edit, announced, with focus on its drag handle.
- * A hidden Placement keeps its place.
+ * a Move menu's step does: an edit, and announced. A hidden Placement keeps
+ * its place. Focus stays where dnd-kit leaves it: on the handle, after a
+ * drag by keyboard. A drop where it started changes nothing.
  */
 export function dropPlacement(
   { actions, tab }: { actions: MoveActions; tab: Tab },
@@ -288,15 +289,12 @@ export function dropPlacement(
       toIndex: target,
     })
   );
-  actions.moved(
-    `Moved ${label} to ${positionOf(toIndex, shown.length)}.`,
-    placementDragKey(placementId)
-  );
+  actions.say(`Moved ${label} to ${positionOf(toIndex, shown.length)}.`);
 }
 
 /**
  * Drops a dragged Tab at `toIndex` on the tab bar, as its Move menu does:
- * an edit, announced, with focus on its drag handle.
+ * an edit, and announced. A drop where it started changes nothing.
  */
 export function dropTab(
   actions: MoveActions,
@@ -308,14 +306,5 @@ export function dropTab(
   if (target === null) return;
   const name = document.tabs[ids.indexOf(tabId)].name;
   actions.edit((current) => moveTab(current, tabId, target));
-  actions.moved(
-    `Moved the Tab ${name} to ${positionOf(toIndex, ids.length)}.`,
-    tabDragKey(tabId)
-  );
+  actions.say(`Moved the Tab ${name} to ${positionOf(toIndex, ids.length)}.`);
 }
-
-/** The focus key of a Placement's drag handle. */
-export const placementDragKey = (placementId: string) => `drag:${placementId}`;
-
-/** The focus key of a Tab's drag handle on the tab bar. */
-export const tabDragKey = (tabId: string) => `drag-tab:${tabId}`;
