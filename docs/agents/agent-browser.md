@@ -65,7 +65,7 @@ them and writes the cost from the run itself.
 ## Signing in
 
 Every page past the home page needs a user in the session. The development
-sign-in page lists the seeded people; click one:
+sign-in page lists the seeded Users; click one:
 
 ```bash
 agent-browser open http://localhost:5173/login

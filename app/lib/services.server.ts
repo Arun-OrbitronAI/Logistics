@@ -25,7 +25,7 @@ export async function requireUser(request: Request): Promise<User> {
   return user;
 }
 
-/** Development sign-in: the seeded people to choose from. Replace with real auth. */
+/** Development sign-in: the seeded Users to choose from. Replace with real auth. */
 export function listSignInUsers() {
   return db
     .select({ id: users.id, name: users.name, accessLevel: users.accessLevel })
