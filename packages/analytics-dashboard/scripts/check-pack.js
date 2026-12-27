@@ -19,17 +19,23 @@ try {
   const files = new Set(
     packed.files.map((/** @type {{ path: string }} */ file) => file.path)
   );
-  const packedJson = readFileSync(join(dir, "package", "package.json"), "utf8");
+  const packedExports = JSON.parse(
+    readFileSync(join(dir, "package", "package.json"), "utf8")
+  ).exports;
   const problems = [];
 
-  if (packedJson.includes('"source"')) {
+  if (hasSourceCondition(packedExports)) {
     problems.push("the packed package.json still has a `source` condition");
   }
-  for (const target of exportTargets(JSON.parse(packedJson).exports)) {
+  for (const target of exportTargets(packedExports)) {
     const path = target.replace(/^\.\//, "");
     if (!files.has(path)) problems.push(`${target} is exported but not packed`);
   }
-  if (!readFileSync("package.json", "utf8").includes('"source"')) {
+  if (
+    !hasSourceCondition(
+      JSON.parse(readFileSync("package.json", "utf8")).exports
+    )
+  ) {
     problems.push("postpack did not restore the working package.json");
   }
 
@@ -53,4 +59,16 @@ function exportTargets(exports) {
   if (typeof exports === "string") return [exports];
   if (exports === null || typeof exports !== "object") return [];
   return Object.values(exports).flatMap(exportTargets);
+}
+
+/**
+ * Whether an export map has a `source` condition, at any depth.
+ * @param {unknown} exports
+ * @returns {boolean}
+ */
+function hasSourceCondition(exports) {
+  if (exports === null || typeof exports !== "object") return false;
+  return Object.entries(exports).some(
+    ([condition, value]) => condition === "source" || hasSourceCondition(value)
+  );
 }
