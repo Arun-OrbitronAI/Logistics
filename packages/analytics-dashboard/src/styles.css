@@ -51,7 +51,9 @@
     background-color: var(--ad-background);
   }
 
-  :where(.ad-root, .ad-root *, .ad-root ::before, .ad-root ::after) {
+  :where(.ad-root, .ad-root *),
+  :where(.ad-root, .ad-root *)::before,
+  :where(.ad-root, .ad-root *)::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
