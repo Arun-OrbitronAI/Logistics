@@ -75,6 +75,7 @@ describe("a Placement's Move menu", () => {
     await renderEditable(widgets, threeOnOverview());
     expect(queryButton("Move Title of revenue")).toBeNull();
     expect(queryButton("Move tab Overview")).toBeNull();
+    expect(announced()).toBe("");
 
     click("Customize");
 

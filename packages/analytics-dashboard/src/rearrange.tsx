@@ -32,7 +32,10 @@ const positionOf = (index: number, count: number) =>
  * (the Product kept another Tab shown), focus goes to the shown Tab's heading.
  */
 export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
-  const [announcement, setAnnouncement] = useState({ text: "" });
+  // An object, so the same words said twice still re-render and move focus.
+  const [announcement, setAnnouncement] = useState<{ text: string } | null>(
+    null
+  );
   const pending = useRef<string | null>(null);
   useLayoutEffect(() => {
     const key = pending.current;
@@ -47,7 +50,7 @@ export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
     (moved ?? shown).focus();
   });
   return {
-    announcement: announcement.text,
+    announcement: announcement?.text,
     /** Says `text`, and gives focus to the item named `focusKey`. */
     moved(text: string, focusKey: string) {
       pending.current = focusKey;
@@ -60,7 +63,7 @@ export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
  * The live region that says what each move did. A bare polite region, not a
  * `status`: the save status is the Dashboard's status.
  */
-export function MoveAnnouncer({ text }: { text: string }) {
+export function MoveAnnouncer({ text }: { text: string | undefined }) {
   return (
     <p aria-live="polite" aria-atomic="true" className="ad:sr-only">
       {text}
