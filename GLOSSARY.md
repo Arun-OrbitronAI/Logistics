@@ -25,8 +25,9 @@ _Avoid_: Permission, group, persona
 
 **Access level**:
 Admin or Member: what a **User** may do in the reference host's own pages,
-such as completing anyone's task. It is not a **Role** and decides nothing on
-the **Dashboard**.
+such as completing anyone's task, and whose tasks the host counts for them in
+its **Widgets**' data. It is not a **Role**: it does not decide which
+**Widgets** a **User** may see.
 _Avoid_: Role (for Admin or Member), user type
 
 ### What a User sees
