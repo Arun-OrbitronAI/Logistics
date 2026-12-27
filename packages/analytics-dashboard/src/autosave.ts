@@ -1,0 +1,118 @@
+import type { DashboardDocument } from "./document";
+import {
+  type PersistenceAdapter,
+  StaleRevisionError,
+  type StoredDocument,
+} from "./persistence";
+
+/** How long after the last edit the document is saved. */
+export const DEBOUNCE_MS = 1000;
+
+/** How long to wait before retry number `attempt` (from 0) of a failed save. */
+export function retryDelay(attempt: number): number {
+  return Math.min(1000 * 2 ** attempt, 30_000);
+}
+
+/**
+ * Where saving stands: nothing to do, a save in flight, waiting to retry a
+ * failed one, or stopped on a conflict until the User chooses.
+ */
+export type SaveStatus = "idle" | "saving" | "retrying" | "conflict";
+
+export type AutosaveEvents = {
+  status: (status: SaveStatus) => void;
+  conflict: (stored: StoredDocument) => void;
+};
+
+/**
+ * The queue that saves a Dashboard document through its adapter, outside
+ * React. One save is in flight at a time, always of the latest edit: edits
+ * during a save, or while a failed one waits to retry, ride on the next.
+ */
+export class Autosave {
+  #pending: DashboardDocument | null = null;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  #saving = false;
+  #failures = 0;
+  #conflicted = false;
+  #stopped = false;
+
+  constructor(
+    private readonly adapter: PersistenceAdapter,
+    private revision: string | null,
+    private readonly events: AutosaveEvents
+  ) {}
+
+  #wait(ms: number) {
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() => void this.#save(), ms);
+  }
+
+  async #save() {
+    if (this.#saving || this.#conflicted || this.#pending === null) return;
+    const document = this.#pending;
+    this.#pending = null;
+    this.#saving = true;
+    this.events.status("saving");
+    try {
+      const saved = await this.adapter.save(document, this.revision);
+      this.revision = saved.revision;
+      this.#failures = 0;
+      this.#saving = false;
+      this.events.status("idle");
+      if (this.#pending !== null) this.#wait(this.#stopped ? 0 : DEBOUNCE_MS);
+    } catch (error) {
+      this.#saving = false;
+      this.#pending ??= document;
+      this.#failed(error);
+    }
+  }
+
+  #failed(error: unknown) {
+    if (error instanceof StaleRevisionError) {
+      this.#conflicted = true;
+      this.events.status("conflict");
+      this.events.conflict(error.stored);
+      return;
+    }
+    this.events.status("retrying");
+    if (!this.#stopped) this.#wait(retryDelay(this.#failures));
+    this.#failures += 1;
+  }
+
+  /** Saves `document` once the User pauses, or with the next retry. */
+  schedule(document: DashboardDocument) {
+    this.#pending = document;
+    if (!this.#saving && this.#failures === 0 && !this.#stopped) {
+      this.#wait(DEBOUNCE_MS);
+    }
+  }
+
+  /** The User chose the stored document: what was waiting is dropped. */
+  useStored(stored: StoredDocument) {
+    this.revision = stored.revision;
+    this.#pending = null;
+    this.#conflicted = false;
+    this.events.status("idle");
+  }
+
+  /** The User chose their own document: it overwrites the stored one. */
+  keepMine(stored: StoredDocument) {
+    this.revision = stored.revision;
+    this.#conflicted = false;
+    void this.#save();
+  }
+
+  /** Saves what is waiting now, and stops waiting or retrying after. */
+  stop() {
+    this.#stopped = true;
+    clearTimeout(this.#timer);
+    void this.#save();
+  }
+
+  /** Picks up again after `stop`. */
+  start() {
+    this.#stopped = false;
+    if (this.#pending !== null) this.#wait(DEBOUNCE_MS);
+  }
+}

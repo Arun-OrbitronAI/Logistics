@@ -1,6 +1,8 @@
 import type { ComponentType } from "react";
 import { createStore } from "zustand/vanilla";
+import type { SaveStatus } from "./autosave";
 import type { DashboardDocument } from "./document";
+import type { StoredDocument } from "./persistence";
 import type { WidgetProps } from "./widget";
 
 /** A Placement's data and component, once both have loaded. */
@@ -33,8 +35,21 @@ export const NOT_FETCHED: PlacementResult = {
   refreshedAt: null,
 };
 
+/**
+ * A save refused for a stale Revision, waiting for the User to choose.
+ * `document` is the stored one read, or `null` when this release cannot.
+ */
+export type Conflict = {
+  stored: StoredDocument;
+  document: DashboardDocument | null;
+};
+
 export type DashboardState = {
-  document: DashboardDocument;
+  /** `null` until the adapter's `load` has answered. */
+  document: DashboardDocument | null;
+  loadFailed: boolean;
+  saveStatus: SaveStatus;
+  conflict: Conflict | null;
   results: Record<string, PlacementResult>;
   fetchStarted: (placementId: string) => void;
   fetchSucceeded: (placementId: string, loaded: Loaded, at: number) => void;
@@ -44,7 +59,7 @@ export type DashboardState = {
 };
 
 /** One store per Dashboard instance, so two Dashboards share nothing. */
-export function createDashboardStore(document: DashboardDocument) {
+export function createDashboardStore() {
   return createStore<DashboardState>()((set) => {
     const update = (placementId: string, change: Partial<PlacementResult>) =>
       set(({ results }) => ({
@@ -57,7 +72,10 @@ export function createDashboardStore(document: DashboardDocument) {
         },
       }));
     return {
-      document,
+      document: null,
+      loadFailed: false,
+      saveStatus: "idle",
+      conflict: null,
       results: {},
       fetchStarted: (placementId) =>
         update(placementId, { fetching: true, failed: false }),

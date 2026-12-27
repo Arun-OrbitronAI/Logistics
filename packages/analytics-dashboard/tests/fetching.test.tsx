@@ -7,7 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
+import {
+  createMemoryAdapter,
+  Dashboard,
+} from "@arun-orbitronai/analytics-dashboard";
 import {
   documentWith,
   rejectLatest,
@@ -88,7 +91,12 @@ describe("fetching a Placement's data", () => {
     const [slow] = before.fetches;
 
     const after = stubWidget("revenue");
-    rerender(<Dashboard widgets={[after.widget]} document={document} />);
+    rerender(
+      <Dashboard
+        widgets={[after.widget]}
+        adapter={createMemoryAdapter(document)}
+      />
+    );
     await settle();
     expect(slow.context.signal.aborted).toBe(true);
     expect(after.fetches[0].context.signal.aborted).toBe(false);
@@ -100,7 +108,12 @@ describe("fetching a Placement's data", () => {
     fireEvent.click(refreshButton());
     const [, slower] = after.fetches;
     const latest = stubWidget("revenue");
-    rerender(<Dashboard widgets={[latest.widget]} document={document} />);
+    rerender(
+      <Dashboard
+        widgets={[latest.widget]}
+        adapter={createMemoryAdapter(document)}
+      />
+    );
     await resolveLatest(latest, "newer");
     slower.reject(new Error("Too late."));
     await settle();
@@ -173,7 +186,12 @@ describe("fetching a Placement's data", () => {
     await resolveLatest(before, "before");
 
     const after = stubWidget("revenue", { pollingIntervalMs: 5000 });
-    rerender(<Dashboard widgets={[after.widget]} document={document} />);
+    rerender(
+      <Dashboard
+        widgets={[after.widget]}
+        adapter={createMemoryAdapter(document)}
+      />
+    );
     await resolveLatest(after, "after");
     expect(screen.getByText("Data: after")).toBeTruthy();
 
@@ -189,8 +207,14 @@ describe("one store per Dashboard", () => {
     const document = documentWith("revenue");
     render(
       <>
-        <Dashboard widgets={[revenue.widget]} document={document} />
-        <Dashboard widgets={[revenue.widget]} document={document} />
+        <Dashboard
+          widgets={[revenue.widget]}
+          adapter={createMemoryAdapter(document)}
+        />
+        <Dashboard
+          widgets={[revenue.widget]}
+          adapter={createMemoryAdapter(document)}
+        />
       </>
     );
     await settle();

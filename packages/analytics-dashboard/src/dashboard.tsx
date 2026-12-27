@@ -1,31 +1,47 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
+import type { SaveStatus } from "./autosave";
+import { ConflictDialog } from "./conflict-dialog";
 import { activeTab, type DashboardDocument } from "./document";
 import { Frame } from "./frame";
-import { createDashboardStore } from "./store";
+import type { PersistenceAdapter } from "./persistence";
+import { DashboardSession } from "./session";
+import type { DashboardStore } from "./store";
 import { registerWidgets, type Widget } from "./widget";
 
 export type DashboardProps = {
   /** Every Widget the Product registers, each made by `defineWidget`. */
   widgets: readonly Widget[];
-  /** The Dashboard document to show. Read once, when the Dashboard mounts. */
-  document: DashboardDocument;
+  /**
+   * Where the User's Dashboard document is loaded from and saved to (ADR
+   * 0008). Read once, when the Dashboard mounts.
+   */
+  adapter: PersistenceAdapter;
 };
 
-/**
- * A User's Dashboard: the shown Tab's Placements, each in a Frame that loads
- * its own data. Throws on a bad `widgets` list.
- */
-export function Dashboard({ widgets, document }: DashboardProps) {
-  const registry = useMemo(() => registerWidgets(widgets), [widgets]);
-  const [store] = useState(() => createDashboardStore(document));
-  const tab = activeTab(useStore(store, (state) => state.document));
+const SAVE_STATUS: Record<SaveStatus, string> = {
+  idle: "",
+  saving: "Saving…",
+  retrying: "Could not save. Trying again…",
+  conflict: "Not saved: choose a version.",
+};
+
+function Placements({
+  store,
+  document,
+  registry,
+}: {
+  store: DashboardStore;
+  document: DashboardDocument;
+  registry: ReturnType<typeof registerWidgets>;
+}) {
+  const tab = activeTab(document);
   const placements = tab.placements.flatMap((placement) => {
     const widget = registry.get(placement.widgetId);
     return widget ? [{ placement, widget }] : [];
   });
   return (
-    <section aria-label="Dashboard" className="ad-root">
+    <>
       <h2 className="ad:mb-4 ad:text-lg ad:font-semibold">{tab.name}</h2>
       {placements.length === 0 ? (
         <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
@@ -47,6 +63,83 @@ export function Dashboard({ widgets, document }: DashboardProps) {
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+/** What the Dashboard shows: loading, failed to load, or its Tab. */
+function Body({
+  session,
+  registry,
+}: {
+  session: DashboardSession;
+  registry: ReturnType<typeof registerWidgets>;
+}) {
+  const { store } = session;
+  const document = useStore(store, (state) => state.document);
+  const loadFailed = useStore(store, (state) => state.loadFailed);
+  if (document) {
+    return <Placements store={store} document={document} registry={registry} />;
+  }
+  if (loadFailed) {
+    return (
+      <div className="ad:flex ad:flex-col ad:items-start ad:gap-2">
+        <p className="ad:text-sm">Your Dashboard could not be loaded.</p>
+        <button
+          type="button"
+          onClick={session.start}
+          className="ad:rounded-ad ad:border ad:border-ad-border ad:px-3 ad:py-1 ad:text-sm"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+  return (
+    <p className="ad:text-sm ad:text-ad-muted-foreground">
+      Loading your Dashboard…
+    </p>
+  );
+}
+
+/** The Dashboard a session holds, with how saving stands. */
+export function DashboardView({
+  widgets,
+  session,
+}: {
+  widgets: readonly Widget[];
+  session: DashboardSession;
+}) {
+  const registry = useMemo(() => registerWidgets(widgets), [widgets]);
+  const saveStatus = useStore(session.store, (state) => state.saveStatus);
+  const conflict = useStore(session.store, (state) => state.conflict);
+  return (
+    <section aria-label="Dashboard" className="ad-root">
+      <Body session={session} registry={registry} />
+      <output className="ad:mt-2 ad:block ad:text-xs ad:text-ad-muted-foreground">
+        {SAVE_STATUS[saveStatus]}
+      </output>
+      {conflict && (
+        <ConflictDialog
+          conflict={conflict}
+          onUseOther={session.useOtherVersion}
+          onKeepMine={session.keepMine}
+        />
+      )}
     </section>
   );
+}
+
+/**
+ * A User's Dashboard: loaded through `adapter`, saved back through it after
+ * each edit, with the shown Tab's Placements each in a Frame that loads its
+ * own data. Throws on a bad `widgets` list.
+ */
+export function Dashboard({ widgets, adapter }: DashboardProps) {
+  const [session] = useState(() => new DashboardSession(adapter));
+  useEffect(() => {
+    session.start();
+    return session.stop;
+  }, [session]);
+  return <DashboardView widgets={widgets} session={session} />;
 }

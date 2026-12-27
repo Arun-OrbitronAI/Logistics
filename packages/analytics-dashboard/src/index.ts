@@ -7,6 +7,13 @@ export {
   type Tab,
 } from "./document";
 export {
+  createLocalStorageAdapter,
+  createMemoryAdapter,
+  type PersistenceAdapter,
+  StaleRevisionError,
+  type StoredDocument,
+} from "./persistence";
+export {
   defineWidget,
   type FetchContext,
   type Widget,
