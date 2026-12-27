@@ -37,7 +37,11 @@ const themes = {
 };
 
 describe.each(Object.entries(themes))("the %s defaults", (_, tokens) => {
-  const color = (name: string) => tokens.get(`--ad-${name}`) ?? name;
+  const color = (name: string) => {
+    const value = tokens.get(`--ad-${name}`);
+    if (value === undefined) throw new Error(`No default for --ad-${name}`);
+    return value;
+  };
 
   it.each(TEXT)("put %s text on %s at 4.5:1 or more", (fore, back) => {
     expect(contrast(color(fore), color(back))).toBeGreaterThanOrEqual(4.5);

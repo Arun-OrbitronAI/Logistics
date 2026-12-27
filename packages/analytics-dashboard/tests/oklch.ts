@@ -8,7 +8,7 @@ export function contrast(a: string, b: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-export function luminance(color: string): number {
+function luminance(color: string): number {
   const match = color.match(
     /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/
   );
