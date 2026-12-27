@@ -53,6 +53,16 @@ A **Widget** the framework ships ready-made, which a **Product** registers with
 its own data and labels.
 _Avoid_: Built-in widget, stock widget, default widget
 
+**StatCard**:
+A **Base Widget** that shows one figure and, optionally, its change from an
+earlier one.
+_Avoid_: KPI, metric card, number tile
+
+**DataTable**:
+A **Base Widget** that shows rows its **User** may sort by a column and narrow
+with one text filter.
+_Avoid_: Grid, list, report
+
 **Placement**:
 One **Widget** on one **Tab**, at a position in its **Layout**. The same
 **Widget** may have **Placements** on several **Tabs**; the screen still calls a
