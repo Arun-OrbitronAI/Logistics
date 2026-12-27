@@ -1,4 +1,5 @@
 import { data } from "react-router";
+import { DashboardError } from "~/modules/dashboards";
 import { TaskError } from "~/modules/tasks";
 
 /**
@@ -12,6 +13,8 @@ export function orThrowResponse<T>(call: () => T): T {
   } catch (error) {
     if (error instanceof TaskError)
       throw data(error.message, { status: error.status });
+    if (error instanceof DashboardError)
+      throw data(error.body, { status: error.status });
     throw error;
   }
 }

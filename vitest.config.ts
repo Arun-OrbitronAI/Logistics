@@ -19,6 +19,9 @@ export default defineConfig({
     projects: [
       {
         plugins: [tsconfigPaths()],
+        // The host's tests import the package by name too (ADR 0012).
+        resolve: { conditions: ["source"] },
+        ssr: { resolve: { conditions: ["source"] } },
         test: {
           name: "app",
           globals: true,

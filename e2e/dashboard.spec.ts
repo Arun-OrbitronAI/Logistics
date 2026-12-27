@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
-async function signIn(page: Page) {
+async function signIn(page: Page, name?: string) {
   await page.goto("/login");
-  await page.getByRole("button").first().click();
+  const buttons = page.getByRole("button");
+  await (name ? buttons.filter({ hasText: name }) : buttons.first()).click();
   await page.waitForURL("**/tasks");
 }
 
@@ -19,7 +20,7 @@ test("a signed-in User sees a Tab of Widgets, each loading its own data", async 
   const frame = (title: string) =>
     dashboard.getByRole("article", { name: title });
   await expect(
-    frame("Open tasks").getByText("12", { exact: true })
+    frame("Open tasks").getByText("3", { exact: true })
   ).toBeVisible();
   await expect(
     frame("Overdue tasks").getByText("No data to show.")
@@ -85,7 +86,7 @@ test("a Placement far below the fold loads only when scrolled near", async ({
   await expect(
     page
       .getByRole("article", { name: "Open tasks" })
-      .getByText("12", { exact: true })
+      .getByText("3", { exact: true })
   ).toBeVisible();
   await expect(feed).toHaveAttribute("aria-busy", "true");
   await expect(feed.getByText("This widget could not load.")).toHaveCount(0);
@@ -126,22 +127,72 @@ test("the Base Widgets show the Product's data: a StatCard, and a DataTable to s
   await page.goto("/dashboard");
   const dashboard = page.getByRole("region", { name: "Dashboard" });
 
+  // The seed's figures, read through the Widget data resource route.
   await expect(
     dashboard
       .getByRole("article", { name: "Open tasks" })
-      .getByText("+3 since yesterday")
+      .getByText("3", { exact: true })
   ).toBeVisible();
 
   const table = dashboard.getByRole("table", { name: "Tasks by User" });
   const firstUser = table.getByRole("row").nth(1).getByRole("cell").first();
+  await expect(firstUser).toHaveText("Mo Member");
+
+  await table.getByRole("button", { name: "Open" }).click();
   await expect(firstUser).toHaveText("Ada Admin");
 
-  await table.getByRole("button", { name: "Open" }).click();
-  await table.getByRole("button", { name: "Open" }).click();
-  await expect(firstUser).toHaveText("Mo Member");
-  await expect(table.getByRole("cell", { name: "1,250" })).toBeVisible();
-
-  await dashboard.getByRole("searchbox", { name: "Filter rows" }).fill("sam");
+  await dashboard.getByRole("searchbox", { name: "Filter rows" }).fill("mo");
   await expect(table.getByRole("row")).toHaveCount(2);
-  await expect(firstUser).toHaveText("Sam Member");
+  await expect(firstUser).toHaveText("Mo Member");
+});
+
+test("a User's Dashboard document is kept in SQLite, across reloads", async ({
+  page,
+}) => {
+  // Mo, not the first User the other tests sign in as: this test saves.
+  await signIn(page, "Mo Member");
+  await page.goto("/dashboard");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+  await expect(
+    dashboard.getByRole("heading", { name: "Overview" })
+  ).toBeVisible();
+
+  // Save as the page's adapter does: the document, by its Revision.
+  const { stored } = await (await page.request.get("/api/dashboard")).json();
+  const document = structuredClone(stored.document);
+  document.tabs[0].name = "My week";
+  document.tabs[0].placements = document.tabs[0].placements.slice(0, 1);
+  const saved = await page.request.put("/api/dashboard", {
+    data: { document, expectedRevision: stored.revision },
+  });
+  expect(saved.status()).toBe(200);
+  const { revision } = await saved.json();
+  expect(revision).not.toBe(stored.revision);
+
+  await page.reload();
+  await expect(
+    dashboard.getByRole("heading", { name: "My week" })
+  ).toBeVisible();
+  await expect(dashboard.getByRole("article")).toHaveCount(1);
+  await expect(
+    dashboard
+      .getByRole("article", { name: "Open tasks" })
+      .getByText("3", { exact: true })
+  ).toBeVisible();
+
+  // A save from the older Revision is refused, with what is stored now.
+  const stale = await page.request.put("/api/dashboard", {
+    data: { document: stored.document, expectedRevision: stored.revision },
+  });
+  expect(stale.status()).toBe(409);
+  expect(await stale.json()).toMatchObject({
+    stored: { document, revision },
+  });
+});
+
+test("the resource routes answer 401, not the sign-in page, when signed out", async ({
+  request,
+}) => {
+  expect((await request.get("/api/dashboard")).status()).toBe(401);
+  expect((await request.get("/api/widgets/open-tasks")).status()).toBe(401);
 });

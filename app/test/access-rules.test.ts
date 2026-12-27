@@ -86,8 +86,10 @@ describe("access rules", () => {
     const store = createTaskStore(createTestDb(), fixedClock());
     // These act only as the signed-in User: no actor, so no rule to tabulate.
     const actsAsSignedInUser = ["create", "listForOwner"];
+    // These count every User's tasks for the Dashboard's Widgets: no actor.
+    const countsForWidgets = ["counts", "countsByOwner"];
     expect(Object.keys(store).sort()).toEqual(
-      [...TASK_RULES.actions, ...actsAsSignedInUser].sort()
+      [...TASK_RULES.actions, ...actsAsSignedInUser, ...countsForWidgets].sort()
     );
   });
 });

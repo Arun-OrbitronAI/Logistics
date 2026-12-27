@@ -1,0 +1,73 @@
+import {
+  defineWidget,
+  type FetchContext,
+  type Widget,
+} from "@arun-orbitronai/analytics-dashboard";
+import {
+  type DataTableData,
+  dataTableWidget,
+  type StatCardData,
+  statCardWidget,
+} from "@arun-orbitronai/analytics-dashboard/widgets";
+import { HostWidgetId } from "~/modules/dashboards";
+import { fetchWidgetData } from "~/modules/dashboards/client";
+
+// The reference host's Widgets. Three read their data from the Widget data
+// resource route; two show the Frame's empty and error states with data the
+// page makes up.
+
+const WIDGET_DATA_URL = "/api/widgets";
+
+function fromHost<TData>() {
+  return (context: FetchContext) =>
+    fetchWidgetData<TData>(WIDGET_DATA_URL, context);
+}
+
+type TasksByUserColumn = "user" | "open" | "done";
+
+export const hostWidgets: Widget[] = [
+  statCardWidget({
+    id: HostWidgetId.OpenTasks,
+    meta: { title: "Open tasks", description: "Tasks not yet done." },
+    dataFetcher: fromHost<StatCardData>(),
+  }),
+  statCardWidget({
+    id: HostWidgetId.TasksDone,
+    meta: { title: "Tasks done", description: "Refreshed every 5 seconds." },
+    pollingIntervalMs: 5000,
+    dataFetcher: fromHost<StatCardData>(),
+  }),
+  defineWidget({
+    id: HostWidgetId.OverdueTasks,
+    meta: { title: "Overdue tasks", description: "Tasks past their date." },
+    defaultSize: { columns: 1, rows: 1 },
+    dataFetcher: async () => [] as string[],
+    isEmpty: (data) => data.length === 0,
+    loadComponent: async () =>
+      function Overdue({ data }: { data: string[] }) {
+        return <p>{data.join(", ")}</p>;
+      },
+  }),
+  defineWidget({
+    id: HostWidgetId.TaskFeed,
+    meta: { title: "Task feed", description: "Always fails to load." },
+    defaultSize: { columns: 1, rows: 1 },
+    dataFetcher: async (): Promise<string> => {
+      throw new Error("The task feed always fails.");
+    },
+    loadComponent: async () =>
+      function TaskFeed({ data }: { data: string }) {
+        return <p>{data}</p>;
+      },
+  }),
+  dataTableWidget<TasksByUserColumn>({
+    id: HostWidgetId.TasksByUser,
+    meta: { title: "Tasks by User", description: "Each User's Tasks." },
+    columns: [
+      { key: "user", label: "User" },
+      { key: "open", label: "Open" },
+      { key: "done", label: "Done" },
+    ],
+    dataFetcher: fromHost<DataTableData<TasksByUserColumn>>(),
+  }),
+];

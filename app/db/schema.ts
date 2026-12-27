@@ -52,5 +52,17 @@ export const tasks = sqliteTable(
   (table) => [index("tasks_owner_idx").on(table.ownerId, table.deletedAt)]
 );
 
+// One row per User who has saved their Dashboard: the Dashboard document as
+// JSON and its Revision, a count each save adds one to (ADR 0008). A User who
+// never edited their Dashboard has no row (ADR 0009).
+export const dashboards = sqliteTable("dashboards", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id),
+  document: text("document", { mode: "json" }).notNull(),
+  revision: integer("revision").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type Task = typeof tasks.$inferSelect;

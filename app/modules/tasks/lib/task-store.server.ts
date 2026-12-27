@@ -3,6 +3,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as schema from "~/db/schema";
 import { TaskStatus, tasks } from "~/db/schema";
 import { TaskError } from "./errors";
+import { countTasks, countTasksByOwner } from "./task-counts.server";
 import {
   type Actor,
   canChangeTask,
@@ -110,6 +111,10 @@ export function createTaskStore(db: Db, clock: Clock) {
     create: (ownerId: number, title: string) => create(deps, ownerId, title),
     complete: (actor: Actor, taskId: number) => complete(deps, actor, taskId),
     remove: (actor: Actor, taskId: number) => remove(deps, actor, taskId),
+    /** How many visible tasks are open and done, across every User. */
+    counts: () => countTasks(db),
+    /** Each User's open and done visible tasks, most open first. */
+    countsByOwner: () => countTasksByOwner(db),
   };
 }
 

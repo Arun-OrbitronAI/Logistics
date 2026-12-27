@@ -1,7 +1,11 @@
 import { eq } from "drizzle-orm";
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 import { db } from "~/db";
 import { type User, users } from "~/db/schema";
+import {
+  createDashboardStore,
+  createWidgetData,
+} from "~/modules/dashboards/index.server";
 import { createTaskStore } from "~/modules/tasks/index.server";
 import { getSessionUserId } from "./session.server";
 
@@ -10,6 +14,8 @@ import { getSessionUserId } from "./session.server";
 const systemClock = { now: () => new Date() };
 
 export const taskStore = createTaskStore(db, systemClock);
+export const dashboardStore = createDashboardStore(db, systemClock);
+export const widgetData = createWidgetData({ tasks: taskStore });
 
 /** The signed-in user, or null. */
 export async function getUser(request: Request): Promise<User | null> {
@@ -22,6 +28,16 @@ export async function getUser(request: Request): Promise<User | null> {
 export async function requireUser(request: Request): Promise<User> {
   const user = await getUser(request);
   if (!user) throw redirect("/login");
+  return user;
+}
+
+/**
+ * The signed-in user, or a thrown 401: for a resource route a page fetches,
+ * where a redirect to the sign-in page would answer with HTML.
+ */
+export async function requireApiUser(request: Request): Promise<User> {
+  const user = await getUser(request);
+  if (!user) throw data({ message: "Sign in first." }, { status: 401 });
   return user;
 }
 

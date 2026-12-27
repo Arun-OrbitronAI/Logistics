@@ -6,4 +6,6 @@ export default [
   route("tasks", "routes/tasks.tsx"),
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.ts"),
+  route("api/dashboard", "routes/api.dashboard.ts"),
+  route("api/widgets/:widgetId", "routes/api.widgets.$widgetId.ts"),
 ] satisfies RouteConfig;
