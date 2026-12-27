@@ -6,11 +6,11 @@ import { listSignInUsers } from "~/lib/services.server";
 import { parseFormData } from "~/lib/validation";
 import type { Route } from "./+types/login";
 
-// Development sign-in: pick a seeded person. Replace with real authentication
+// Development sign-in: pick a seeded User. Replace with real authentication
 // before this app holds real data (record the choice in an ADR).
 
 export async function loader() {
-  return { people: listSignInUsers() };
+  return { users: listSignInUsers() };
 }
 
 const signInSchema = z.object({ userId: z.coerce.number().int().positive() });
@@ -28,17 +28,19 @@ export default function Login({ loaderData }: Route.ComponentProps) {
     <main className="mx-auto max-w-md space-y-4 p-8">
       <h1 className="text-2xl font-semibold">Sign in (development)</h1>
       <ul className="space-y-2">
-        {loaderData.people.map((person) => (
-          <li key={person.id}>
+        {loaderData.users.map((user) => (
+          <li key={user.id}>
             <Form method="post">
-              <input type="hidden" name="userId" value={person.id} />
+              <input type="hidden" name="userId" value={user.id} />
               <Button
                 type="submit"
                 variant="outline"
                 className="w-full justify-between"
               >
-                <span>{person.name}</span>
-                <span className="text-muted-foreground">{person.role}</span>
+                <span>{user.name}</span>
+                <span className="text-muted-foreground">
+                  {user.accessLevel}
+                </span>
               </Button>
             </Form>
           </li>

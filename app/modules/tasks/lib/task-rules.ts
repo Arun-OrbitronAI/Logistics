@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TaskStatus, UserRole } from "~/db/schema";
+import { TaskStatus, UserAccessLevel } from "~/db/schema";
 
 export const TITLE_MAX_LENGTH = 120;
 export const PAGE_SIZE = 20;
@@ -24,12 +24,14 @@ export const titleSchema = z
       )
   );
 
-export type Actor = { id: number; role: UserRole };
+export type Actor = { id: number; accessLevel: UserAccessLevel };
 type Owned = { ownerId: number };
 
 /** An admin may change any task; a member only their own. */
 export function canChangeTask(actor: Actor, task: Owned): boolean {
-  return actor.role === UserRole.Admin || actor.id === task.ownerId;
+  return (
+    actor.accessLevel === UserAccessLevel.Admin || actor.id === task.ownerId
+  );
 }
 
 export function isDone(task: { status: TaskStatus }): boolean {

@@ -65,7 +65,7 @@ them and writes the cost from the run itself.
 ## Signing in
 
 Every page past the home page needs a user in the session. The development
-sign-in page lists the seeded people; click one:
+sign-in page lists the seeded Users; click one:
 
 ```bash
 agent-browser open http://localhost:5173/login
@@ -73,12 +73,12 @@ agent-browser find role button click --name "Mo Member"
 agent-browser wait --url "**/tasks"
 ```
 
-`npm run db:seed` on a fresh database gives these people:
+`npm run db:seed` on a fresh database gives these Users:
 
-| id  | Person    | Role   |
-| --- | --------- | ------ |
-| 1   | Ada Admin | admin  |
-| 2   | Mo Member | member |
+| id  | User      | Access level |
+| --- | --------- | ------------ |
+| 1   | Ada Admin | admin        |
+| 2   | Mo Member | member       |
 
 `scripts/seed.ts` has the rest of the starting data. Reseed before you test
 something that depends on it: `npm run db:seed`.

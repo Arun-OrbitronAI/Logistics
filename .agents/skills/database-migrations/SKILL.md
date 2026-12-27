@@ -19,7 +19,7 @@ Disposable is also why `scripts/seed.ts` is part of every schema change rather t
    - **New table** — add it to the drop list at the top of `scripts/seed.ts`, before the tables it has foreign keys into (children drop first), and insert rows for it. Insert through the owning module's `create<Name>` factory where one exists, as the seed does for tasks.
    - **New non-nullable column** — give it a value in every `.values({ ... })` call for that table.
    - **Renamed or removed column** — rename or remove it at every insert site for that table.
-   - **New enum** — import it from `../app/db/schema` and use its members at the insert sites, matching how `UserRole` and `TaskStatus` are used.
+   - **New enum** — import it from `../app/db/schema` and use its members at the insert sites, matching how `UserAccessLevel` and `TaskStatus` are used.
 
 4. **Reseed** — `npm run db:seed`. It drops every table, replays the migrations in `drizzle/`, and reinserts. It prints a summary of row counts when it finishes.
 

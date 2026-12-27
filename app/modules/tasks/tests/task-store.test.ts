@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { TaskStatus } from "~/db/schema";
+import { TaskStatus, UserAccessLevel } from "~/db/schema";
 import {
   createTestDb,
   fixedClock,
@@ -19,11 +19,6 @@ beforeEach(() => {
   clock = fixedClock();
   store = createTaskStore(db, clock);
   users = seedBaseData(db);
-});
-
-const actor = (u: { id: number; role: "admin" | "member" }) => ({
-  id: u.id,
-  role: u.role,
 });
 
 describe("create", () => {
@@ -72,7 +67,7 @@ describe("complete", () => {
   it("marks the task done at the current time", () => {
     const task = store.create(users.member.id, "Ship it");
     clock.advance(60_000);
-    const done = store.complete(actor(users.member), task.id);
+    const done = store.complete(users.member, task.id);
     expect(done).toMatchObject({
       status: TaskStatus.Done,
       completedAt: clock.now(),
@@ -81,7 +76,7 @@ describe("complete", () => {
 
   it("stops a member changing someone else's task", () => {
     const task = store.create(users.other.id, "Theirs");
-    expect(() => store.complete(actor(users.member), task.id)).toThrow(
+    expect(() => store.complete(users.member, task.id)).toThrow(
       expect.objectContaining({
         status: 403,
         message: "You cannot change this task.",
@@ -91,27 +86,39 @@ describe("complete", () => {
 
   it("lets an admin complete any task", () => {
     const task = store.create(users.other.id, "Theirs");
-    expect(store.complete(actor(users.admin), task.id).status).toBe(
-      TaskStatus.Done
-    );
+    expect(store.complete(users.admin, task.id).status).toBe(TaskStatus.Done);
   });
 });
 
 describe("remove", () => {
   it("hides the task from its owner's list (soft delete)", () => {
     const task = store.create(users.member.id, "Temporary");
-    store.remove(actor(users.member), task.id);
+    store.remove(users.member, task.id);
     expect(store.listForOwner(users.member.id, 1).total).toBe(0);
-    expect(() => store.complete(actor(users.member), task.id)).toThrow(
+    expect(() => store.complete(users.member, task.id)).toThrow(
       expect.objectContaining({ status: 404, message: "Task not found." })
     );
   });
 
   it("stops a member deleting someone else's task", () => {
     const task = store.create(users.other.id, "Theirs");
-    expect(() => store.remove(actor(users.member), task.id)).toThrow(
+    expect(() => store.remove(users.member, task.id)).toThrow(
       expect.objectContaining({ status: 403 })
     );
     expect(store.listForOwner(users.other.id, 1).total).toBe(1);
+  });
+
+  it("lets an admin delete any task", () => {
+    const task = store.create(users.other.id, "Theirs");
+    store.remove(users.admin, task.id);
+    expect(store.listForOwner(users.other.id, 1).total).toBe(0);
+  });
+});
+
+describe("base data", () => {
+  it("gives the admin the Admin access level and the others Member", () => {
+    expect(users.admin.accessLevel).toBe(UserAccessLevel.Admin);
+    expect(users.member.accessLevel).toBe(UserAccessLevel.Member);
+    expect(users.other.accessLevel).toBe(UserAccessLevel.Member);
   });
 });

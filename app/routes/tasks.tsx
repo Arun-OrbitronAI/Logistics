@@ -46,13 +46,12 @@ export async function action({ request }: Route.ActionArgs) {
   const parsed = parseFormData(await request.formData(), actionSchema);
   if (!parsed.success) return data({ errors: parsed.errors }, { status: 400 });
   const input = parsed.data;
-  const actor = { id: user.id, role: user.role };
   if (input.intent === "create")
     orThrowResponse(() => taskStore.create(user.id, input.title));
   if (input.intent === "complete")
-    orThrowResponse(() => taskStore.complete(actor, input.taskId));
+    orThrowResponse(() => taskStore.complete(user, input.taskId));
   if (input.intent === "remove")
-    orThrowResponse(() => taskStore.remove(actor, input.taskId));
+    orThrowResponse(() => taskStore.remove(user, input.taskId));
   return { errors: null };
 }
 

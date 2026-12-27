@@ -1,0 +1,1 @@
+ALTER TABLE `users` RENAME COLUMN "role" TO "access_level";
