@@ -115,7 +115,8 @@ function Table({ chart, table }: { chart: Chart; table: ChartTable }) {
 
 /**
  * What every chart Base Widget draws its chart in: an image labelled with the
- * Widget's title, and a *Show table* toggle that shows its values instead.
+ * Widget's title, and a *Show table* toggle that shows its values instead
+ * (ADR 0017). Each chart turns Recharts' keyboard layer off.
  */
 export function ChartContainer({
   chart,

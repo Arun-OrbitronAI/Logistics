@@ -30,7 +30,7 @@ export function donutChart<TKey extends string>(chart: Chart<TKey>) {
             innerRadius="55%"
             outerRadius="80%"
             stroke="var(--ad-card)"
-            // Show table is the way to the values: no stop inside the image.
+            // No keyboard stop inside the image (ADR 0017).
             rootTabIndex={-1}
           />
           {legendAndTooltip(chart)}
