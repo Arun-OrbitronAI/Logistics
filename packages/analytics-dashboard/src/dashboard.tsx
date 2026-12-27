@@ -4,6 +4,7 @@ import type { SaveStatus } from "./autosave";
 import { ConflictDialog } from "./conflict-dialog";
 import { LoadedDashboard } from "./loaded";
 import type { PersistenceAdapter } from "./persistence";
+import { isFromNewerRelease } from "./read-document";
 import { DashboardSession } from "./session";
 import { type RegisteredWidget, registerWidgets, type Widget } from "./widget";
 
@@ -74,6 +75,23 @@ function Body({
   );
 }
 
+/** Says so when a newer release saved the document (ADR 0008). */
+function NewerReleaseNotice({ store }: { store: DashboardStore }) {
+  const fromNewerRelease = useStore(
+    store,
+    (state) => state.document !== null && isFromNewerRelease(state.document)
+  );
+  if (!fromNewerRelease) return null;
+  return (
+    <p
+      role="note"
+      className="ad:mb-4 ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-muted ad:px-3 ad:py-2 ad:text-sm"
+    >
+      This Dashboard was saved by a newer release, so it cannot be changed here.
+    </p>
+  );
+}
+
 /** The Dashboard a session holds, with how saving stands. */
 export function DashboardView({
   widgets,
@@ -89,6 +107,7 @@ export function DashboardView({
   const conflict = useStore(session.store, (state) => state.conflict);
   return (
     <section aria-label="Dashboard" className="ad-root">
+      <NewerReleaseNotice store={session.store} />
       <Body session={session} activeTabId={activeTabId} registry={registry} />
       <div className="ad:mt-2 ad:flex ad:items-center ad:gap-2">
         <output className="ad:block ad:text-xs ad:text-ad-muted-foreground">

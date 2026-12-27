@@ -1,6 +1,7 @@
 // Gzip budgets for the built package, run by `npm run check` (spec #26,
-// Performance). The chart chunk is budgeted once the chart Base Widgets
-// produce it.
+// Performance). The chart chunk is measured as `scripts/bundle-charts.js`
+// leaves it in `.size/`: every chart chunk bundled with Recharts, the cost a
+// Product pays once it shows a chart.
 import { existsSync, readdirSync } from "node:fs";
 
 const ENTRIES = ["index.js", "widgets.js"];
@@ -28,14 +29,10 @@ export default [
     limit: "15 KB",
     gzip: true,
   },
-  ...(chartChunks.length > 0
-    ? [
-        {
-          name: "chart chunk",
-          path: chartChunks.map((file) => `dist/${file}`),
-          limit: "160 KB",
-          gzip: true,
-        },
-      ]
-    : []),
+  {
+    name: "chart chunk, with Recharts",
+    path: ".size/*.js",
+    limit: "160 KB",
+    gzip: true,
+  },
 ];
