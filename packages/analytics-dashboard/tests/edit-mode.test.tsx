@@ -159,14 +159,24 @@ describe("managing Tabs", () => {
 
     expect(tabNames()).toEqual(["Sales", "Orders", "Add tab"]);
     expect(screen.getByRole("heading", { name: "Sales" })).toBeTruthy();
+    expect(tabName()).toHaveProperty("value", "Sales");
     const stored = await savedDocument(storage);
     expect(stored.tabs[0]).toMatchObject({ name: "Sales", edited: true });
   });
 
-  it("keeps the name when the new one is blank", async () => {
+  it("refuses a name of spaces alone, and keeps the name", async () => {
     const { storage } = await renderEditable(widgets, twoTabs());
     click("Customize");
+    expect(tabName()).toHaveProperty("validity.valid", true);
 
+    fireEvent.change(tabName(), { target: { value: "   " } });
+
+    // The browser does not submit the form, and says why.
+    expect(tabName()).toHaveProperty("validity.patternMismatch", true);
+    expect(tabName().getAttribute("title")).toBe(
+      "A Tab name cannot be only spaces."
+    );
+    // Were it submitted anyway, nothing changes.
     rename("   ");
     await savedDocument(storage);
 

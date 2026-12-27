@@ -157,6 +157,11 @@ export function removeTab(
   return { ...document, tabs, activeTabId };
 }
 
+/** A Tab's name as it is kept: without the spaces around it. */
+export function normalizeTabName(name: string): string {
+  return name.trim();
+}
+
 /**
  * Renames a Tab, and marks it edited (ADR 0009). The name is trimmed; a
  * blank one, or the name it has, changes nothing.
@@ -166,7 +171,7 @@ export function renameTab(
   tabId: string,
   name: string
 ): DashboardDocument {
-  const trimmed = name.trim();
+  const trimmed = normalizeTabName(name);
   const tab = document.tabs.find(({ id }) => id === tabId);
   if (!tab || trimmed === "" || trimmed === tab.name) return document;
   return {

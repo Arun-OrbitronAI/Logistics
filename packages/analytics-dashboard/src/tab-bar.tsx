@@ -1,6 +1,6 @@
 import { type FormEvent, useId } from "react";
 import { DeleteTab } from "./delete-tab";
-import type { Tab } from "./document";
+import { normalizeTabName, type Tab } from "./document";
 
 /**
  * The Dashboard's Tabs, in order, each a button that shows it. In Edit mode
@@ -51,9 +51,11 @@ export function TabBar({
 }
 
 /**
- * Edit mode's controls for the shown Tab: rename it, or delete it once confirmed. The last
- * Tab cannot be deleted: a Dashboard always keeps one. Key it by the Tab's
- * id, so a name typed for one Tab does not stay for the next.
+ * Edit mode's controls for the shown Tab: rename it, or delete it once
+ * confirmed. A name of spaces alone is refused, and after a rename the field
+ * shows the name as kept. The last Tab cannot be deleted: a Dashboard always
+ * keeps one. Key it by the Tab's id, so a name typed for one Tab does not
+ * stay for the next.
  */
 export function TabSettings({
   tab,
@@ -69,7 +71,11 @@ export function TabSettings({
   const nameId = useId();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onRename(String(new FormData(event.currentTarget).get("name")));
+    const field = event.currentTarget.elements.namedItem(
+      "name"
+    ) as HTMLInputElement;
+    onRename(field.value);
+    field.value = normalizeTabName(field.value);
   }
   return (
     <form
@@ -84,6 +90,8 @@ export function TabSettings({
         id={nameId}
         name="name"
         required
+        pattern=".*\S.*"
+        title="A Tab name cannot be only spaces."
         defaultValue={tab.name}
         className="ad:rounded-ad ad:border ad:border-ad-input ad:bg-ad-background ad:px-2 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       />
