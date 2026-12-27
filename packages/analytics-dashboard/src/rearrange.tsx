@@ -10,7 +10,13 @@ import {
 } from "./document";
 import { newId } from "./ids";
 import { ChoiceMenu, type MenuChoice } from "./move-menu";
-import { STEP_LABELS, STEPS, stepIndex, stepTarget } from "./moves";
+import {
+  type ItemList,
+  STEP_LABELS,
+  STEPS,
+  stepIndex,
+  stepTarget,
+} from "./moves";
 
 type Change = (document: DashboardDocument) => DashboardDocument;
 
@@ -98,31 +104,43 @@ type PlacementAt = {
 const moveKey = (placementId: string) => `move:${placementId}`;
 const copyKey = (placementId: string) => `copy:${placementId}`;
 
-/** *Move earlier*, *later*, *first* and *last*, within the Placement's Tab. */
-function stepChoices(at: PlacementAt): MenuChoice[] {
-  const { actions, tab, placement, title, shown } = at;
-  const list = { ids: tab.placements.map(({ id }) => id), shown };
+/**
+ * *Move earlier*, *later*, *first* and *last* for the item `id` in `list`.
+ * `move` gets the index in `ids` to move it to, and where it then is among
+ * those shown; a step that goes nowhere is disabled, so is never chosen.
+ */
+function stepChoices(
+  list: ItemList,
+  id: string,
+  move: (toIndex: number, shownIndex: number) => void
+): MenuChoice[] {
   return STEPS.map((step) => {
-    const toIndex = stepTarget(list, placement.id, step);
+    const toIndex = stepTarget(list, id, step);
     return {
       key: step,
       label: STEP_LABELS[step],
       disabled: toIndex === null,
-      onSelect() {
-        actions.edit((current) =>
-          movePlacement(current, {
-            placementId: placement.id,
-            toTabId: tab.id,
-            toIndex: toIndex as number,
-          })
-        );
-        const index = stepIndex(shown, placement.id, step);
-        actions.moved(
-          `Moved ${title} to ${positionOf(index, shown.length)}.`,
-          moveKey(placement.id)
-        );
-      },
+      onSelect: () => move(toIndex as number, stepIndex(list.shown, id, step)),
     };
+  });
+}
+
+/** The steps within the Placement's Tab. */
+function placementStepChoices(at: PlacementAt): MenuChoice[] {
+  const { actions, tab, placement, title, shown } = at;
+  const list = { ids: tab.placements.map(({ id }) => id), shown };
+  return stepChoices(list, placement.id, (toIndex, index) => {
+    actions.edit((current) =>
+      movePlacement(current, {
+        placementId: placement.id,
+        toTabId: tab.id,
+        toIndex,
+      })
+    );
+    actions.moved(
+      `Moved ${title} to ${positionOf(index, shown.length)}.`,
+      moveKey(placement.id)
+    );
   });
 }
 
@@ -194,7 +212,7 @@ export function PlacementMenus(at: PlacementAt) {
         text="Move"
         label={`Move ${title}`}
         focusKey={moveKey(placement.id)}
-        choices={[...stepChoices(at), ...toTabChoices(at)]}
+        choices={[...placementStepChoices(at), ...toTabChoices(at)]}
       />
       {copies.length > 0 && (
         <ChoiceMenu
@@ -222,22 +240,13 @@ export function TabMoveMenu({
   tab: Tab;
 }) {
   const ids = document.tabs.map(({ id }) => id);
-  const choices = STEPS.map((step): MenuChoice => {
-    const toIndex = stepTarget({ ids, shown: ids }, tab.id, step);
-    return {
-      key: step,
-      label: STEP_LABELS[step],
-      disabled: toIndex === null,
-      onSelect() {
-        // Clamped by `moveTab`, which leaves the Tab out first.
-        actions.edit((current) => moveTab(current, tab.id, toIndex as number));
-        const index = stepIndex(ids, tab.id, step);
-        actions.moved(
-          `Moved the Tab ${tab.name} to ${positionOf(index, ids.length)}.`,
-          tabFocusKey(tab.id)
-        );
-      },
-    };
+  const choices = stepChoices({ ids, shown: ids }, tab.id, (toIndex, index) => {
+    // Clamped by `moveTab`, which leaves the Tab out first.
+    actions.edit((current) => moveTab(current, tab.id, toIndex));
+    actions.moved(
+      `Moved the Tab ${tab.name} to ${positionOf(index, ids.length)}.`,
+      tabFocusKey(tab.id)
+    );
   });
   return (
     <ChoiceMenu
