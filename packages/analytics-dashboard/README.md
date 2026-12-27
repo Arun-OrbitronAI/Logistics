@@ -73,7 +73,7 @@ The defaults, light on `:root` and dark on `.dark`, have zero specificity, so
 any rule of the Product's wins. Dark mode follows a `.dark` class on an
 ancestor and nothing else; a Product that overrides a colour token writes its
 dark value too. The defaults meet WCAG AA: 4.5:1 for text, 3:1 for the focus
-ring and each chart series, on the background and on a card.
+ring and each chart series, on the background and on a Frame.
 
 A shadcn/ui Product can instead import the opt-in mapping after
 `styles.css`; each `--ad-x` then reads the Product's own `--x`:
