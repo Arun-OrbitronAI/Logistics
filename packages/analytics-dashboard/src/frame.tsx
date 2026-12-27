@@ -84,7 +84,7 @@ function Header({
   edit?: PlacementEdit;
 }) {
   return (
-    <header className="ad:flex ad:items-center ad:gap-2">
+    <header className="ad:flex ad:flex-wrap ad:items-center ad:gap-2">
       <h3 id={titleId} className="ad:me-auto ad:text-sm ad:font-medium">
         {title}
       </h3>

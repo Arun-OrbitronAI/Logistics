@@ -89,7 +89,7 @@ export function ChoiceMenu({
         data-focus-key={focusKey}
         onClick={() => setOpen(!open)}
         onKeyDown={closeOnEscape}
-        className="ad:rounded-ad ad:border ad:border-ad-input ad:px-2 ad:py-0.5 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+        className="ad:rounded-ad ad:border ad:border-ad-input ad:px-2 ad:py-0.5 ad:text-sm ad:whitespace-nowrap ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
         {text}
       </button>
