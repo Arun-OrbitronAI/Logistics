@@ -47,8 +47,12 @@ document's active Tab is the one they edited.
 
 ## Consequences
 
-- The Dashboard document of ADR 0008 gains `template: { id, revision }` on a
-  Template Tab and `settledTemplateIds` on the Dashboard, at `schemaVersion: 1`.
+- The Dashboard document of ADR 0008 links a Template Tab to its Template
+  with `templateId` and `templateRevision`, and says with `edited` whether its
+  User has edited it; the Dashboard gains `settledTemplateIds`, for the
+  Templates whose Tab the User deleted (an edited Tab settles its Template by
+  keeping its link). Both new fields are optional, so documents saved before
+  them still read, at `schemaVersion: 1`.
 - Applying a Template update never writes on its own; it reaches storage with
   the User's next edit, so it adds no conflicts to ADR 0008's compare-and-set.
 - A Role lost and then regained brings its Tabs back, because removing a

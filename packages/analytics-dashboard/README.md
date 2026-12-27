@@ -68,6 +68,18 @@ a Widget it does not permit is hidden and the Layout closes the gap, but the
 Placement stays in the Dashboard document, and comes back where it was when
 access returns.
 
+To start each User from the Templates of their Roles, pass `loadTemplates`:
+an async function answering the User's Templates, already resolved, in
+order. Each `Template` is `{ id, revision, name, placements }`, a Placement
+being `{ widgetId, size }`. It is read once, with the document (a failure
+shows the load error and its _Retry_). A first-time User gets one Tab per
+Template, rebuilt from the current Templates on every load and saved only
+with their first edit. A Template Tab follows its Template until the User
+edits it (ADR 0009): when the Template's `revision` changes it is rebuilt in
+place, and when the Template leaves the list it goes. Once edited, the Tab is
+the User's. A new Template is appended as a Tab, unless the User deleted its
+Tab before. A Template update is saved only with the User's next edit.
+
 To bind the Tab to a router, pass `activeTabId` and `onActiveTabChange`
 together. `activeTabId` then decides the Tab shown, in place of the document's
 active one. `onActiveTabChange` is called with a Tab's id when the User chooses
