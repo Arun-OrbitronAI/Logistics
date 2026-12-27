@@ -1,6 +1,6 @@
 # The software factory
 
-Six GitHub Actions workflows take an issue to a reviewed pull request with no
+Seven GitHub Actions workflows take an issue to a reviewed pull request with no
 person labelling a ticket. Each agent is Claude Code, run by a small
 Sandcastle script in `.sandcastle/agent-workflows/`. The agent never holds a
 GitHub token: the steps before and after it read, push, open pull requests and
@@ -33,6 +33,32 @@ every factory PR ──agent:review──► agent-review.yml
 | `agent-implement.yml`      | `agent:implement` on an issue                                                     |
 | `agent-review.yml`         | `agent:review` on a pull request                                                  |
 | `agent-implement-spec.yml` | `agent:implement-spec` on a spec, a merge into `main`, or the Run workflow button |
+| `agent-update-branch.yml`  | a merge into `main`, the end of a build or review run, or the Run workflow button |
+
+## Keeping pull requests current
+
+Every merge into `main` can leave the factory's other open pull requests
+behind it or in conflict with it, and GitHub runs no check or review on a pull
+request in conflict. `agent-update-branch.yml` merges `main` into each open
+pull request from an `agent/` branch that is behind it:
+
+- a clean merge is pushed as it is. If the pull request still carries
+  `agent:review`, its review never ran, so the label goes on again;
+- a conflict goes to an agent (`.sandcastle/agent-workflows/update-branch/`),
+  which keeps both sides' intent and passes `npm run check`. The workflow
+  checks its merge, pushes it, and asks for a review again;
+- a conflict the agent cannot settle, or a failed run, gives the pull request
+  `needs-a-human` and `agent:blocked`.
+
+It skips a pull request labelled `agent:in-progress`, `agent:blocked` or
+`hold`. The end of the agent run that held it starts the workflow again.
+
+A new guard joins `npm run check` by its name alone, as a `lint:*` or
+`check:*` script (`scripts/check/steps.ts`), so two pull requests that each
+add one do not conflict on a shared line.
+
+A nightly check of `main` reverts a merge that broke it and pauses the
+chain: see [nightly-main.md](./nightly-main.md).
 
 `ready-for-agent`, which the planning skills put on specs and tickets, starts
 nothing.
@@ -93,6 +119,21 @@ Caps:
 
 The job summary of every chain run lists each open ticket and why it is or is
 not building.
+
+## Acceptance tests
+
+Each chain ticket can get its acceptance tests before it is built: the
+acceptance step (`.sandcastle/agent-workflows/acceptance/acceptance.ts`, with
+`TICKET` set) has an agent write them at the spec's seams, refuses any test
+that already passes, and commits them with a manifest in
+`.sandcastle/acceptance/`. `npm run lint:acceptance`, run by `npm run check`,
+fails any later implement or review commit that changes them. See
+[ADR 0015](../adr/0015-a-tickets-acceptance-tests-are-written-before-it-is-built-and-fixed-after.md).
+
+The step runs in `agent-implement-spec.yml` between "Open the branch" and
+"Build the ticket". That file is in `.github/`, so a person adds the step
+(ADR 0014). Until then, no ticket gets acceptance tests, and the guard
+passes.
 
 ## Labels
 
@@ -173,7 +214,7 @@ label off by hand. Until then the chain counts the ticket as building.
 | stop the chain for a spec   | take `agent:implement-spec` off the spec; running builds finish                     |
 | stop auto-merge             | unset `FACTORY_AUTO_MERGE`, or set it to anything but `true`                        |
 | pause one workflow          | `gh workflow disable agent-intake.yml` (or any other); `gh workflow enable` resumes |
-| stop the whole factory now  | disable all five agent workflows, and cancel running runs in the Actions tab        |
+| stop the whole factory now  | disable all six agent workflows, and cancel running runs in the Actions tab         |
 | make sure nothing can write | revoke `FACTORY_PAT`                                                                |
 
 Closing a factory pull request without merging it puts its ticket back in the

@@ -17,14 +17,16 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
+    "check:migrations": "tsx scripts/check-migrations.ts",
     "loc": "git ls-files | grep -vE '(lock|.db|_snapshot.json)' | xargs wc -l",
     "lint:oxlint": "oxlint -c .oxlintrc.json",
     "lint:boundaries": "if git rev-parse -q --verify HEAD >/dev/null; then depcruise app packages --cache node_modules/.cache/dependency-cruiser; else depcruise app packages; fi",
     "lint:modules": "node scripts/check-module-tests.js",
+    "lint:acceptance": "tsx .sandcastle/agent-workflows/acceptance/guard.ts",
     "lint:semgrep": "semgrep scan --config .semgrep --error",
     "format": "biome format --write . && prettier --write \"**/*.md\"",
     "format:check": "biome format . && prettier --check \"**/*.md\"",
-    "check": "npm run format:check && npm run lint:oxlint && npm run typecheck && npm run lint:boundaries && npm run lint:modules && npm run lint:semgrep && npm run test && npm run test:mutation && npm run check:package && npm run test:e2e",
+    "check": "tsx scripts/check.ts",
     "prepare": "husky"
   },
   "dependencies": {
