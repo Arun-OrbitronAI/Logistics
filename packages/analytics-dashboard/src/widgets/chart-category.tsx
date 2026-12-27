@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { CartesianGrid, XAxis, YAxis } from "recharts";
 import type { ChartTable } from "./chart-container";
-import { legendAndTooltip } from "./chart-container";
+import { legendAndTooltip, seriesCells } from "./chart-container";
 import type { CategoryChart, CategoryChartData, ChartCategory } from "./charts";
 
 /** How Recharts reads one Series' value from a category. */
@@ -19,9 +19,7 @@ export function categoryTable<TKey extends string>(
     rows: data.categories.map((category, index) => ({
       key: String(index),
       heading: category.label,
-      cells: Object.fromEntries(
-        chart.series.map(({ key }) => [key, chart.format(category.values[key])])
-      ),
+      cells: seriesCells(chart, category.values),
     })),
   };
 }

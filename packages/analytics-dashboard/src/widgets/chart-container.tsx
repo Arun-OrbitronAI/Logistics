@@ -17,6 +17,16 @@ export type ChartTable = {
   rows: readonly ChartTableRow[];
 };
 
+/** Each Series' value, formatted, by the Series' key: one row's cells. */
+export function seriesCells<TKey extends string>(
+  chart: Chart<TKey>,
+  values: Readonly<Record<TKey, number>>
+): Record<string, string> {
+  return Object.fromEntries(
+    chart.series.map(({ key }) => [key, chart.format(values[key])])
+  );
+}
+
 // Recharts measures nothing in jsdom or before the first layout; it draws at
 // this size until it can measure its container.
 const INITIAL_SIZE = { width: 480, height: 240 };

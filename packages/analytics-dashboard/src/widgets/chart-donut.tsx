@@ -1,6 +1,10 @@
 import { Pie, PieChart } from "recharts";
 import type { Chart } from "./chart";
-import { ChartContainer, legendAndTooltip } from "./chart-container";
+import {
+  ChartContainer,
+  legendAndTooltip,
+  seriesCells,
+} from "./chart-container";
 import type { DonutChartData } from "./charts";
 
 /** A DonutChart's component: a ring with a slice per Series. */
@@ -15,17 +19,7 @@ export function donutChart<TKey extends string>(chart: Chart<TKey>) {
       <ChartContainer
         chart={chart}
         table={{
-          rows: [
-            {
-              key: chart.title,
-              cells: Object.fromEntries(
-                chart.series.map(({ key }) => [
-                  key,
-                  chart.format(data.values[key]),
-                ])
-              ),
-            },
-          ],
+          rows: [{ key: chart.title, cells: seriesCells(chart, data.values) }],
         }}
       >
         <PieChart accessibilityLayer={false}>
