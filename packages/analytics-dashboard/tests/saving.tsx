@@ -69,10 +69,16 @@ export async function advance(ms: number) {
   await act(() => vi.advanceTimersByTimeAsync(ms));
 }
 
-/** Renders a Dashboard on a session the test can edit, as Edit mode will. */
+/** Renders a Dashboard on a session the test can edit, as Edit mode does. */
 export async function renderSession(adapter: PersistenceAdapter) {
   const session = new DashboardSession(adapter);
-  const view = render(<DashboardView widgets={[]} session={session} />);
+  const view = render(
+    <DashboardView
+      canAccessWidget={() => true}
+      widgets={[]}
+      session={session}
+    />
+  );
   act(() => session.start());
   await settle();
   const edit = (name: string) => act(() => session.edit(rename(name)));

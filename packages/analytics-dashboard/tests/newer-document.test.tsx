@@ -42,7 +42,13 @@ describe("a Dashboard document a newer release saved", () => {
   it("shows its Tab and Placements, with a notice that it cannot be changed", async () => {
     const revenue = stubWidget("revenue");
     const storage = recordingAdapter(newer("revenue"));
-    render(<Dashboard widgets={[revenue.widget]} adapter={storage.adapter} />);
+    render(
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[revenue.widget]}
+        adapter={storage.adapter}
+      />
+    );
     await settle();
 
     expect(notice()?.textContent).toBe(NOTICE);
@@ -56,7 +62,12 @@ describe("a Dashboard document a newer release saved", () => {
   it("shows any of its Tabs the host asks for", async () => {
     const storage = recordingAdapter(newer());
     render(
-      <Dashboard widgets={[]} adapter={storage.adapter} activeTabId="costs" />
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[]}
+        adapter={storage.adapter}
+        activeTabId="costs"
+      />
     );
     await settle();
 
@@ -120,7 +131,11 @@ describe("a Dashboard document a newer release saved", () => {
   it("has no accessibility violations", async () => {
     vi.useRealTimers();
     const { container } = render(
-      <Dashboard widgets={[]} adapter={recordingAdapter(newer()).adapter} />
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[]}
+        adapter={recordingAdapter(newer()).adapter}
+      />
     );
     await settle();
 

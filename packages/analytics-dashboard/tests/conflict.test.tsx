@@ -1,5 +1,5 @@
-// Edit mode, which will make the edits, is not built yet: these tests edit
-// through the Dashboard's session, as it will (see saving.tsx).
+// These tests edit through the Dashboard's session, as Edit mode does (see
+// saving.tsx).
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";

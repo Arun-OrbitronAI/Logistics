@@ -6,9 +6,11 @@ import {
   activeTab,
   addPlacements,
   addTab,
+  copyPlacement,
   createDocument,
   type DashboardDocument,
   movePlacement,
+  moveTab,
   type Placement,
   removePlacement,
   removeTab,
@@ -77,6 +79,79 @@ describe("the Dashboard document", () => {
     expect(move("p1", "b", 1)).toEqual([["p2"], ["p3", "p1"]]);
     expect(move("p1", "b", 99)).toEqual([["p2"], ["p3", "p1"]]);
     expect(move("p3", "a", -5)).toEqual([["p3", "p1", "p2"], []]);
+  });
+
+  it("copies a Placement to the end of a Tab under a new id, marking only that Tab edited", () => {
+    const document = {
+      ...sample(),
+      tabs: sample().tabs.map((tab) => ({ ...tab, edited: false })),
+    };
+    const copied = copyPlacement(document, {
+      placementId: "p1",
+      toTabId: "b",
+      copyId: "p4",
+    });
+
+    expect(ids(copied)).toEqual([
+      ["p1", "p2"],
+      ["p3", "p4"],
+    ]);
+    expect(copied.tabs[1].placements[1]).toEqual({
+      ...placement("p1"),
+      id: "p4",
+    });
+    expect(copied.tabs.map(({ edited }) => edited)).toEqual([false, true]);
+    expect(
+      ids(
+        copyPlacement(document, {
+          placementId: "p3",
+          toTabId: "b",
+          copyId: "p5",
+        })
+      )
+    ).toEqual([
+      ["p1", "p2"],
+      ["p3", "p5"],
+    ]);
+    expect(
+      copyPlacement(document, {
+        placementId: "nope",
+        toTabId: "b",
+        copyId: "x",
+      })
+    ).toBe(document);
+    expect(
+      copyPlacement(document, {
+        placementId: "p1",
+        toTabId: "nope",
+        copyId: "x",
+      })
+    ).toBe(document);
+  });
+
+  it("moves a Tab, clamped, without marking any Tab edited", () => {
+    const three = addTab(sample(), { id: "c", name: "C" });
+    const order = (document: DashboardDocument) =>
+      document.tabs.map(({ id }) => id);
+    const unedited = {
+      ...three,
+      tabs: three.tabs.map((tab) => ({ ...tab, edited: false })),
+    };
+
+    expect(order(moveTab(three, "a", 1))).toEqual(["b", "a", "c"]);
+    expect(order(moveTab(three, "a", 2))).toEqual(["b", "c", "a"]);
+    expect(order(moveTab(three, "a", 99))).toEqual(["b", "c", "a"]);
+    expect(order(moveTab(three, "c", 0))).toEqual(["c", "a", "b"]);
+    expect(order(moveTab(three, "c", -3))).toEqual(["c", "a", "b"]);
+    expect(order(moveTab(three, "b", 2))).toEqual(["a", "c", "b"]);
+    expect(moveTab(unedited, "c", 0).tabs.map(({ edited }) => edited)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(moveTab(three, "c", 0).activeTabId).toBe(three.activeTabId);
+    expect(moveTab(three, "b", 1)).toBe(three);
+    expect(moveTab(three, "nope", 0)).toBe(three);
   });
 
   it("changes nothing for an unknown Placement or Tab", () => {
@@ -171,6 +246,24 @@ const command: fc.Arbitrary<Command> = fc.oneof(
   fc.constant<Command>((document, fresh) =>
     addTab(document, { id: fresh(), name: "Tab" })
   ),
+  fc.record({ from: fc.nat(), tab: fc.nat() }).map(
+    ({ from, tab }): Command =>
+      (document, fresh) => {
+        const copied = pick(allPlacements(document), from);
+        if (!copied) return document;
+        return copyPlacement(document, {
+          placementId: copied.id,
+          toTabId: pick(document.tabs, tab).id,
+          copyId: fresh(),
+        });
+      }
+  ),
+  fc.record({ tab: fc.nat(), toIndex: fc.integer({ min: -2, max: 8 }) }).map(
+    ({ tab, toIndex }): Command =>
+      (document) =>
+        moveTab(document, pick(document.tabs, tab).id, toIndex)
+  ),
+
   fc.nat().map(
     (tab): Command =>
       (document) =>
@@ -246,6 +339,30 @@ describe("the Dashboard document, under any sequence of changes", () => {
                 Math.max(toIndex, 0),
                 (target?.placements.length ?? 0) - 1
               )
+            );
+          })
+      )
+    );
+  });
+});
+
+describe("Tab moves, under any sequence of changes", () => {
+  it("keep the same Tabs, each with its Placements, and the one shown", () => {
+    const byId = (document: DashboardDocument) =>
+      [...document.tabs].sort((a, b) => a.id.localeCompare(b.id));
+    fc.assert(
+      fc.property(
+        fc.array(command, { maxLength: 20 }),
+        fc.nat(),
+        fc.integer({ min: -2, max: 8 }),
+        (commands, tab, toIndex) =>
+          run(commands, (_, document) => {
+            const moved = pick(document.tabs, tab).id;
+            const after = moveTab(document, moved, toIndex);
+            expect(byId(after)).toEqual(byId(document));
+            expect(after.activeTabId).toBe(document.activeTabId);
+            expect(after.tabs.findIndex(({ id }) => id === moved)).toBe(
+              Math.min(Math.max(toIndex, 0), document.tabs.length - 1)
             );
           })
       )

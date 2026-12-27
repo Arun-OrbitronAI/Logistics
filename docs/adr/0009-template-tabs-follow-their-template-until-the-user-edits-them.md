@@ -18,6 +18,21 @@ new and not settled is appended as a Template Tab, so a User who gains a Role
 gets its Templates. A first-time User's Dashboard is not saved until their
 first edit, so until then it is simply rebuilt from the current Templates.
 
+Which Widgets a User may see is the Product's answer too, through a sync
+`canAccessWidget(widgetId)`. The Catalog lists only the Widgets it permits. A
+Placement of a revoked Widget is hidden and the Layout closes its gap, but it
+stays in the Dashboard document, through the User's edits, and comes back
+where it was if access returns: losing a Role loses the User nothing. The
+reference host has no Roles yet, so it permits every Widget to every User.
+
+Choosing which Tab to show is not an edit. It changes the active Tab in the
+Dashboard document, and is saved only with a Dashboard that has already been
+saved, or along with an edit on its way. So a first-time User who only looks
+from Tab to Tab still saves nothing.
+When the Product decides the Tab shown (`activeTabId`), an edit is made with
+that Tab active, so it lands on the Tab the User is looking at, and the saved
+document's active Tab is the one they edited.
+
 ## Considered Options
 
 - **One "customized" flag for the whole Dashboard.** Simpler, but any edit,

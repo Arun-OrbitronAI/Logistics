@@ -2,13 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import type { SaveStatus } from "./autosave";
 import { ConflictDialog } from "./conflict-dialog";
-import { activeTab, type DashboardDocument } from "./document";
-import { Frame } from "./frame";
+import { LoadedDashboard } from "./loaded";
 import type { PersistenceAdapter } from "./persistence";
 import { isFromNewerRelease } from "./read-document";
 import { DashboardSession } from "./session";
 import type { DashboardStore } from "./store";
-import { type RegisteredWidget, registerWidgets, type Widget } from "./widget";
+import {
+  permittedWidgets,
+  type RegisteredWidget,
+  registerWidgets,
+  type Widget,
+} from "./widget";
 
 export type DashboardProps = {
   /** Every Widget the Product registers, each made by `defineWidget`. */
@@ -19,10 +23,26 @@ export type DashboardProps = {
    */
   adapter: PersistenceAdapter;
   /**
+   * Whether the User may see a Widget, by its ID (ADR 0009). The Product
+   * decides, from the User's Roles; the framework never sees them. Asked on
+   * every render, so a new answer shows at once: the Catalog lists only the
+   * Widgets it permits, and a Placement of any other is hidden, its gap
+   * closed, but kept in the Dashboard document for when access returns.
+   */
+  canAccessWidget: (widgetId: string) => boolean;
+  /**
    * The Tab to show, in place of the document's active Tab. A Tab not shown
-   * unmounts, and keeps its last data for when it is shown again.
+   * unmounts, and keeps its last data for when it is shown again. With it,
+   * the Product decides the Tab: pass `onActiveTabChange` too, and answer it
+   * with the new `activeTabId`, or the tab bar cannot change the Tab.
    */
   activeTabId?: string;
+  /**
+   * Called with a Tab's id when the User's action asks for that Tab to be
+   * shown: choosing it on the tab bar, adding it, or deleting the Tab shown
+   * before it.
+   */
+  onActiveTabChange?: (tabId: string) => void;
 };
 
 const SAVE_STATUS: Record<SaveStatus, string> = {
@@ -33,59 +53,16 @@ const SAVE_STATUS: Record<SaveStatus, string> = {
   conflict: "Not saved: choose which to keep.",
 };
 
-function Placements({
-  store,
-  document,
-  activeTabId,
-  registry,
-}: {
-  store: DashboardStore;
-  document: DashboardDocument;
-  activeTabId: string | undefined;
-  registry: Map<string, RegisteredWidget>;
-}) {
-  const tab = activeTab(
-    activeTabId === undefined ? document : { ...document, activeTabId }
-  );
-  const placements = tab.placements.flatMap((placement) => {
-    const widget = registry.get(placement.widgetId);
-    return widget ? [{ placement, widget }] : [];
-  });
-  return (
-    <>
-      <h2 className="ad:mb-4 ad:text-lg ad:font-semibold">{tab.name}</h2>
-      {placements.length === 0 ? (
-        <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
-          <p className="ad:text-sm ad:text-ad-muted-foreground">
-            No widgets yet.
-          </p>
-        </div>
-      ) : (
-        <div className="ad-layout-container">
-          <div className="ad-layout">
-            {placements.map(({ placement, widget }) => (
-              <Frame
-                key={placement.id}
-                store={store}
-                placement={placement}
-                widget={widget}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
 /** What the Dashboard shows: loading, failed to load, or its Tab. */
 function Body({
   session,
   activeTabId,
+  onActiveTabChange,
   registry,
 }: {
   session: DashboardSession;
   activeTabId: string | undefined;
+  onActiveTabChange: ((tabId: string) => void) | undefined;
   registry: Map<string, RegisteredWidget>;
 }) {
   const { store } = session;
@@ -93,10 +70,11 @@ function Body({
   const loadFailed = useStore(store, (state) => state.loadFailed);
   if (document) {
     return (
-      <Placements
-        store={store}
+      <LoadedDashboard
+        session={session}
         document={document}
         activeTabId={activeTabId}
+        onActiveTabChange={onActiveTabChange}
         registry={registry}
       />
     );
@@ -142,20 +120,24 @@ function NewerReleaseNotice({ store }: { store: DashboardStore }) {
 /** The Dashboard a session holds, with how saving stands. */
 export function DashboardView({
   widgets,
+  canAccessWidget,
   session,
   activeTabId,
-}: {
-  widgets: readonly Widget[];
-  session: DashboardSession;
-  activeTabId?: string;
-}) {
-  const registry = useMemo(() => registerWidgets(widgets), [widgets]);
+  onActiveTabChange,
+}: Omit<DashboardProps, "adapter"> & { session: DashboardSession }) {
+  const registered = useMemo(() => registerWidgets(widgets), [widgets]);
+  const registry = permittedWidgets(registered, canAccessWidget);
   const saveStatus = useStore(session.store, (state) => state.saveStatus);
   const conflict = useStore(session.store, (state) => state.conflict);
   return (
     <section aria-label="Dashboard" className="ad-root">
       <NewerReleaseNotice store={session.store} />
-      <Body session={session} activeTabId={activeTabId} registry={registry} />
+      <Body
+        session={session}
+        activeTabId={activeTabId}
+        onActiveTabChange={onActiveTabChange}
+        registry={registry}
+      />
       <div className="ad:mt-2 ad:flex ad:items-center ad:gap-2">
         <output className="ad:block ad:text-xs ad:text-ad-muted-foreground">
           {SAVE_STATUS[saveStatus]}
@@ -186,15 +168,9 @@ export function DashboardView({
  * each edit, with the shown Tab's Placements each in a Frame that loads its
  * own data. Throws on a bad `widgets` list.
  */
-export function Dashboard({ widgets, adapter, activeTabId }: DashboardProps) {
+export function Dashboard({ adapter, ...shown }: DashboardProps) {
   const [session] = useState(() => new DashboardSession(adapter));
   // Stryker disable next-line ArrayDeclaration: the session never changes
   useEffect(() => session.mount(), [session]);
-  return (
-    <DashboardView
-      widgets={widgets}
-      session={session}
-      activeTabId={activeTabId}
-    />
-  );
+  return <DashboardView {...shown} session={session} />;
 }

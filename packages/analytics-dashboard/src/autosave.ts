@@ -105,6 +105,16 @@ export class Autosave {
     }
   }
 
+  /**
+   * Keeps a change that is not an edit, such as the Tab shown. It is saved
+   * like an edit once the Dashboard has been saved or an edit is on its way;
+   * until then it waits for the first edit to carry it (ADR 0009).
+   */
+  note(document: DashboardDocument) {
+    if (this.revision === null && !this.unsaved) return;
+    this.schedule(document);
+  }
+
   /** The User chose the stored document: what was waiting is dropped. */
   useStored(stored: StoredDocument) {
     this.revision = stored.revision;
