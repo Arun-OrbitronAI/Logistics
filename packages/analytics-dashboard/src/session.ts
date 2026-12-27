@@ -107,19 +107,32 @@ export class DashboardSession {
   };
 
   /**
-   * Applies a change to the document, and saves it. Does nothing to a
-   * read-only document: nothing is ever saved over it.
+   * Applies a change to the loaded document and hands what changed to
+   * `keep`. Before the document has loaded, does nothing.
    */
-  edit = (change: (document: DashboardDocument) => DashboardDocument) => {
+  #apply(
+    change: (document: DashboardDocument) => DashboardDocument,
+    keep: (autosave: Autosave, document: DashboardDocument) => void
+  ) {
     const autosave = this.#autosave;
     if (!autosave) return;
     // The document arrives with the autosave queue, in `#load`.
     const current = this.store.getState().document as DashboardDocument;
-    if (isFromNewerRelease(current)) return;
     const document = change(current);
     if (document === current) return;
     this.store.setState({ document });
-    autosave.schedule(document);
+    keep(autosave, document);
+  }
+
+  /**
+   * Applies a change to the document, and saves it. Does nothing to a
+   * read-only document: nothing is ever saved over it.
+   */
+  edit = (change: (document: DashboardDocument) => DashboardDocument) => {
+    this.#apply(
+      (current) => (isFromNewerRelease(current) ? current : change(current)),
+      (autosave, document) => autosave.schedule(document)
+    );
   };
 
   /**
@@ -127,14 +140,12 @@ export class DashboardSession {
    * saved stays unsaved, and a read-only document shows its Tabs unsaved too.
    */
   show = (tabId: string) => {
-    const autosave = this.#autosave;
-    if (!autosave) return;
-    // The document arrives with the autosave queue, in `#load`.
-    const current = this.store.getState().document as DashboardDocument;
-    const document = showTab(current, tabId);
-    if (document === current) return;
-    this.store.setState({ document });
-    if (!isFromNewerRelease(document)) autosave.note(document);
+    this.#apply(
+      (current) => showTab(current, tabId),
+      (autosave, document) => {
+        if (!isFromNewerRelease(document)) autosave.note(document);
+      }
+    );
   };
 
   /** Resolves a conflict with the stored document. */
