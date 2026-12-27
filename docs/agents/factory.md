@@ -94,6 +94,21 @@ Caps:
 The job summary of every chain run lists each open ticket and why it is or is
 not building.
 
+## Acceptance tests
+
+Each chain ticket can get its acceptance tests before it is built: the
+acceptance step (`.sandcastle/agent-workflows/acceptance/acceptance.ts`, with
+`TICKET` set) has an agent write them at the spec's seams, refuses any test
+that already passes, and commits them with a manifest in
+`.sandcastle/acceptance/`. `npm run lint:acceptance`, run by `npm run check`,
+fails any later implement or review commit that changes them. See
+[ADR 0015](../adr/0015-a-tickets-acceptance-tests-are-written-before-it-is-built-and-fixed-after.md).
+
+The step runs in `agent-implement-spec.yml` between "Open the branch" and
+"Build the ticket". That file is in `.github/`, so a person adds the step
+(ADR 0014). Until then, no ticket gets acceptance tests, and the guard
+passes.
+
 ## Labels
 
 Create the first five labels once, by hand: a workflow cannot create the
