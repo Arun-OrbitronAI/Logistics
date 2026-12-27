@@ -198,13 +198,20 @@ export function showTab(
   return { ...document, activeTabId: tabId };
 }
 
-/** A name for a new Tab: "Tab" and the first number from the Tab count up that no Tab has. */
+/**
+ * A name for a new Tab: `name` of the first number from the Tab count up that
+ * no Tab has. A `name` that gives some numbers the same name may find none
+ * free; the new Tab then shares the first number's name.
+ */
 export function newTabName(
   document: DashboardDocument,
   name: (count: number) => string = ENGLISH.newTabName
 ): string {
   const names = new Set(document.tabs.map((tab) => tab.name));
-  let count = document.tabs.length + 1;
-  while (names.has(name(count))) count += 1;
-  return name(count);
+  const first = document.tabs.length + 1;
+  // One more number than there are Tabs: one of them is free unless two share a name.
+  for (let count = first; count <= first + document.tabs.length; count += 1) {
+    if (!names.has(name(count))) return name(count);
+  }
+  return name(first);
 }
