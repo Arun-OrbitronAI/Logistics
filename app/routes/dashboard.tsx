@@ -23,7 +23,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   // In memory until the dashboards module stores each User's document.
   const [adapter] = useState(() => createMemoryAdapter(stubDocument));
   return (
-    <main className="mx-auto max-w-6xl space-y-4 p-8">
+    <main className="mx-auto max-w-7xl space-y-4 p-8">
       <header className="flex items-baseline justify-between">
         <h1 className="text-3xl font-semibold">Dashboard</h1>
         <p className="text-sm text-muted-foreground">

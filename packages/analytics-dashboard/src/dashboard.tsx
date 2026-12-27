@@ -17,6 +17,11 @@ export type DashboardProps = {
    * 0008). Read once, when the Dashboard mounts.
    */
   adapter: PersistenceAdapter;
+  /**
+   * The Tab to show, in place of the document's active Tab. A Tab not shown
+   * unmounts, and keeps its last data for when it is shown again.
+   */
+  activeTabId?: string;
 };
 
 const SAVE_STATUS: Record<SaveStatus, string> = {
@@ -30,13 +35,17 @@ const SAVE_STATUS: Record<SaveStatus, string> = {
 function Placements({
   store,
   document,
+  activeTabId,
   registry,
 }: {
   store: DashboardStore;
   document: DashboardDocument;
+  activeTabId: string | undefined;
   registry: ReturnType<typeof registerWidgets>;
 }) {
-  const tab = activeTab(document);
+  const tab = activeTab(
+    activeTabId === undefined ? document : { ...document, activeTabId }
+  );
   const placements = tab.placements.flatMap((placement) => {
     const widget = registry.get(placement.widgetId);
     return widget ? [{ placement, widget }] : [];
@@ -71,16 +80,25 @@ function Placements({
 /** What the Dashboard shows: loading, failed to load, or its Tab. */
 function Body({
   session,
+  activeTabId,
   registry,
 }: {
   session: DashboardSession;
+  activeTabId: string | undefined;
   registry: ReturnType<typeof registerWidgets>;
 }) {
   const { store } = session;
   const document = useStore(store, (state) => state.document);
   const loadFailed = useStore(store, (state) => state.loadFailed);
   if (document) {
-    return <Placements store={store} document={document} registry={registry} />;
+    return (
+      <Placements
+        store={store}
+        document={document}
+        activeTabId={activeTabId}
+        registry={registry}
+      />
+    );
   }
   if (loadFailed) {
     return (
@@ -107,16 +125,18 @@ function Body({
 export function DashboardView({
   widgets,
   session,
+  activeTabId,
 }: {
   widgets: readonly Widget[];
   session: DashboardSession;
+  activeTabId?: string;
 }) {
   const registry = useMemo(() => registerWidgets(widgets), [widgets]);
   const saveStatus = useStore(session.store, (state) => state.saveStatus);
   const conflict = useStore(session.store, (state) => state.conflict);
   return (
     <section aria-label="Dashboard" className="ad-root">
-      <Body session={session} registry={registry} />
+      <Body session={session} activeTabId={activeTabId} registry={registry} />
       <output className="ad:mt-2 ad:block ad:text-xs ad:text-ad-muted-foreground">
         {SAVE_STATUS[saveStatus]}
       </output>
@@ -136,9 +156,15 @@ export function DashboardView({
  * each edit, with the shown Tab's Placements each in a Frame that loads its
  * own data. Throws on a bad `widgets` list.
  */
-export function Dashboard({ widgets, adapter }: DashboardProps) {
+export function Dashboard({ widgets, adapter, activeTabId }: DashboardProps) {
   const [session] = useState(() => new DashboardSession(adapter));
   // Stryker disable next-line ArrayDeclaration: the session never changes
   useEffect(() => session.mount(), [session]);
-  return <DashboardView widgets={widgets} session={session} />;
+  return (
+    <DashboardView
+      widgets={widgets}
+      session={session}
+      activeTabId={activeTabId}
+    />
+  );
 }
