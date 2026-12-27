@@ -23,4 +23,20 @@ describe("styles.css", () => {
     expect(css).toContain(":where(.ad-root,.ad-root *):before");
     expect(css).toContain(":where(.ad-root,.ad-root *):after");
   });
+
+  it("declares no --ad-* variable but the public tokens (ADR 0011)", () => {
+    const tokens = new Set(
+      [
+        ...(css.match(/:where\(:root\)\{[^}]*\}/)?.[0] ?? "").matchAll(
+          /(--ad-[\w-]+):/g
+        ),
+      ].map(([, name]) => name)
+    );
+    const declared = [...css.matchAll(/(--ad-[\w-]+):/g)].map(
+      ([, name]) => name
+    );
+
+    expect(tokens.size).toBeGreaterThan(0);
+    expect(declared.filter((name) => !tokens.has(name))).toEqual([]);
+  });
 });
