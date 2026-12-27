@@ -39,6 +39,15 @@ refresh and on the polling interval. A failed fetch, a failed component load
 and a component that throws while it renders each show the error state in
 their own Placement only.
 
+The Layout packs the shown Tab's Placements in order with CSS Grid, at 4, 3,
+2 or 1 columns by the width the Dashboard has (container queries, not the
+window's width). A Placement loads its Widget and data only once it comes
+within half a viewport of the screen, and stays loaded after. It polls only
+while it is on screen and the page is visible; when either returns, a poll
+that fell due meanwhile runs at once. Pass `activeTabId` to show a Tab other
+than the document's active one: a Tab not shown unmounts, and shows its last
+data at once when it is shown again.
+
 `styles.css` is one precompiled stylesheet. Its utilities carry the `ad:`
 prefix and its reset applies only inside the framework root, so it neither
 styles nor is broken by the Product's own CSS.
