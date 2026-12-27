@@ -1,4 +1,4 @@
-// The framework's text in a Product's language (issue #10): `messages` gives
+// The framework's text in a Product's language (issue #33): `messages` gives
 // each key as a string or a function, a key not given stays English, and
 // `locale` names the language and formats times.
 import {
