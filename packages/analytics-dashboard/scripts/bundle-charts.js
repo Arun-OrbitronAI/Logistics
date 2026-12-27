@@ -1,10 +1,11 @@
 // @ts-check
 // Run after `npm run build`, before `size-limit`. Checks that the entries load
-// Recharts only through a chart chunk they import lazily, then bundles those
+// Recharts only through a chart chunk they import lazily, and that no type the
+// package declares comes from Recharts (ticket #42), then bundles those
 // chunks with Recharts into `.size/`, as a Product's production build would,
 // so the chart chunk's budget measures what a chart Widget really costs
 // (spec #26, Performance).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { build } from "tsdown";
 
 const ENTRIES = ["dist/index.js", "dist/widgets.js"];
@@ -20,6 +21,13 @@ for (const entry of ENTRIES) {
     problems.push(`${entry} imports ${imported} up front, not lazily`);
   }
   for (const [, chunk] of code.matchAll(LAZY_CHART)) charts.add(chunk);
+}
+for (const types of readdirSync("dist").filter((file) =>
+  file.endsWith(".d.ts")
+)) {
+  if (/\brecharts\b/.test(readFileSync(`dist/${types}`, "utf8"))) {
+    problems.push(`dist/${types} names Recharts in the package's interface`);
+  }
 }
 if (charts.size === 0) problems.push("dist/widgets.js loads no chart chunk");
 if (problems.length > 0) {
