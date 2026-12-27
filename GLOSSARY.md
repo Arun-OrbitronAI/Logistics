@@ -19,8 +19,15 @@ _Avoid_: Person, account, customer
 
 **Role**:
 What a **Product** says a **User** is, deciding which **Widgets** they may see
-and which **Templates** they start from.
+and which **Templates** they start from. A **User** may have several **Roles**,
+or none.
 _Avoid_: Permission, group, persona
+
+**Access level**:
+Admin or Member: what a **User** may do in the reference host's own pages,
+such as completing anyone's task. It is not a **Role** and decides nothing on
+the **Dashboard**.
+_Avoid_: Role (for Admin or Member), user type
 
 ### What a User sees
 
@@ -58,7 +65,7 @@ The **Widgets** a **User**'s **Role** permits, from which they add
 _Avoid_: Library, gallery, palette
 
 **Template**:
-A preassembled **Tab** an admin publishes as the starting point for a
+A preassembled **Tab** a **Product** publishes as the starting point for a
 **Role**'s **Users**.
 _Avoid_: Preset, default layout, starter
 
@@ -66,3 +73,31 @@ _Avoid_: Preset, default layout, starter
 A **Tab** built from a **Template** that its **User** has not edited, and so
 still follows that **Template**.
 _Avoid_: Untouched Tab, linked Tab
+
+**Frame**:
+What the framework draws around each **Placement**: its title, its loading,
+empty, error and stale states, when it last refreshed, and its menu. The
+**Widget** draws only what goes inside.
+_Avoid_: Card chrome, wrapper, shell
+
+**Edit mode**:
+The state of a **Dashboard**, entered with _Customize_ and left with _Done_,
+in which its **User** may add, move, copy and remove **Placements** and change
+**Tabs**.
+_Avoid_: Design mode, customize mode
+
+**Move menu**:
+A **Placement**'s or **Tab**'s menu of moves (earlier, later, first, last, to
+another **Tab**): the way to rearrange without dragging.
+_Avoid_: Reorder menu, keyboard drag
+
+### How it is kept
+
+**Dashboard document**:
+One **User**'s whole **Dashboard**, saved as a single versioned document.
+_Avoid_: Layout JSON, config, state
+
+**Revision**:
+The opaque marker a **Product**'s storage gives each saved **Dashboard
+document**, so a save based on an older one is refused.
+_Avoid_: Version, etag
