@@ -39,3 +39,12 @@ stryker.log
 
 # Emails written locally instead of sent
 .outbox/
+
+# The analytics dashboard package's build, and the package.json its
+# `prepack` saves aside while `npm pack` runs.
+packages/*/dist/
+packages/*/package.json.prepack
+
+# Playwright's results and report
+/test-results/
+/playwright-report/

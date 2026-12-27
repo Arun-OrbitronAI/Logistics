@@ -14,6 +14,8 @@ software factory: see `docs/agents/factory.md`.
 | Check all    | `npm run check`                                                           |
 | Tests        | `npm run test` (`npm run test:watch` while you work)                      |
 | Mutation     | `npm run test:mutation` (grades the lines you changed)                    |
+| Browser      | `npm run test:e2e` (Playwright smoke test of the host, own database)      |
+| Package      | `npm run check:package` (build, `size-limit` budgets, `npm pack` check)   |
 | Schema       | `npm run db:generate` after editing `app/db/schema.ts`                    |
 | Build, serve | `npm run build`, then `npm run start`                                     |
 | Format       | `npm run format`                                                          |

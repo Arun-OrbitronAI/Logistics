@@ -22,8 +22,12 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       {loaderData.name ? (
         <p>
           Signed in as {loaderData.name}.{" "}
+          <Link className="underline" to="/dashboard">
+            Open your Dashboard
+          </Link>{" "}
+          or{" "}
           <Link className="underline" to="/tasks">
-            Open your tasks
+            your tasks
           </Link>
         </p>
       ) : (

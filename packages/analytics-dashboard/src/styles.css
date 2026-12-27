@@ -1,0 +1,60 @@
+/*
+ * The framework's one stylesheet, precompiled to dist/styles.css. Every
+ * utility carries the `ad:` prefix, and the reset and the tokens apply only
+ * inside `.ad-root`, so it never styles a Product's own markup.
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme) prefix(ad);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "./";
+
+/*
+ * The public tokens (ADR 0011), defined at zero specificity so a Product's
+ * own rule on the root or any ancestor wins.
+ */
+:where(:root) {
+  --ad-background: oklch(1 0 0);
+  --ad-foreground: oklch(0.145 0 0);
+  --ad-muted-foreground: oklch(0.48 0 0);
+  --ad-border: oklch(0.922 0 0);
+  --ad-radius: 0.625rem;
+  --ad-font-sans: ui-sans-serif, system-ui, sans-serif;
+}
+
+:where(.dark) {
+  --ad-background: oklch(0.145 0 0);
+  --ad-foreground: oklch(0.985 0 0);
+  --ad-muted-foreground: oklch(0.72 0 0);
+  --ad-border: oklch(1 0 0 / 10%);
+}
+
+/* Tailwind's own fonts would take the `--ad-font-sans` token's name. */
+@theme {
+  --font-*: initial;
+}
+
+@theme inline {
+  --color-ad-background: var(--ad-background);
+  --color-ad-foreground: var(--ad-foreground);
+  --color-ad-muted-foreground: var(--ad-muted-foreground);
+  --color-ad-border: var(--ad-border);
+  --radius-ad: var(--ad-radius);
+}
+
+@layer base {
+  :where(.ad-root) {
+    font-family: var(--ad-font-sans);
+    line-height: 1.5;
+    color: var(--ad-foreground);
+    background-color: var(--ad-background);
+  }
+
+  :where(.ad-root, .ad-root *, .ad-root ::before, .ad-root ::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+}

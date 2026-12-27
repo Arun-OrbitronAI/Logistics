@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "react-router dev",
-    "build": "react-router build",
+    "build": "npm run build:package && react-router build",
+    "build:package": "npm run build -w @arun-orbitronai/analytics-dashboard",
+    "check:package": "npm run build:package && npm run size -w @arun-orbitronai/analytics-dashboard && npm run check:pack -w @arun-orbitronai/analytics-dashboard",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && node node_modules/typescript-7/bin/tsc --incremental --tsBuildInfoFile node_modules/.cache/tsbuildinfo",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:mutation": "tsx scripts/mutate-diff.ts",
+    "test:e2e": "playwright install chromium && playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
@@ -21,10 +24,11 @@
     "lint:semgrep": "semgrep scan --config .semgrep --error",
     "format": "biome format --write . && prettier --write \"**/*.md\"",
     "format:check": "biome format . && prettier --check \"**/*.md\"",
-    "check": "npm run format:check && npm run lint:oxlint && npm run typecheck && npm run lint:boundaries && npm run lint:modules && npm run lint:semgrep && npm run test",
+    "check": "npm run format:check && npm run lint:oxlint && npm run typecheck && npm run lint:boundaries && npm run lint:modules && npm run lint:semgrep && npm run test && npm run check:package && npm run test:e2e",
     "prepare": "husky"
   },
   "dependencies": {
+    "@arun-orbitronai/analytics-dashboard": "*",
     "@react-router/node": "8.3.0",
     "@react-router/serve": "8.3.0",
     "better-sqlite3": "^12.8.0",
@@ -44,10 +48,13 @@
     "@ai-hero/sandcastle": "^0.14.0",
     "@biomejs/biome": "^2.5.15",
     "@oxlint/plugins": "^1.85.0",
+    "@playwright/test": "^1.66.1",
     "@react-router/dev": "8.3.0",
     "@stryker-mutator/core": "^10.0.0",
     "@stryker-mutator/vitest-runner": "^10.0.0",
     "@tailwindcss/vite": "^4.1.13",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22",
     "@types/react": "^19.2.7",
@@ -55,6 +62,7 @@
     "dependency-cruiser": "^18.6.0",
     "drizzle-kit": "^0.31.4",
     "husky": "^9.1.7",
+    "jsdom": "^31.3.0",
     "lint-staged": "^17.6.0",
     "oxlint": "^1.85.0",
     "prettier": "^3.8.1",
@@ -66,9 +74,11 @@
     "typescript-7": "npm:typescript@^7.0.2",
     "vite": "^7.1.7",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "vitest-axe": "^1.0.0-pre.5"
   },
   "allowScripts": {
+    "@parcel/watcher@2.6.0": true,
     "better-sqlite3@12.11.1": true,
     "esbuild@0.18.20": true,
     "esbuild@0.25.12": true,
@@ -83,5 +93,8 @@
     ],
     "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": "oxlint -c .oxlintrc.json --no-error-on-unmatched-pattern",
     "*.md": "prettier --check"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

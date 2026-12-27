@@ -104,6 +104,7 @@
         "app/routes.ts",
         "*.config.*",
         "*.conf.*",
+        ".size-limit.*",
         "lint-rules/**"
       ],
       "rules": {
@@ -117,7 +118,7 @@
       }
     },
     {
-      "files": ["scripts/**"],
+      "files": ["scripts/**", "packages/*/scripts/**"],
       "rules": {
         "no-console": "off"
       }

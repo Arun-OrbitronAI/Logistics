@@ -1,0 +1,49 @@
+{
+  "name": "@arun-orbitronai/analytics-dashboard",
+  "version": "0.0.0",
+  "description": "A reusable analytics dashboard: each User arranges the Widgets a Product registers onto their own Tabs",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./widgets": {
+      "source": "./src/widgets.ts",
+      "types": "./dist/widgets.d.ts",
+      "default": "./dist/widgets.js"
+    },
+    "./styles.css": {
+      "source": "./src/styles.css",
+      "default": "./dist/styles.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "tsdown && tailwindcss -i src/styles.css -o dist/styles.css --minify",
+    "size": "size-limit",
+    "check:pack": "node scripts/check-pack.js",
+    "prepack": "node scripts/strip-source.ts strip",
+    "postpack": "node scripts/strip-source.ts restore"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@size-limit/file": "^14.3.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "size-limit": "^14.3.0",
+    "tsdown": "^0.23.13"
+  }
+}
