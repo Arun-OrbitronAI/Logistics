@@ -29,10 +29,10 @@ export function usePlacementData(
     store,
     (state) => state.results[placementId] ?? NOT_FETCHED
   );
-  const inFlight = useRef<AbortController | null>(null);
+  const inFlight = useRef(new AbortController());
 
   const refresh = useCallback(() => {
-    inFlight.current?.abort();
+    inFlight.current.abort();
     const controller = new AbortController();
     inFlight.current = controller;
     const actions = store.getState();
@@ -51,7 +51,7 @@ export function usePlacementData(
 
   useEffect(() => {
     refresh();
-    return () => inFlight.current?.abort();
+    return () => inFlight.current.abort();
   }, [refresh]);
 
   const interval = widget.pollingIntervalMs;

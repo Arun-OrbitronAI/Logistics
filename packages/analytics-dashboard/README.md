@@ -4,13 +4,37 @@ A reusable analytics dashboard: each User arranges the Widgets a Product
 registers onto their own Tabs. Needs React 19.2 or later.
 
 ```tsx
-import { Dashboard } from "@arun-orbitronai/analytics-dashboard";
+import {
+  Dashboard,
+  type DashboardDocument,
+  defineWidget,
+} from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
 
-export function AnalyticsPage() {
-  return <Dashboard />;
+const openTasks = defineWidget<{ count: number }>({
+  id: "open-tasks",
+  meta: { title: "Open tasks", description: "Tasks not yet done" },
+  defaultSize: { columns: 1, rows: 1 },
+  dataFetcher: ({ signal }) =>
+    fetch("/api/open-tasks", { signal }).then((response) => response.json()),
+  isEmpty: (data) => data.count === 0,
+  pollingIntervalMs: 30_000,
+  loadComponent: () =>
+    import("./open-tasks").then((module) => module.OpenTasks),
+});
+
+export function AnalyticsPage({ document }: { document: DashboardDocument }) {
+  return <Dashboard widgets={[openTasks]} document={document} />;
 }
 ```
+
+`defineWidget` throws on an ID that is not lowercase letters, digits and
+single hyphens, or a polling interval under 5000 ms; the `Dashboard` throws on
+two Widgets with one ID. A Widget's component receives only `{ data }`: the
+Frame around it draws the loading, empty, error (with _Retry_) and stale
+states, when it last refreshed, and the refresh control (ADR 0010). Its
+`dataFetcher` gets `{ signal, widgetId, placementId }`, and runs on mount, on
+refresh and on the polling interval.
 
 `styles.css` is one precompiled stylesheet. Its utilities carry the `ad:`
 prefix and its reset applies only inside the framework root, so it neither
@@ -18,11 +42,11 @@ styles nor is broken by the Product's own CSS.
 
 ## Entries
 
-| Import                                            | What                   |
-| ------------------------------------------------- | ---------------------- |
-| `@arun-orbitronai/analytics-dashboard`            | `Dashboard`            |
-| `@arun-orbitronai/analytics-dashboard/widgets`    | Base Widget factories  |
-| `@arun-orbitronai/analytics-dashboard/styles.css` | The framework's styles |
+| Import                                            | What                                              |
+| ------------------------------------------------- | ------------------------------------------------- |
+| `@arun-orbitronai/analytics-dashboard`            | `Dashboard`, `defineWidget`, the document's types |
+| `@arun-orbitronai/analytics-dashboard/widgets`    | Base Widget factories                             |
+| `@arun-orbitronai/analytics-dashboard/styles.css` | The framework's styles                            |
 
 ## Working on the package
 

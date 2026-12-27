@@ -47,7 +47,9 @@ describe("fetching a Placement's data", () => {
     expect(time?.textContent).toBe(
       TIME.format(new Date("2026-12-27T10:00:00Z"))
     );
-    expect(screen.getByText(/Updated/)).toBeTruthy();
+    expect(time?.parentElement?.textContent).toBe(
+      `Updated ${TIME.format(new Date("2026-12-27T10:00:00Z"))}`
+    );
 
     vi.setSystemTime(new Date("2026-12-27T10:30:00Z"));
     fireEvent.click(refreshButton());

@@ -18,15 +18,14 @@ export function frameState(
 const TIME = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
 
 function Body({
+  state,
   result,
-  widget,
   onRetry,
 }: {
+  state: FrameState;
   result: PlacementResult;
-  widget: RegisteredWidget;
   onRetry: () => void;
 }) {
-  const state = frameState(result, widget.isEmpty);
   if (state === "loading") {
     return (
       <div className="ad:h-full ad:min-h-16 ad:animate-pulse ad:rounded-ad ad:bg-ad-border">
@@ -92,10 +91,12 @@ export function Frame({
   const { result, refresh } = usePlacementData(store, widget, placement.id);
   const titleId = useId();
   const { title } = widget.meta;
+  const state = frameState(result, widget.isEmpty);
   return (
     <article
       aria-labelledby={titleId}
       aria-busy={result.fetching}
+      data-state={state}
       data-columns={placement.size.columns}
       data-rows={placement.size.rows}
       className="ad-placement ad:flex ad:flex-col ad:gap-3 ad:rounded-ad ad:border ad:border-ad-border ad:p-4"
@@ -115,7 +116,7 @@ export function Frame({
         </button>
       </header>
       <div className="ad:min-h-0 ad:flex-1">
-        <Body result={result} widget={widget} onRetry={refresh} />
+        <Body state={state} result={result} onRetry={refresh} />
       </div>
       <Status result={result} />
     </article>

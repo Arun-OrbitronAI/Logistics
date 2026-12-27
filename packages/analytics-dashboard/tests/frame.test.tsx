@@ -22,6 +22,7 @@ describe("a Placement's Frame (ADR 0010)", () => {
 
     const article = frame("revenue");
     expect(article.getAttribute("aria-busy")).toBe("true");
+    expect(article.dataset.state).toBe("loading");
     expect(within(article).getByText("Loading…")).toBeTruthy();
     expect(within(article).queryByText(/Updated/)).toBeNull();
     expect(revenue.props).toEqual([]);
@@ -38,6 +39,7 @@ describe("a Placement's Frame (ADR 0010)", () => {
     expect(within(article).queryByText("Loading…")).toBeNull();
     expect(article.getAttribute("aria-busy")).toBe("false");
     expect(revenue.props.at(-1)).toEqual({ data: "42" });
+    expect(article.dataset.state).toBe("ready");
   });
 
   it("passes the fetcher a signal and the Widget and Placement IDs", async () => {
@@ -84,6 +86,7 @@ describe("a Placement's Frame (ADR 0010)", () => {
     expect(within(frame("revenue")).getByText("No data to show.")).toBeTruthy();
     expect(revenue.props).toEqual([]);
     expect(seen).toContain("");
+    expect(frame("revenue").dataset.state).toBe("empty");
   });
 
   it("shows an error with Retry when the first fetch fails", async () => {
@@ -99,6 +102,8 @@ describe("a Placement's Frame (ADR 0010)", () => {
     expect(within(article).queryByText(/Could not refresh/)).toBeNull();
     expect(within(article).queryByText("Loading…")).toBeNull();
     expect(article.getAttribute("aria-busy")).toBe("false");
+
+    expect(article.dataset.state).toBe("error");
 
     fireEvent.click(within(article).getByRole("button", { name: "Retry" }));
     await resolveLatest(revenue, "42");
