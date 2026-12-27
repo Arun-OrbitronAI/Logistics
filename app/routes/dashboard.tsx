@@ -15,14 +15,15 @@ export function meta() {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requireUser(request);
-  return { name: user.name };
+  const { searchParams } = new URL(request.url);
+  return { name: user.name, activeTabId: activeTabFrom(searchParams) };
 }
 
 export default function DashboardPage({ loaderData }: Route.ComponentProps) {
   // The User's Dashboard document, kept by the dashboards module in SQLite.
   const [adapter] = useState(() => createFetchAdapter("/api/dashboard"));
   // The Tab shown is bound to ?tab=, so a link or a reload opens it.
-  const [search, setSearch] = useSearchParams();
+  const [, setSearch] = useSearchParams();
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-8">
       <header className="flex items-baseline justify-between">
@@ -37,8 +38,10 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
       <Dashboard
         widgets={hostWidgets}
         adapter={adapter}
-        activeTabId={activeTabFrom(search)}
-        onActiveTabChange={(tabId) => setSearch(withActiveTab(search, tabId))}
+        activeTabId={loaderData.activeTabId}
+        onActiveTabChange={(tabId) =>
+          setSearch((search) => withActiveTab(search, tabId))
+        }
       />
     </main>
   );
