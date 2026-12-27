@@ -7,7 +7,7 @@ import { Frame } from "./frame";
 import type { PersistenceAdapter } from "./persistence";
 import { DashboardSession } from "./session";
 import type { DashboardStore } from "./store";
-import { registerWidgets, type Widget } from "./widget";
+import { type RegisteredWidget, registerWidgets, type Widget } from "./widget";
 
 export type DashboardProps = {
   /** Every Widget the Product registers, each made by `defineWidget`. */
@@ -41,7 +41,7 @@ function Placements({
   store: DashboardStore;
   document: DashboardDocument;
   activeTabId: string | undefined;
-  registry: ReturnType<typeof registerWidgets>;
+  registry: Map<string, RegisteredWidget>;
 }) {
   const tab = activeTab(
     activeTabId === undefined ? document : { ...document, activeTabId }
@@ -85,7 +85,7 @@ function Body({
 }: {
   session: DashboardSession;
   activeTabId: string | undefined;
-  registry: ReturnType<typeof registerWidgets>;
+  registry: Map<string, RegisteredWidget>;
 }) {
   const { store } = session;
   const document = useStore(store, (state) => state.document);
