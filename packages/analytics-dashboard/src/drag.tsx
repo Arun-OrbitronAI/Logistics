@@ -26,17 +26,16 @@ const LazyDraggables = lazy(() =>
 );
 
 /**
- * The list whose items a `DragLayer` drags: `ref` goes on it, and
- * `data-drag-ready` marks it once they can be dragged, for a test or a
- * style to wait on.
+ * The list whose items a `DragLayer` drags: `marks` go on it, `ref` and
+ * `data-drag-ready`, which marks it once they can be dragged, for a test or
+ * a style to wait on; `layer` goes on the `DragLayer`.
  */
 export function useDragList<T extends HTMLElement>() {
   const root = useRef<T>(null);
   const [ready, setReady] = useState(false);
   return {
-    root,
-    onReady: setReady,
     marks: { ref: root, "data-drag-ready": ready || undefined },
+    layer: { root, onReady: setReady },
   };
 }
 

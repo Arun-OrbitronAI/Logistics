@@ -204,8 +204,7 @@ function Placements({
       </div>
       {view.editing && (
         <DragLayer
-          root={layout.root}
-          onReady={layout.onReady}
+          {...layout.layer}
           group={view.tab.id}
           items={items}
           onDrop={(drop) => dropPlacement(view, items, drop)}

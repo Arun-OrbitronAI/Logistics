@@ -91,8 +91,7 @@ export function TabBar({
       </ul>
       {editing && (
         <DragLayer
-          root={bar.root}
-          onReady={bar.onReady}
+          {...bar.layer}
           group="tabs"
           items={items}
           onDrop={onDrop}
