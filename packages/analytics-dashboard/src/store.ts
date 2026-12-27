@@ -15,7 +15,10 @@ export type Loaded = {
  */
 export type PlacementResult = {
   loaded: Loaded | null;
-  /** The last fetch failed. With `loaded`, the data shown is stale. */
+  /**
+   * The last fetch failed, and no fetch has started since. With `loaded`, the
+   * data shown is stale.
+   */
   failed: boolean;
   fetching: boolean;
   /** When the data shown arrived, in milliseconds since the epoch. */
@@ -56,7 +59,8 @@ export function createDashboardStore(document: DashboardDocument) {
     return {
       document,
       results: {},
-      fetchStarted: (placementId) => update(placementId, { fetching: true }),
+      fetchStarted: (placementId) =>
+        update(placementId, { fetching: true, failed: false }),
       fetchSucceeded: (placementId, loaded, at) =>
         update(placementId, {
           loaded,

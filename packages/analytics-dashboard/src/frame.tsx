@@ -13,7 +13,7 @@ export function frameState(
   isEmpty?: (data: unknown) => boolean
 ): FrameState {
   if (result.loaded) return isEmpty?.(result.loaded.data) ? "empty" : "ready";
-  return result.failed && !result.fetching ? "error" : "loading";
+  return result.failed ? "error" : "loading";
 }
 
 const TIME = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
