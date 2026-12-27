@@ -25,7 +25,8 @@ afterEach(() => {
 const revenue = stubWidget("revenue");
 const costs = stubWidget("costs");
 const orders = stubWidget("orders");
-const widgets = [revenue.widget, costs.widget, orders.widget];
+const stock = stubWidget("stock");
+const widgets = [revenue.widget, costs.widget, orders.widget, stock.widget];
 
 const permitting =
   (...widgetIds: string[]) =>
@@ -72,8 +73,14 @@ describe("a Widget the Product does not permit", () => {
     click("Customize");
     click("Add widgets");
 
-    expect(catalogTitles()).toEqual(["Title of revenue", "Title of orders"]);
-    expect(asked).toEqual(expect.arrayContaining(["revenue", "costs"]));
+    expect(catalogTitles()).toEqual([
+      "Title of revenue",
+      "Title of orders",
+      "Title of stock",
+    ]);
+    expect(new Set(asked)).toEqual(
+      new Set(["revenue", "costs", "orders", "stock"])
+    );
   });
 
   it("leaves the Catalog empty when none is permitted", async () => {
@@ -123,20 +130,28 @@ describe("a Widget the Product does not permit", () => {
     expect(placementTitles()).toEqual(["Title of costs"]);
   });
 
-  it("stays in the saved document through an edit, and returns after it", async () => {
-    const { storage, grant } = await renderWith(permitting("costs", "orders"));
+  it("stays in the saved document through an edit, and returns where it was", async () => {
+    const { storage, grant } = await renderWith(
+      permitting("revenue", "orders", "stock"),
+      documentWith("revenue", "costs", "orders", "stock")
+    );
     click("Customize");
-    click("Remove Title of costs");
+    click("Remove Title of stock");
 
-    expect(placementTitles()).toEqual(["Title of orders"]);
+    expect(placementTitles()).toEqual(["Title of revenue", "Title of orders"]);
     const saved = await savedDocument(storage);
     expect(saved.tabs[0].placements.map(({ widgetId }) => widgetId)).toEqual([
       "revenue",
+      "costs",
       "orders",
     ]);
 
     await grant(() => true);
-    expect(placementTitles()).toEqual(["Title of revenue", "Title of orders"]);
+    expect(placementTitles()).toEqual([
+      "Title of revenue",
+      "Title of costs",
+      "Title of orders",
+    ]);
     expect(button("Done")).toBeTruthy();
   });
 });
