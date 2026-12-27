@@ -84,7 +84,9 @@ While an edit is not saved, the browser warns before the page goes.
 
 `createMemoryAdapter(document?)` keeps the document in memory, for
 prototypes and tests. `createLocalStorageAdapter(key, storage?)` keeps it in
-`localStorage` under `key`. A Product replaces either with its own adapter to
+`localStorage` under `key`; a value there it did not write loads as a
+document no release reads, so the Dashboard is not loaded and a save over it
+waits for _Keep mine_. A Product replaces either with its own adapter to
 store each User's document on its server.
 
 ## Theming

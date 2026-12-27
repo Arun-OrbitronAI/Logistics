@@ -157,6 +157,33 @@ describe("the localStorage adapter", () => {
     });
   });
 
+  it.each([
+    ["is not JSON", "not JSON"],
+    ["has no Revision", JSON.stringify({ document: named("Theirs") })],
+    ["is nothing it wrote", "null"],
+  ])(
+    "loads a value that %s as a document no release reads, at the empty Revision",
+    async (_, value) => {
+      localStorage.setItem("mine", value);
+
+      expect(await createLocalStorageAdapter("mine").load()).toEqual({
+        document: value,
+        revision: "",
+      });
+    }
+  );
+
+  it("refuses a save over a value it cannot read, until the User keeps theirs", async () => {
+    localStorage.setItem("mine", "not JSON");
+    const adapter = createLocalStorageAdapter("mine");
+
+    const error = await refusal(adapter.save(named("Mine"), null));
+
+    expect(error.stored).toEqual({ document: "not JSON", revision: "" });
+    expect(await adapter.save(named("Mine"), "")).toEqual({ revision: "1" });
+    expect((await adapter.load())?.document).toEqual(named("Mine"));
+  });
+
   it("uses the storage it is given", async () => {
     const storage = new Map<string, string>();
     const adapter = createLocalStorageAdapter("mine", {

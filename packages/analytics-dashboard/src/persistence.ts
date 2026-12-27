@@ -83,6 +83,29 @@ export function createMemoryAdapter(
 }
 
 /**
+ * What `localStorage` holds under a key: nothing, what these adapters wrote,
+ * or a value they did not write. That last is a stored document no release
+ * reads, at the empty Revision, so a save over it is refused until the User
+ * chooses to keep theirs.
+ */
+function parseStored(value: string | null): StoredDocument | null {
+  if (value === null) return null;
+  const stored = parseJson(value) as Partial<StoredDocument> | null;
+  return typeof stored?.revision === "string"
+    ? (stored as StoredDocument)
+    : { document: value, revision: "" };
+}
+
+/** `value` parsed, or `undefined` when it is not JSON. */
+function parseJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    // Not JSON: these adapters did not write it.
+  }
+}
+
+/**
  * Keeps the Dashboard document in `localStorage` under `key`, so it survives
  * a reload in the same browser.
  */
@@ -91,7 +114,7 @@ export function createLocalStorageAdapter(
   storage: Storage = globalThis.localStorage
 ): PersistenceAdapter {
   return compareAndSet(
-    () => JSON.parse(storage.getItem(key) ?? "null") as StoredDocument | null,
+    () => parseStored(storage.getItem(key)),
     (stored) => storage.setItem(key, JSON.stringify(stored))
   );
 }
