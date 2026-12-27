@@ -314,20 +314,35 @@ jobs:
             || reasons+=("the repo variable \`FACTORY_AUTO_MERGE\` is not \`true\`")
           [ "$FALLBACK" != "true" ] \
             || reasons+=("this review's fixes went to another branch")
+          verdict_pass=true
           { grep -q '^## Standards: PASS' /tmp/review-verdict.md \
               && grep -q '^## Spec: PASS' /tmp/review-verdict.md; } 2>/dev/null \
-            || reasons+=("the verdict is not PASS on both axes")
+            || { verdict_pass=false; reasons+=("the verdict is not PASS on both axes"); }
+          # A failed verdict gets one more review, of the code with this
+          # run's fixes on it, before a person is asked. `review:retried`
+          # marks the second pass, so it never loops.
+          retried="$(gh pr view "$PR_NUMBER" --json labels --jq '[.labels[].name] | index("review:retried")')"
+          retry=false
+          if [ "$verdict_pass" = false ] && [ "$FALLBACK" != "true" ] \
+              && [ "$retried" = "null" ] && grep -q '## Standards:' /tmp/review-verdict.md; then
+            retry=true
+          fi
+          echo "retry=$retry" >> "$GITHUB_OUTPUT"
+
+          # The factory's own files always need a person, even with
+          # FACTORY_AUTO_MERGE_ONE_WAY on: an agent's PR could otherwise
+          # change this very check (ADR 0014).
+          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" \
+            --jq '.[].filename' > /tmp/changed-files.txt
+          if grep -qE '^\.(github|claude|agents)/' /tmp/changed-files.txt; then
+            reasons+=("it changes \`.github/\`, \`.claude/\` or \`.agents/\`")
+          fi
 
           if [ "${ONE_WAY_AUTO_MERGE:-}" != "true" ]; then
             door="$(gh pr view "$PR_NUMBER" --json body --jq .body | grep -im1 '\*\*Door:\*\*' || true)"
             { grep -qi 'two-way' <<< "$door" && ! grep -qi 'one-way' <<< "$door"; } \
               || reasons+=("its Merge Danger does not say **Door:** two-way")
 
-            gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" \
-              --jq '.[].filename' > /tmp/changed-files.txt
-            if grep -qE '^\.(github|claude|agents)/' /tmp/changed-files.txt; then
-              reasons+=("it changes \`.github/\`, \`.claude/\` or \`.agents/\`")
-            fi
             # To a file first, then one grep over it: a `grep -q` at the end
             # of a pipe stops early, and under pipefail the SIGPIPE would read
             # as "no match", which here would mean "may merge".
@@ -349,6 +364,10 @@ jobs:
           if [ "${#reasons[@]}" -eq 0 ]; then
             echo "auto=true" >> "$GITHUB_OUTPUT"
             printf '\n## Merge\n\nAuto-merge is on: GitHub merges this pull request once its required checks pass.\n' \
+              > /tmp/merge-note.md
+          elif [ "$retry" = "true" ]; then
+            echo "auto=false" >> "$GITHUB_OUTPUT"
+            printf '\n## Merge\n\nThe verdict failed, so the factory reviews this pull request once more, with this run'"'"'s fixes on it, before asking a person.\n' \
               > /tmp/merge-note.md
           else
             echo "auto=false" >> "$GITHUB_OUTPUT"
@@ -471,3 +490,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: gh pr edit "$PR_NUMBER" --remove-label "agent:in-progress" || true
+
+      - name: Review once more after a failed verdict
+        # The decision above asked for it. `agent:review` put back with the
+        # PAT starts a new run, which the concurrency group queues behind
+        # this one; `review:retried` makes that run the last automatic one.
+        if: steps.merge.outputs.retry == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          gh label create "review:retried" --color C5DEF5 \
+            --description "The review ran a second time after a failed verdict" || true
+          gh pr edit "$PR_NUMBER" --add-label "review:retried"
+          gh pr edit "$PR_NUMBER" --add-label "agent:review"

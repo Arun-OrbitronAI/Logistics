@@ -1,8 +1,8 @@
 # One-way doors merge themselves in this repository
 
 In this repository a pull request that touches a one-way door (schema and
-migrations, sign-in and permission checks, secrets, money, saved data, or
-`.github/`, `.claude/` and `.agents/`) may merge without a human review, the
+migrations, sign-in and permission checks, secrets, money or saved data) may
+merge without a human review, the
 same as any other. The review workflow skips its Door and one-way-door checks
 when the repo variable `FACTORY_AUTO_MERGE_ONE_WAY` is `true`. Everything else
 still holds: `FACTORY_AUTO_MERGE` must be `true`, the review verdict must be
@@ -23,7 +23,9 @@ required checks must pass before GitHub merges it.
 
 A wrong migration, permission rule or workflow change can reach `main`
 unread; it is caught only by `check`, the tests and the review agent, and
-undone by a revert. A pull request that changes `.github/` can change the
-review workflow itself, including this switch. Turn the variable off before
+undone by a revert. A pull request that changes `.github/`, `.claude/` or `.agents/` still needs
+a person: otherwise an agent's pull request could change the review workflow,
+this switch included. A failed verdict is reviewed once more automatically
+(`review:retried`) before a person is asked. Turn the variable off before
 the app holds real data or is deployed. A failing verdict or an explore stop
 still needs a person.

@@ -39,5 +39,5 @@ If any one is false, or you are not sure, a human reviews it.
 ## This repository
 
 With the repo variable `FACTORY_AUTO_MERGE_ONE_WAY` set to `true`, conditions 1
-to 3 and the one-way doors above do not stop auto-merge: only condition 4
-does (ADR 0014). Turn it off before the app holds real data.
+to 3 and the one-way doors above do not stop auto-merge, except `.github/`,
+`.claude/` and `.agents/`, which always need a person (ADR 0014). Turn it off before the app holds real data.
