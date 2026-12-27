@@ -5,8 +5,8 @@ registers onto their own Tabs. Needs React 19.2 or later.
 
 ```tsx
 import {
+  createLocalStorageAdapter,
   Dashboard,
-  type DashboardDocument,
   defineWidget,
 } from "@arun-orbitronai/analytics-dashboard";
 import "@arun-orbitronai/analytics-dashboard/styles.css";
@@ -23,8 +23,10 @@ const openTasks = defineWidget<{ count: number }>({
     import("./open-tasks").then((module) => module.OpenTasks),
 });
 
-export function AnalyticsPage({ document }: { document: DashboardDocument }) {
-  return <Dashboard widgets={[openTasks]} document={document} />;
+const adapter = createLocalStorageAdapter("analytics-dashboard");
+
+export function AnalyticsPage() {
+  return <Dashboard widgets={[openTasks]} adapter={adapter} />;
 }
 ```
 
@@ -42,6 +44,35 @@ their own Placement only.
 `styles.css` is one precompiled stylesheet. Its utilities carry the `ad:`
 prefix and its reset applies only inside the framework root, so it neither
 styles nor is broken by the Product's own CSS.
+
+## Saving
+
+The `Dashboard` loads the User's Dashboard document through its `adapter`
+when it mounts, and saves it back once the User pauses editing for a second
+(ADR 0008). A `PersistenceAdapter` has two methods:
+
+```ts
+type PersistenceAdapter = {
+  load(): Promise<{ document: unknown; revision: string } | null>;
+  save(
+    document: DashboardDocument,
+    expectedRevision: string | null
+  ): Promise<{ revision: string }>;
+};
+```
+
+`load` resolves to `null` when the User has never saved; the Dashboard then
+starts with one Tab and saves it only once the User edits it. The Revision is
+an opaque string the adapter makes. `save` writes only if the stored Revision
+is still `expectedRevision` (`null`: nothing stored yet), and otherwise throws
+`new StaleRevisionError({ document, revision })` with what is stored now; the
+User then chooses _Use the other version_ or _Keep mine_. Any other failure
+is retried, waiting one second and then twice as long each time, up to 30.
+
+`createMemoryAdapter(document?)` keeps the document in memory, for
+prototypes and tests. `createLocalStorageAdapter(key, storage?)` keeps it in
+`localStorage` under `key`. A Product replaces either with its own adapter to
+store each User's document on its server.
 
 ## Theming
 
@@ -85,12 +116,12 @@ import "@arun-orbitronai/analytics-dashboard/shadcn.css";
 
 ## Entries
 
-| Import                                            | What                                              |
-| ------------------------------------------------- | ------------------------------------------------- |
-| `@arun-orbitronai/analytics-dashboard`            | `Dashboard`, `defineWidget`, the document's types |
-| `@arun-orbitronai/analytics-dashboard/widgets`    | Base Widget factories                             |
-| `@arun-orbitronai/analytics-dashboard/styles.css` | The framework's styles                            |
-| `@arun-orbitronai/analytics-dashboard/shadcn.css` | Opt-in: the tokens read shadcn/ui's variables     |
+| Import                                            | What                                             |
+| ------------------------------------------------- | ------------------------------------------------ |
+| `@arun-orbitronai/analytics-dashboard`            | `Dashboard`, `defineWidget`, the adapters, types |
+| `@arun-orbitronai/analytics-dashboard/widgets`    | Base Widget factories                            |
+| `@arun-orbitronai/analytics-dashboard/styles.css` | The framework's styles                           |
+| `@arun-orbitronai/analytics-dashboard/shadcn.css` | Opt-in: the tokens read shadcn/ui's variables    |
 
 ## Working on the package
 
