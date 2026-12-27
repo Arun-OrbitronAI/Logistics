@@ -52,7 +52,7 @@ for (const title of [
   store.create(mo.id, title);
 }
 const done = store.create(ada.id, "Set up the factory secrets");
-store.complete({ id: ada.id, accessLevel: ada.accessLevel }, done.id);
+store.complete(ada, done.id);
 
 const counts = Object.fromEntries(
   ["users", "tasks"].map((t) => [
