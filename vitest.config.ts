@@ -16,7 +16,6 @@ const exclude = [
 
 export default defineConfig({
   test: {
-    globals: true,
     projects: [
       {
         plugins: [tsconfigPaths()],
