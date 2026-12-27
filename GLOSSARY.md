@@ -101,6 +101,11 @@ A **Tab** built from a **Template** that its **User** has not edited, and so
 still follows that **Template**.
 _Avoid_: Untouched Tab, linked Tab
 
+**Settled Template**:
+A **Template** whose **Template Tab** its **User** has edited or deleted, so
+it never comes back to their **Dashboard** as a new **Tab** (ADR 0009).
+_Avoid_: Dismissed Template, hidden Template
+
 **Frame**:
 What the framework draws around each **Placement**: its title, its loading,
 empty, error and stale states, when it last refreshed, and its menu. The
