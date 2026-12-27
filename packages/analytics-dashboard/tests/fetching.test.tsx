@@ -82,22 +82,26 @@ describe("fetching a Placement's data", () => {
   });
 
   it("aborts a fetch a newer one replaces, and ignores how it ends", async () => {
-    const revenue = stubWidget("revenue", { pollingIntervalMs: 5000 });
-    await renderDashboard([revenue.widget], documentWith("revenue"));
-    const [slow] = revenue.fetches;
+    const document = documentWith("revenue");
+    const before = stubWidget("revenue");
+    const { rerender } = await renderDashboard([before.widget], document);
+    const [slow] = before.fetches;
 
-    await advance(5000);
+    const after = stubWidget("revenue");
+    rerender(<Dashboard widgets={[after.widget]} document={document} />);
+    await settle();
     expect(slow.context.signal.aborted).toBe(true);
-    expect(revenue.fetches[1].context.signal.aborted).toBe(false);
-    await resolveLatest(revenue, "new");
+    expect(after.fetches[0].context.signal.aborted).toBe(false);
+    await resolveLatest(after, "new");
     slow.resolve("old");
     await settle();
     expect(screen.getByText("Data: new")).toBeTruthy();
 
-    await advance(5000);
-    const [, , slower] = revenue.fetches;
-    await advance(5000);
-    await resolveLatest(revenue, "newer");
+    fireEvent.click(refreshButton());
+    const [, slower] = after.fetches;
+    const latest = stubWidget("revenue");
+    rerender(<Dashboard widgets={[latest.widget]} document={document} />);
+    await resolveLatest(latest, "newer");
     slower.reject(new Error("Too late."));
     await settle();
     expect(screen.getByText("Data: newer")).toBeTruthy();
@@ -136,6 +140,20 @@ describe("fetching a Placement's data", () => {
     unmount();
     await advance(60_000);
     expect(revenue.fetches).toHaveLength(3);
+  });
+
+  it("lets a fetch slower than the interval finish, and skips the polls it spans", async () => {
+    const revenue = stubWidget("revenue", { pollingIntervalMs: 5000 });
+    await renderDashboard([revenue.widget], documentWith("revenue"));
+
+    await advance(12_000);
+    expect(revenue.fetches).toHaveLength(1);
+    expect(revenue.fetches[0]?.context.signal.aborted).toBe(false);
+
+    await resolveLatest(revenue, "1");
+    expect(screen.getByText("Data: 1")).toBeTruthy();
+    await advance(3000);
+    expect(revenue.fetches).toHaveLength(2);
   });
 
   it("does not poll a Widget with no interval", async () => {

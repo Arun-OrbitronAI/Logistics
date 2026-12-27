@@ -18,7 +18,8 @@ async function load(
 /**
  * Fetches a Placement's data on mount, on `refresh` and on the Widget's
  * polling interval, and keeps the result in the Dashboard's store. A newer
- * fetch, or unmounting, aborts the one in flight.
+ * fetch, or unmounting, aborts the one in flight; a poll skips its turn
+ * while one is in flight, so a fetch slower than the interval still lands.
  */
 export function usePlacementData(
   store: DashboardStore,
@@ -57,9 +58,12 @@ export function usePlacementData(
   const interval = widget.pollingIntervalMs;
   useEffect(() => {
     if (interval === undefined) return;
-    const timer = setInterval(refresh, interval);
+    const poll = () => {
+      if (!store.getState().results[placementId]?.fetching) refresh();
+    };
+    const timer = setInterval(poll, interval);
     return () => clearInterval(timer);
-  }, [refresh, interval]);
+  }, [store, placementId, refresh, interval]);
 
   return { result, refresh };
 }
