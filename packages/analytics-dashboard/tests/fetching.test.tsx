@@ -136,6 +136,7 @@ describe("fetching a Placement's data", () => {
     expect(screen.getByText("Data: 2")).toBeTruthy();
     await advance(5000);
     expect(revenue.fetches).toHaveLength(3);
+    await resolveLatest(revenue, "3");
 
     unmount();
     await advance(60_000);
