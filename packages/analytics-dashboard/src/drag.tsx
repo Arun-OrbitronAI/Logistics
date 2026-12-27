@@ -42,10 +42,10 @@ export function useDragList<T extends HTMLElement>() {
 /**
  * Lets the User drag the items under `root` by their handles, in Edit mode:
  * a pointer, or the keyboard (Space to pick up, the arrow keys, Space to
- * drop, Escape to put back). Keyboard drag is best-effort; the Move menu is
- * the accessible way to rearrange. A drop where the item started, or one put
- * back, changes nothing. dnd-kit loads only once Edit mode is entered, and
- * the items are never remounted for it: their Widgets keep their data.
+ * drop, Escape to put back), best-effort beside the Move menu (ADR 0019). A
+ * drop where the item started, or one put back, changes nothing. dnd-kit
+ * loads only once Edit mode is entered, and the items are never remounted
+ * for it: their Widgets keep their data.
  */
 export function DragLayer(props: DragLayerProps) {
   return (

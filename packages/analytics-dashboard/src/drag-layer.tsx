@@ -1,5 +1,5 @@
-// Loaded lazily, in Edit mode only, through `drag.tsx`: dnd-kit is bundled
-// into this chunk, so a Dashboard that is only looked at never loads it.
+// Loaded lazily, in Edit mode only, through `drag.tsx`, with dnd-kit bundled
+// in (ADR 0019).
 import { Accessibility } from "@dnd-kit/dom";
 import {
   DragDropProvider,
@@ -85,9 +85,8 @@ function dragEvents({ onDrop, say }: Pick<DragLayerProps, "onDrop" | "say">) {
 
 /**
  * Makes the items under `root` sortable, by their handles, with a pointer or
- * the keyboard, and calls `onReady` once they are. dnd-kit's own live region
- * is left out: it would be a second `status` beside the save status, and say
- * items by their ids. What a screen reader hears goes through `say` instead.
+ * the keyboard, and calls `onReady` once they are. What a screen reader
+ * hears goes through `say`, not dnd-kit's own live region (ADR 0019).
  */
 export function Draggables({
   root,
