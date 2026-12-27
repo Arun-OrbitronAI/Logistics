@@ -1,9 +1,6 @@
 import { useId } from "react";
 import type { Conflict } from "./store";
 
-const BUTTON =
-  "ad:rounded-ad ad:border ad:border-ad-border ad:px-3 ad:py-1 ad:text-sm";
-
 /** The one action always offered takes focus as the dialog opens. */
 function focusOnMount(button: HTMLButtonElement | null) {
   button?.focus();
@@ -43,14 +40,18 @@ export function ConflictDialog({
         </p>
         <div className="ad:flex ad:flex-wrap ad:gap-2">
           {conflict.document && (
-            <button type="button" className={BUTTON} onClick={onUseOther}>
+            <button
+              type="button"
+              className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+              onClick={onUseOther}
+            >
               Use the other version
             </button>
           )}
           <button
             ref={focusOnMount}
             type="button"
-            className={BUTTON}
+            className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
             onClick={onKeepMine}
           >
             Keep mine
