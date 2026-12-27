@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { findDataLoss } from "./migration-guard/data-loss";
 import { undeclared } from "./migration-guard/declaration";
 import { snapshotDrift } from "./migration-guard/drift";
+import { addedSince, changedMerged } from "./migration-guard/merged";
 import {
   baseCommit,
   pullRequestBody,
@@ -31,24 +32,19 @@ if (drift.drifted) {
   );
 }
 
-const base = baseCommit(process.env);
-const merged = readMigrationsAt(base, FOLDER);
+const onBase = readMigrationsAt(baseCommit(process.env), FOLDER);
 const current = readMigrations(join(repoRoot, FOLDER));
-for (const old of merged) {
-  const now = current.find((m) => m.tag === old.tag);
-  if (now?.sql !== old.sql) {
-    problems.push(
-      `Migration ${old.tag} is on the base branch and was ${now ? "edited" : "removed"}. ` +
-        "Never edit a merged migration: add a new one."
-    );
-  }
+for (const { tag, change } of changedMerged(onBase, current)) {
+  problems.push(
+    `Migration ${tag} is on the base branch and was ${change}. ` +
+      "Never edit a merged migration: add a new one."
+  );
 }
 
-const mergedTags = new Set(merged.map((m) => m.tag));
-const existing = current.filter((m) => mergedTags.has(m.tag));
-const added = current.filter((m) => !mergedTags.has(m.tag));
+const added = addedSince(onBase, current);
+const alreadyMerged = current.filter((m) => !added.includes(m));
 const losses = undeclared(
-  findDataLoss(existing, added),
+  findDataLoss(alreadyMerged, added),
   pullRequestBody(process.env)
 );
 for (const loss of losses) {
