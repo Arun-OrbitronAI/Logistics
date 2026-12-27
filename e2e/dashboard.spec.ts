@@ -145,3 +145,34 @@ test("the Base Widgets show the Product's data: a StatCard, and a DataTable to s
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(firstUser).toHaveText("Sam Member");
 });
+
+test("each chart Base Widget draws in the browser, labelled, with its values one toggle away", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+
+  for (const title of [
+    "Tasks over time",
+    "Tasks by status",
+    "Open and done by User",
+    "Task age",
+  ]) {
+    const frame = dashboard.getByRole("article", { name: title });
+    await frame.scrollIntoViewIfNeeded();
+    const chart = frame.getByRole("img", { name: title });
+    await expect(chart).toBeVisible();
+    // Recharts measured its container and drew its marks in the tokens.
+    await expect(chart.locator(".recharts-surface").last()).toBeVisible();
+    const box = await chart.boundingBox();
+    expect(box?.height).toBeGreaterThan(100);
+  }
+
+  const frame = dashboard.getByRole("article", { name: "Tasks over time" });
+  await frame.getByRole("button", { name: "Show table" }).click();
+  const table = frame.getByRole("table", { name: "Tasks over time" });
+  await expect(table.getByRole("row")).toHaveCount(6);
+  await expect(table.getByRole("row").first()).toHaveText("WeekOpenedDone");
+  await expect(frame.getByRole("img")).toHaveCount(0);
+});

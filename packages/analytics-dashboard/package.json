@@ -35,19 +35,26 @@
   },
   "scripts": {
     "build": "tsdown && tailwindcss -i src/styles.css -o dist/styles.css --minify && cp src/shadcn.css dist/shadcn.css",
-    "size": "size-limit",
+    "size": "node scripts/bundle-charts.js && size-limit",
     "check:pack": "node scripts/check-pack.js",
     "prepack": "node scripts/strip-source.ts strip",
     "postpack": "node scripts/strip-source.ts restore"
   },
   "peerDependencies": {
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "recharts": "^3.11.0"
+  },
+  "peerDependenciesMeta": {
+    "recharts": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@size-limit/file": "^14.3.0",
     "@tailwindcss/cli": "^4.3.5",
     "fast-check": "^4.11.1",
+    "recharts": "^3.11.3",
     "size-limit": "^14.3.0",
     "tsdown": "^0.23.13"
   },
