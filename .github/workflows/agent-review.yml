@@ -291,12 +291,17 @@ jobs:
         #   - the diff touches no one-way door: no schema, migration, session,
         #     permission, secret or money code (ONE_WAY_PATHS and
         #     ONE_WAY_LINES below), and nothing in .github/, .claude/ or .agents/;
+        #   (FACTORY_AUTO_MERGE_ONE_WAY "true" skips the Door and one-way door
+        #   checks above: ADR 0014)
         #   - main has a ruleset with required status checks, so `--auto`
         #     waits for `check` and `pr-body` instead of merging at once.
         id: merge
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           AUTO_MERGE: ${{ vars.FACTORY_AUTO_MERGE }}
+          # "true" lets one-way doors merge themselves too (ADR 0014). The
+          # verdict, the fallback and the required checks still apply.
+          ONE_WAY_AUTO_MERGE: ${{ vars.FACTORY_AUTO_MERGE_ONE_WAY }}
           FALLBACK: ${{ steps.push.outputs.fallback }}
           # A changed path that is a one-way door (docs/agents/merge-policy.md).
           ONE_WAY_PATHS: '^(app/db/|drizzle/|app/lib/(session|services)\.server|\.env|react-router\.config|drizzle\.config)|^app/modules/.*(auth|permission|session|role|money|amount|currenc|round|storage|persist)'
@@ -313,25 +318,27 @@ jobs:
               && grep -q '^## Spec: PASS' /tmp/review-verdict.md; } 2>/dev/null \
             || reasons+=("the verdict is not PASS on both axes")
 
-          door="$(gh pr view "$PR_NUMBER" --json body --jq .body | grep -im1 '\*\*Door:\*\*' || true)"
-          { grep -qi 'two-way' <<< "$door" && ! grep -qi 'one-way' <<< "$door"; } \
-            || reasons+=("its Merge Danger does not say **Door:** two-way")
+          if [ "${ONE_WAY_AUTO_MERGE:-}" != "true" ]; then
+            door="$(gh pr view "$PR_NUMBER" --json body --jq .body | grep -im1 '\*\*Door:\*\*' || true)"
+            { grep -qi 'two-way' <<< "$door" && ! grep -qi 'one-way' <<< "$door"; } \
+              || reasons+=("its Merge Danger does not say **Door:** two-way")
 
-          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" \
-            --jq '.[].filename' > /tmp/changed-files.txt
-          if grep -qE '^\.(github|claude|agents)/' /tmp/changed-files.txt; then
-            reasons+=("it changes \`.github/\`, \`.claude/\` or \`.agents/\`")
-          fi
-          # To a file first, then one grep over it: a `grep -q` at the end
-          # of a pipe stops early, and under pipefail the SIGPIPE would read
-          # as "no match", which here would mean "may merge".
-          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" \
-            --jq '.[] | select(.filename | startswith("app/")) | .patch // ""' \
-            > /tmp/app-patches.diff
-          if grep -qiE "$ONE_WAY_PATHS" /tmp/changed-files.txt; then
-            reasons+=("it changes a one-way door: schema, migration, session, permission, secret or money code")
-          elif grep -qiE "^[+-].*(${ONE_WAY_LINES})" /tmp/app-patches.diff; then
-            reasons+=("it changes lines in \`app/\` that touch a one-way door (secrets, roles, raw SQL, saved data or rounding)")
+            gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" \
+              --jq '.[].filename' > /tmp/changed-files.txt
+            if grep -qE '^\.(github|claude|agents)/' /tmp/changed-files.txt; then
+              reasons+=("it changes \`.github/\`, \`.claude/\` or \`.agents/\`")
+            fi
+            # To a file first, then one grep over it: a `grep -q` at the end
+            # of a pipe stops early, and under pipefail the SIGPIPE would read
+            # as "no match", which here would mean "may merge".
+            gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files" \
+              --jq '.[] | select(.filename | startswith("app/")) | .patch // ""' \
+              > /tmp/app-patches.diff
+            if grep -qiE "$ONE_WAY_PATHS" /tmp/changed-files.txt; then
+              reasons+=("it changes a one-way door: schema, migration, session, permission, secret or money code")
+            elif grep -qiE "^[+-].*(${ONE_WAY_LINES})" /tmp/app-patches.diff; then
+              reasons+=("it changes lines in \`app/\` that touch a one-way door (secrets, roles, raw SQL, saved data or rounding)")
+            fi
           fi
 
           checks="$(gh api "repos/$GH_REPO/rules/branches/$BASE_REF" \
