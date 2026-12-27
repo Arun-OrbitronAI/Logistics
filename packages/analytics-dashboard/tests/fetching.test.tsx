@@ -90,6 +90,7 @@ describe("fetching a Placement's data", () => {
     const after = stubWidget("revenue");
     rerender(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[after.widget]}
         adapter={createMemoryAdapter(document)}
       />
@@ -107,6 +108,7 @@ describe("fetching a Placement's data", () => {
     const latest = stubWidget("revenue");
     rerender(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[latest.widget]}
         adapter={createMemoryAdapter(document)}
       />
@@ -185,6 +187,7 @@ describe("fetching a Placement's data", () => {
     const after = stubWidget("revenue", { pollingIntervalMs: 5000 });
     rerender(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[after.widget]}
         adapter={createMemoryAdapter(document)}
       />
@@ -205,10 +208,12 @@ describe("one store per Dashboard", () => {
     render(
       <>
         <Dashboard
+          canAccessWidget={() => true}
           widgets={[revenue.widget]}
           adapter={createMemoryAdapter(document)}
         />
         <Dashboard
+          canAccessWidget={() => true}
           widgets={[revenue.widget]}
           adapter={createMemoryAdapter(document)}
         />

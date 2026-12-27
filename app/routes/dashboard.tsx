@@ -35,9 +35,11 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
+      {/* The host permits every Widget (ADR 0009). */}
       <Dashboard
         widgets={hostWidgets}
         adapter={adapter}
+        canAccessWidget={() => true}
         activeTabId={loaderData.activeTabId}
         onActiveTabChange={(tabId) =>
           setSearch((search) => withActiveTab(search, tabId))

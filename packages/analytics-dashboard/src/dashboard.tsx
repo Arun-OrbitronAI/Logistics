@@ -9,7 +9,12 @@ import type { PersistenceAdapter } from "./persistence";
 import { isFromNewerRelease } from "./read-document";
 import { DashboardSession } from "./session";
 import type { DashboardStore } from "./store";
-import { type RegisteredWidget, registerWidgets, type Widget } from "./widget";
+import {
+  permittedWidgets,
+  type RegisteredWidget,
+  registerWidgets,
+  type Widget,
+} from "./widget";
 
 export type DashboardProps = {
   /** Every Widget the Product registers, each made by `defineWidget`. */
@@ -19,6 +24,14 @@ export type DashboardProps = {
    * 0008). Read once, when the Dashboard mounts.
    */
   adapter: PersistenceAdapter;
+  /**
+   * Whether the User may see a Widget, by its ID (ADR 0009). The Product
+   * decides, from the User's Roles; the framework never sees them. Asked on
+   * every render, so a new answer shows at once: the Catalog lists only the
+   * Widgets it permits, and a Placement of any other is hidden, its gap
+   * closed, but kept in the Dashboard document for when access returns.
+   */
+  canAccessWidget: (widgetId: string) => boolean;
   /**
    * The Tab to show, in place of the document's active Tab. A Tab not shown
    * unmounts, and keeps its last data for when it is shown again. With it,
@@ -146,6 +159,7 @@ function SaveStatusLine({ session }: { session: DashboardSession }) {
 /** The Dashboard a session holds, with how saving stands. */
 function DashboardSection({
   widgets,
+  canAccessWidget,
   session,
   activeTabId,
   onActiveTabChange,
@@ -154,7 +168,8 @@ function DashboardSection({
   session: DashboardSession;
 }) {
   const messages = useMessages();
-  const registry = useMemo(() => registerWidgets(widgets), [widgets]);
+  const registered = useMemo(() => registerWidgets(widgets), [widgets]);
+  const registry = permittedWidgets(registered, canAccessWidget);
   const conflict = useStore(session.store, (state) => state.conflict);
   return (
     <section lang={locale} aria-label={messages.dashboard} className="ad-root">

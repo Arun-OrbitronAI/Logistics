@@ -17,7 +17,9 @@ describe("loading the Dashboard document", () => {
       load: () => new Promise(() => {}),
       save: vi.fn(),
     };
-    render(<Dashboard widgets={[]} adapter={adapter} />);
+    render(
+      <Dashboard canAccessWidget={() => true} widgets={[]} adapter={adapter} />
+    );
     await settle();
 
     expect(screen.getByText("Loading your Dashboard…")).toBeTruthy();
@@ -26,7 +28,11 @@ describe("loading the Dashboard document", () => {
 
   it("shows the stored document once loaded", async () => {
     render(
-      <Dashboard widgets={[]} adapter={createMemoryAdapter(named("Mine"))} />
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[]}
+        adapter={createMemoryAdapter(named("Mine"))}
+      />
     );
     await settle();
 
@@ -35,7 +41,13 @@ describe("loading the Dashboard document", () => {
   });
 
   it("starts a User with no document on one empty Tab, Overview", async () => {
-    render(<Dashboard widgets={[]} adapter={createMemoryAdapter()} />);
+    render(
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[]}
+        adapter={createMemoryAdapter()}
+      />
+    );
     await settle();
 
     expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy();
@@ -47,7 +59,11 @@ describe("loading the Dashboard document", () => {
     const load = vi.spyOn(adapter, "load");
     render(
       <StrictMode>
-        <Dashboard widgets={[]} adapter={adapter} />
+        <Dashboard
+          canAccessWidget={() => true}
+          widgets={[]}
+          adapter={adapter}
+        />
       </StrictMode>
     );
     await settle();
@@ -59,7 +75,9 @@ describe("loading the Dashboard document", () => {
   it("says a failed load plainly, and loads again on Retry", async () => {
     const adapter = createMemoryAdapter(named("Mine"));
     vi.spyOn(adapter, "load").mockRejectedValueOnce(new Error("Offline."));
-    render(<Dashboard widgets={[]} adapter={adapter} />);
+    render(
+      <Dashboard canAccessWidget={() => true} widgets={[]} adapter={adapter} />
+    );
     await settle();
     expect(
       screen.getByText("Your Dashboard could not be loaded.")
@@ -79,7 +97,9 @@ describe("loading the Dashboard document", () => {
     vi.spyOn(adapter, "load")
       .mockRejectedValueOnce(new Error("Offline."))
       .mockReturnValueOnce(new Promise(() => {}));
-    render(<Dashboard widgets={[]} adapter={adapter} />);
+    render(
+      <Dashboard canAccessWidget={() => true} widgets={[]} adapter={adapter} />
+    );
     await settle();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -96,7 +116,9 @@ describe("loading the Dashboard document", () => {
       load: async () => ({ document: { schemaVersion: 99 }, revision: "7" }),
       save: vi.fn(),
     };
-    render(<Dashboard widgets={[]} adapter={adapter} />);
+    render(
+      <Dashboard canAccessWidget={() => true} widgets={[]} adapter={adapter} />
+    );
     await settle();
 
     expect(

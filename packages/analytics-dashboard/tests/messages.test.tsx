@@ -93,6 +93,7 @@ describe("messages", () => {
     const revenue = stubWidget("revenue");
     const view = render(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[revenue.widget]}
         adapter={createMemoryAdapter(twoTabs())}
         messages={FRENCH}
@@ -130,6 +131,7 @@ describe("messages", () => {
   it("names a new Tab, and the Edit mode controls, in the Product's words", async () => {
     render(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[stubWidget("revenue").widget]}
         adapter={createMemoryAdapter(documentWith())}
         messages={FRENCH}
@@ -183,6 +185,7 @@ describe("messages", () => {
   it("offers no widgets, and cancels, in the Product's words", async () => {
     render(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[]}
         adapter={createMemoryAdapter(documentWith())}
         messages={FRENCH}
@@ -201,7 +204,14 @@ describe("messages", () => {
   it("says how saving stands, and asks about a conflict, in the Product's words", async () => {
     const storage = recordingAdapter(named("Overview"));
     const session = new DashboardSession(storage.adapter);
-    render(<DashboardView widgets={[]} session={session} messages={FRENCH} />);
+    render(
+      <DashboardView
+        canAccessWidget={() => true}
+        widgets={[]}
+        session={session}
+        messages={FRENCH}
+      />
+    );
     act(() => session.start());
     await settle();
     const status = () => screen.getByRole("status").textContent;
@@ -233,6 +243,7 @@ describe("messages", () => {
     const newer = { ...documentWith(), schemaVersion: 2 };
     render(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[]}
         adapter={{
           load: async () => {
@@ -262,6 +273,7 @@ describe("messages", () => {
     const revenue = stubWidget("revenue");
     render(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[revenue.widget]}
         adapter={createMemoryAdapter(documentWith("revenue"))}
         messages={{ customize: "Anpassen", refresh: undefined }}
@@ -280,6 +292,7 @@ describe("locale", () => {
     const revenue = stubWidget("revenue");
     render(
       <Dashboard
+        canAccessWidget={() => true}
         widgets={[revenue.widget]}
         adapter={createMemoryAdapter(documentWith("revenue"))}
         locale="en-US"
@@ -299,13 +312,23 @@ describe("locale", () => {
     const revenue = stubWidget("revenue");
     const adapter = createMemoryAdapter(documentWith("revenue"));
     const view = render(
-      <Dashboard widgets={[revenue.widget]} adapter={adapter} locale="en-US" />
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[revenue.widget]}
+        adapter={adapter}
+        locale="en-US"
+      />
     );
     await settle();
     await resolveLatest(revenue, "42");
 
     view.rerender(
-      <Dashboard widgets={[revenue.widget]} adapter={adapter} locale="de-DE" />
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[revenue.widget]}
+        adapter={adapter}
+        locale="de-DE"
+      />
     );
 
     expect(screen.getByRole("time").textContent).toBe(
@@ -318,7 +341,11 @@ describe("locale", () => {
 
   it("is left to the page when the Product gives none", async () => {
     render(
-      <Dashboard widgets={[]} adapter={createMemoryAdapter(documentWith())} />
+      <Dashboard
+        canAccessWidget={() => true}
+        widgets={[]}
+        adapter={createMemoryAdapter(documentWith())}
+      />
     );
     await settle();
 
