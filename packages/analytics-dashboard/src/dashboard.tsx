@@ -154,7 +154,7 @@ export function DashboardView({
       {conflict && (
         <ConflictDialog
           conflict={conflict}
-          onUseOther={session.useStored}
+          onUseStored={session.useStored}
           onKeepMine={session.keepMine}
         />
       )}

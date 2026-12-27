@@ -18,11 +18,11 @@ function focusOnMount(button: HTMLButtonElement | null) {
  */
 export function ConflictDialog({
   conflict,
-  onUseOther,
+  onUseStored,
   onKeepMine,
 }: {
   conflict: Conflict;
-  onUseOther: () => void;
+  onUseStored: () => void;
   onKeepMine: () => void;
 }) {
   const titleId = useId();
@@ -47,7 +47,7 @@ export function ConflictDialog({
             <button
               type="button"
               className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
-              onClick={onUseOther}
+              onClick={onUseStored}
             >
               Use the saved Dashboard
             </button>
