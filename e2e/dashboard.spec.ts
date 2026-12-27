@@ -1,12 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+async function signIn(page: Page) {
+  await page.goto("/login");
+  await page.getByRole("button").first().click();
+  await page.waitForURL("**/tasks");
+}
 
 test("a signed-in User sees an empty Dashboard styled by the package", async ({
   page,
 }) => {
-  await page.goto("/login");
-  await page.getByRole("button").first().click();
-  await page.waitForURL("**/tasks");
-
+  await signIn(page);
   await page.goto("/dashboard");
 
   const dashboard = page.getByRole("region", { name: "Dashboard" });
@@ -19,6 +22,22 @@ test("a signed-in User sees an empty Dashboard styled by the package", async ({
   );
   expect(border).not.toBe("");
   await expect(dashboard.locator("> div")).toHaveCSS("border-style", "dashed");
+});
+
+test("a Product's layered rule overrides a token (ADR 0011)", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  await page.addStyleTag({
+    content: "@layer base { :root { --ad-border: rgb(255, 0, 0); } }",
+  });
+
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+  await expect(dashboard.locator("> div")).toHaveCSS(
+    "border-color",
+    "rgb(255, 0, 0)"
+  );
 });
 
 test("the Dashboard asks for sign-in first", async ({ page }) => {

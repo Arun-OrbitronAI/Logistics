@@ -11,23 +11,26 @@
 @source "./";
 
 /*
- * The public tokens (ADR 0011), defined at zero specificity so a Product's
- * own rule on the root or any ancestor wins.
+ * The public tokens (ADR 0011), defined at zero specificity and in the lowest
+ * layer, so a Product's own rule on the root or any ancestor wins, layered or
+ * not.
  */
-:where(:root) {
-  --ad-background: oklch(1 0 0);
-  --ad-foreground: oklch(0.145 0 0);
-  --ad-muted-foreground: oklch(0.48 0 0);
-  --ad-border: oklch(0.922 0 0);
-  --ad-radius: 0.625rem;
-  --ad-font-sans: ui-sans-serif, system-ui, sans-serif;
-}
+@layer theme {
+  :where(:root) {
+    --ad-background: oklch(1 0 0);
+    --ad-foreground: oklch(0.145 0 0);
+    --ad-muted-foreground: oklch(0.48 0 0);
+    --ad-border: oklch(0.922 0 0);
+    --ad-radius: 0.625rem;
+    --ad-font-sans: ui-sans-serif, system-ui, sans-serif;
+  }
 
-:where(.dark) {
-  --ad-background: oklch(0.145 0 0);
-  --ad-foreground: oklch(0.985 0 0);
-  --ad-muted-foreground: oklch(0.72 0 0);
-  --ad-border: oklch(1 0 0 / 10%);
+  :where(.dark) {
+    --ad-background: oklch(0.145 0 0);
+    --ad-foreground: oklch(0.985 0 0);
+    --ad-muted-foreground: oklch(0.72 0 0);
+    --ad-border: oklch(1 0 0 / 10%);
+  }
 }
 
 /* Tailwind's own fonts would take the `--ad-font-sans` token's name. */
