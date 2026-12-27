@@ -30,8 +30,10 @@ Do these checks in this order before you report a change to `app/` as complete:
 3. `npm run test`
 4. `npm run test:mutation`
 
-Or run the first three, plus formatting, oxlint, the module check and semgrep,
-with `npm run check`. CI runs the same command on every pull request.
+Or run all four, plus formatting, oxlint, the module check, semgrep, the
+package's size budgets and the Playwright suite against the built host, with
+`npm run check`. CI runs the same command on every pull request, as the
+`check` status check that `main` requires (`docs/agents/merge-policy.md`).
 
 `npm run lint:oxlint` lints the whole repository with oxlint (`.oxlintrc.json`),
 including the custom rules in `lint-rules/`.

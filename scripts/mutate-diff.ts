@@ -8,7 +8,8 @@
  *
  * A line is "touched" if one of these is true:
  * - A commit added or changed it after your diff base: the merge base with
- *   `origin/main`. See `findDiffBase` below.
+ *   `origin/main`, or on a pull request in CI, the base GitHub merged it
+ *   into. See `scripts/diff-base.ts`.
  * - It is staged or unstaged in the work tree now.
  * - It is in an untracked file. A new file is yours, so every line counts.
  *
@@ -27,6 +28,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { findDiffBase } from "./diff-base";
 
 /**
  * The top of the repository.
@@ -78,26 +80,6 @@ function git(args: string[], { optional = false } = {}): string[] {
     if (optional) return [];
     throw error;
   }
-}
-
-/**
- * The commit that "your diff" is measured from: the merge base with
- * `origin/main`, then with `main`. Everything after it, committed or not, is
- * what a pull request to `main` would change.
- *
- * Not the reflog: any `git reset` (implement-spec resets a worktree onto the
- * integration branch) or a fresh worktree would then hide the branch's
- * earlier commits, and the run would pass on nothing.
- *
- * A clone with neither ref gets null. The script then examines only the
- * uncommitted changes, which is still a usable result.
- */
-function findDiffBase(): string | null {
-  for (const ref of ["origin/main", "main"]) {
-    const [sha] = git(["merge-base", "HEAD", ref], { optional: true });
-    if (sha) return sha;
-  }
-  return null;
 }
 
 function isSource(file: string): boolean {
@@ -154,7 +136,7 @@ type Target = { file: string; lines: string[] | null };
  * only deletes lines, so it leaves nothing to mutate.
  */
 function changedTargets(): Target[] {
-  const base = findDiffBase();
+  const base = findDiffBase(git, process.env);
   console.log(`Diffing against ${base ? base.slice(0, 7) : "nothing"}.\n`);
   const lines = new Map<string, string[]>();
   let file: string | null = null;

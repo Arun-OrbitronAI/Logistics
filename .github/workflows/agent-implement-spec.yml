@@ -34,7 +34,7 @@ name: Agent — Implement A Spec
 #        ┌─────────┐  nothing ready, cap reached, or no approved spec
 #        │ survey  ├──────────────────────────────────────────────► stop
 #        └────┬────┘
-#             │ up to 2 ready tickets, claimed
+#             │ every ready ticket, claimed
 #             ▼
 #        ┌────────────────┐
 #        │ implement × N  │ ──► draft PR (Closes #n) ──► agent:review
@@ -57,10 +57,14 @@ name: Agent — Implement A Spec
 #
 # THE CAPS
 #
-#   • At most 2 tickets building at once: a ticket is building while it
-#     carries `agent:in-progress`, which survey puts on when it claims it.
-#   • At most 10 chain runs a day (UTC): a run counts when it built at least
-#     one ticket. Survey refuses to build past that, and the chain stops.
+#   • Every ready ticket builds at once, unless the repo variable
+#     FACTORY_MAX_BUILDING sets a positive cap. A ticket is building while
+#     it carries `agent:in-progress`, which survey puts on when it claims it.
+#     Each build has a GitHub-hosted runner of its own, so the real limits
+#     are the account's concurrent-job limit (extra jobs queue) and the
+#     Claude account's usage limits.
+#   • No daily cap on chain runs. The chain stops when nothing is ready;
+#     a failed ticket is parked with `agent:blocked`, so it cannot loop.
 #   • No cron. A merge, the label or the button starts a run.
 #
 # WHAT IT NEEDS
@@ -170,8 +174,8 @@ jobs:
       # then every approved spec is surveyed.
       REQUESTED_SPEC: ${{ github.event.issue.number || inputs.spec_issue }}
       RUN_ID: ${{ github.run_id }}
-      MAX_BUILDING: 2
-      MAX_RUNS_PER_DAY: 10
+      # 0 or unset: no cap (see THE CAPS above).
+      MAX_BUILDING: ${{ vars.FACTORY_MAX_BUILDING || '0' }}
       QUEUE_QUERY: |
         query($owner: String!, $name: String!, $number: Int!) {
           repository(owner: $owner, name: $name) {
@@ -258,30 +262,15 @@ jobs:
           echo "Ready: $ready. Building: $building."
 
           [ "$ready" != "[]" ] || idle "No ticket is ready: each one is building, waiting for a merge, blocked or held."
-          slots=$((MAX_BUILDING - building))
+          if [ "$MAX_BUILDING" -gt 0 ]; then
+            slots=$((MAX_BUILDING - building))
+          else
+            slots="$(jq length <<< "$ready")"
+          fi
           [ "$slots" -gt 0 ] \
             || idle "$building tickets are building already, and the cap is $MAX_BUILDING. The next run starts when one finishes."
 
-          # 3. The daily cap. A run counts when it built at least one ticket:
-          #    it has an `implement #<n>` job that was not skipped.
-          #    Read into a variable first: a failed `gh` inside `for … in
-          #    $(…)` would count nothing and let the run through.
-          day="$(date -u +%F)"
-          run_ids="$(gh api -X GET --paginate \
-            "repos/$GH_REPO/actions/workflows/agent-implement-spec.yml/runs" \
-            -f created=">=$day" -F per_page=100 \
-            --jq ".workflow_runs[] | select(.id != $RUN_ID and .conclusion != \"skipped\") | .id")"
-          built_runs=0
-          for id in $run_ids; do
-            jobs="$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" \
-              --jq '[.jobs[] | select((.name | startswith("implement #")) and .conclusion != "skipped")] | length')"
-            if [ "$jobs" -gt 0 ]; then built_runs=$((built_runs + 1)); fi
-          done
-          echo "Chain runs that built today (UTC): $built_runs."
-          [ "$built_runs" -lt "$MAX_RUNS_PER_DAY" ] \
-            || idle "The chain has built in $built_runs runs today (UTC), and the cap is $MAX_RUNS_PER_DAY. It starts again with the next merge, label or dispatch after midnight UTC."
-
-          # 4. Claim. `agent:in-progress` is what the next survey counts and
+          # 3. Claim. `agent:in-progress` is what the next survey counts and
           #    skips, so it goes on before this job ends.
           take="$(jq -c --argjson n "$slots" '.[:$n]' <<< "$ready")"
           gh label create "agent:in-progress" --color FBCA04 \
@@ -311,7 +300,6 @@ jobs:
 
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix:
         # The fallback keeps the expression valid on a run that builds
         # nothing; the `if:` above skips the job then.
@@ -568,8 +556,7 @@ jobs:
   #
   # After a run that built, start this workflow again: its survey sees the
   # slots this run freed, and builds whatever is ready now. It stops when a
-  # survey finds nothing ready, the build cap full, or the day's run cap
-  # reached. Then only a merge, the label or the button starts it again.
+  # survey finds nothing ready, or the build cap (if set) full. Then only a merge, the label or the button starts it again.
   #
   # It re-dispatches after a *failed* ticket too: that ticket is parked with
   # `agent:blocked`, and survey skips it.
