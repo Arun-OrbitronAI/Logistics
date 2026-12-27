@@ -83,3 +83,18 @@ describe("findDiffBase from a merge base", () => {
     expect(findDiffBase(git, { GITHUB_BASE_REF: "" })).toBeNull();
   });
 });
+
+describe("findDiffBase with MUTATE_DIFF_BASE", () => {
+  it("returns the named base without asking git", () => {
+    const { git, calls } = fakeGit({});
+
+    expect(findDiffBase(git, { MUTATE_DIFF_BASE: "abc123" })).toBe("abc123");
+    expect(calls).toEqual([]);
+  });
+
+  it("ignores an empty MUTATE_DIFF_BASE", () => {
+    const { git } = fakeGit({ "merge-base HEAD origin/main": ["fromMain"] });
+
+    expect(findDiffBase(git, { MUTATE_DIFF_BASE: "" })).toBe("fromMain");
+  });
+});

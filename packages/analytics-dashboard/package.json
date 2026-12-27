@@ -24,13 +24,17 @@
       "source": "./src/styles.css",
       "default": "./dist/styles.css"
     },
+    "./shadcn.css": {
+      "source": "./src/shadcn.css",
+      "default": "./dist/shadcn.css"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "tsdown && tailwindcss -i src/styles.css -o dist/styles.css --minify",
+    "build": "tsdown && tailwindcss -i src/styles.css -o dist/styles.css --minify && cp src/shadcn.css dist/shadcn.css",
     "size": "size-limit",
     "check:pack": "node scripts/check-pack.js",
     "prepack": "node scripts/strip-source.ts strip",
