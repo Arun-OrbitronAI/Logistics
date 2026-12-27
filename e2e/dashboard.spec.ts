@@ -190,9 +190,67 @@ test("a User's Dashboard document is kept in SQLite, across reloads", async ({
   });
 });
 
+test("Widget data counts only the tasks its User may see (ADR 0018)", async ({
+  page,
+}) => {
+  const tasksByUser = async () =>
+    (await (await page.request.get("/api/widgets/tasks-by-user")).json()).rows;
+
+  // An Admin: every User.
+  await signIn(page, "Ada Admin");
+  expect(await tasksByUser()).toEqual([
+    { user: "Mo Member", open: 3, done: 0 },
+    { user: "Ada Admin", open: 0, done: 1 },
+  ]);
+  expect(
+    await (await page.request.get("/api/widgets/open-tasks")).json()
+  ).toEqual({ value: 3 });
+
+  // A Member: only their own.
+  await page.context().clearCookies();
+  await signIn(page, "Mo Member");
+  expect(await tasksByUser()).toEqual([
+    { user: "Mo Member", open: 3, done: 0 },
+  ]);
+  expect(
+    await (await page.request.get("/api/widgets/tasks-done")).json()
+  ).toEqual({ value: 0 });
+});
+
 test("the resource routes answer 401, not the sign-in page, when signed out", async ({
   request,
 }) => {
   expect((await request.get("/api/dashboard")).status()).toBe(401);
   expect((await request.get("/api/widgets/open-tasks")).status()).toBe(401);
+});
+
+test("each chart Base Widget draws in the browser, labelled, with its values one toggle away", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+
+  for (const title of [
+    "Tasks over time",
+    "Tasks by status",
+    "Open and done by User",
+    "Task age",
+  ]) {
+    const frame = dashboard.getByRole("article", { name: title });
+    await frame.scrollIntoViewIfNeeded();
+    const chart = frame.getByRole("img", { name: title });
+    await expect(chart).toBeVisible();
+    // Recharts measured its container and drew its marks in the tokens.
+    await expect(chart.locator(".recharts-surface").last()).toBeVisible();
+    const box = await chart.boundingBox();
+    expect(box?.height).toBeGreaterThan(100);
+  }
+
+  const frame = dashboard.getByRole("article", { name: "Tasks over time" });
+  await frame.getByRole("button", { name: "Show table" }).click();
+  const table = frame.getByRole("table", { name: "Tasks over time" });
+  await expect(table.getByRole("row")).toHaveCount(6);
+  await expect(table.getByRole("row").first()).toHaveText("WeekOpenedDone");
+  await expect(frame.getByRole("img")).toHaveCount(0);
 });

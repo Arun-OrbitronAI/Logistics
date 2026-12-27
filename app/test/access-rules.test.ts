@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UserAccessLevel } from "~/db/schema";
-import { TaskError } from "~/modules/tasks";
+import { type Actor, TaskError } from "~/modules/tasks";
 import { createTaskStore } from "~/modules/tasks/index.server";
 import { checkRuleTable, type Verdict } from "./rule-table";
 import { createTestDb, fixedClock, insertUser } from "./setup";
@@ -23,15 +23,39 @@ const TASK_RULES = {
     Role: ROLES,
     task: ["own", "another User's"],
   },
-  actions: ["complete", "remove"],
+  actions: ["complete", "remove", "see counts"],
   expected: `
-    access level | Role    | task           | complete | remove
-    admin        | no Role | own            | allowed  | allowed
-    admin        | no Role | another User's | allowed  | allowed
-    member       | no Role | own            | allowed  | allowed
-    member       | no Role | another User's | denied   | denied
+    access level | Role    | task           | complete | remove  | see counts
+    admin        | no Role | own            | allowed  | allowed | allowed
+    admin        | no Role | another User's | allowed  | allowed | allowed
+    member       | no Role | own            | allowed  | allowed | allowed
+    member       | no Role | another User's | denied   | denied  | denied
   `,
 } as const;
+
+/** The task store's methods behind each action: the ones that take an actor. */
+const STORE_METHODS: Record<(typeof TASK_RULES.actions)[number], string[]> = {
+  complete: ["complete"],
+  remove: ["remove"],
+  "see counts": ["counts", "countsByOwner"],
+};
+
+type Store = ReturnType<typeof createTaskStore>;
+
+/**
+ * Whether the actor's counts include the owner's one open task. The total and
+ * the list by User must give the same answer.
+ */
+function seesCountsOf(store: Store, actor: Actor, ownerId: number): Verdict {
+  const counted = store.counts(actor).open === 1;
+  const listed = store
+    .countsByOwner(actor)
+    .some((row) => row.userId === ownerId);
+  if (counted !== listed) {
+    throw new Error("counts and countsByOwner disagree about whose tasks.");
+  }
+  return counted ? "allowed" : "denied";
+}
 
 /**
  * Runs the action through the task store, as a route would, as a User at the
@@ -56,6 +80,7 @@ function decideTask([accessLevel, , task]: string[], action: string): Verdict {
   const owner = task === "own" ? user : someoneElse;
   const { id } = store.create(owner.id, "A task to act on");
   const actor = { id: user.id, accessLevel: user.accessLevel };
+  if (action === "see counts") return seesCountsOf(store, actor, owner.id);
   try {
     if (action === "complete") store.complete(actor, id);
     else if (action === "remove") store.remove(actor, id);
@@ -74,8 +99,8 @@ describe("access rules", () => {
 
   it("tasks: a cell changed without the rule fails against the real rule", () => {
     const expected = TASK_RULES.expected.replace(
-      "member       | no Role | another User's | denied   | denied",
-      "member       | no Role | another User's | allowed  | denied"
+      "member       | no Role | another User's | denied   | denied  | denied",
+      "member       | no Role | another User's | allowed  | denied  | denied"
     );
     expect(checkRuleTable({ ...TASK_RULES, expected }, decideTask)).toEqual([
       "member · no Role · another User's · complete: the table says allowed, the rule says denied.",
@@ -86,10 +111,9 @@ describe("access rules", () => {
     const store = createTaskStore(createTestDb(), fixedClock());
     // These act only as the signed-in User: no actor, so no rule to tabulate.
     const actsAsSignedInUser = ["create", "listForOwner"];
-    // These count every User's tasks for the Dashboard's Widgets: no actor.
-    const countsForWidgets = ["counts", "countsByOwner"];
+    expect(Object.keys(STORE_METHODS)).toEqual(TASK_RULES.actions);
     expect(Object.keys(store).sort()).toEqual(
-      [...TASK_RULES.actions, ...actsAsSignedInUser, ...countsForWidgets].sort()
+      [...Object.values(STORE_METHODS).flat(), ...actsAsSignedInUser].sort()
     );
   });
 });

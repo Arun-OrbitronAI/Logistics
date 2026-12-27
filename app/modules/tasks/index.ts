@@ -2,6 +2,7 @@
 // normalisation. The database side is in index.server.ts.
 export {
   type Actor,
+  COUNTS_BY_OWNER_LIMIT,
   canChangeTask,
   isDone,
   MAX_OPEN_TASKS,

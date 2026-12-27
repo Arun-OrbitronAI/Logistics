@@ -4,6 +4,7 @@ import { HostWidgetId, overviewDocument } from "../index";
 describe("overviewDocument", () => {
   it("is one shown, unedited Overview Tab with a Placement of each host Widget", () => {
     const one = { columns: 1, rows: 1 };
+    const two = { columns: 2, rows: 2 };
     expect(overviewDocument()).toEqual({
       schemaVersion: 1,
       activeTabId: "overview",
@@ -25,7 +26,27 @@ describe("overviewDocument", () => {
             {
               id: "overview-tasks-by-user",
               widgetId: "tasks-by-user",
-              size: { columns: 2, rows: 2 },
+              size: two,
+            },
+            {
+              id: "overview-tasks-over-time",
+              widgetId: "tasks-over-time",
+              size: two,
+            },
+            {
+              id: "overview-tasks-by-status",
+              widgetId: "tasks-by-status",
+              size: { columns: 1, rows: 2 },
+            },
+            {
+              id: "overview-tasks-by-user-chart",
+              widgetId: "tasks-by-user-chart",
+              size: two,
+            },
+            {
+              id: "overview-open-tasks-by-age",
+              widgetId: "open-tasks-by-age",
+              size: two,
             },
           ],
         },

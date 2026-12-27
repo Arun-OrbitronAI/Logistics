@@ -15,6 +15,11 @@ export const HostWidgetId = {
   OverdueTasks: "overdue-tasks",
   /** Always fails: shows the Frame's error state. */
   TaskFeed: "task-feed",
+  // One of each chart Base Widget, with data the page makes up.
+  TasksOverTime: "tasks-over-time",
+  TasksByStatus: "tasks-by-status",
+  TasksByUserChart: "tasks-by-user-chart",
+  OpenTasksByAge: "open-tasks-by-age",
 } as const;
 export type HostWidgetId = (typeof HostWidgetId)[keyof typeof HostWidgetId];
 
@@ -47,6 +52,10 @@ export function overviewDocument(): DashboardDocument {
           placement(HostWidgetId.OverdueTasks),
           placement(HostWidgetId.TaskFeed),
           placement(HostWidgetId.TasksByUser, { columns: 2, rows: 2 }),
+          placement(HostWidgetId.TasksOverTime, { columns: 2, rows: 2 }),
+          placement(HostWidgetId.TasksByStatus, { columns: 1, rows: 2 }),
+          placement(HostWidgetId.TasksByUserChart, { columns: 2, rows: 2 }),
+          placement(HostWidgetId.OpenTasksByAge, { columns: 2, rows: 2 }),
         ],
       },
     ],

@@ -25,8 +25,9 @@ _Avoid_: Permission, group, persona
 
 **Access level**:
 Admin or Member: what a **User** may do in the reference host's own pages,
-such as completing anyone's task. It is not a **Role** and decides nothing on
-the **Dashboard**.
+such as completing anyone's task, and whose tasks the host counts for them in
+its **Widgets**' data. It is not a **Role**: it does not decide which
+**Widgets** a **User** may see.
 _Avoid_: Role (for Admin or Member), user type
 
 ### What a User sees
@@ -62,6 +63,22 @@ _Avoid_: KPI, metric card, number tile
 A **Base Widget** that shows rows its **User** may sort by a column and narrow
 with one text filter.
 _Avoid_: Grid, list, report
+
+**LineChart**, **BarChart**, **AreaChart**, **DonutChart**:
+The chart **Base Widgets**. Each draws its **Series** as lines, side-by-side
+bars, stacked areas or the slices of a ring, as an image with a _Show table_
+toggle to its values.
+_Avoid_: Graph, plot, pie (for the DonutChart)
+
+**Series**:
+One named set of values a chart **Base Widget** draws in one chart colour,
+declared when the **Widget** is registered; a chart has one to five.
+_Avoid_: Dataset, line (for any Series), metric
+
+**Category**:
+One labelled step along a LineChart's, BarChart's or AreaChart's axis, with a
+value for each of its **Series**; a row of the chart's table.
+_Avoid_: Bucket, point, x value
 
 **Placement**:
 One **Widget** on one **Tab**, at a position in its **Layout**. The same

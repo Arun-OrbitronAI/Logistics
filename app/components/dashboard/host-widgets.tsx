@@ -10,11 +10,14 @@ import {
   statCardWidget,
 } from "@arun-orbitronai/analytics-dashboard/widgets";
 import { HostWidgetId } from "~/modules/dashboards";
+import { COUNTS_BY_OWNER_LIMIT } from "~/modules/tasks";
+import { chartWidgets } from "./chart-widgets";
 import { fetchWidgetData } from "~/modules/dashboards/client";
 
 // The reference host's Widgets. Three read their data from the Widget data
-// resource route; two show the Frame's empty and error states with data the
-// page makes up.
+// resource route, which serves what the signed-in User may see; two show the
+// Frame's empty and error states with data the page makes up; the charts are
+// in chart-widgets.tsx.
 
 const WIDGET_DATA_URL = "/api/widgets";
 
@@ -62,7 +65,11 @@ export const hostWidgets: Widget[] = [
   }),
   dataTableWidget<TasksByUserColumn>({
     id: HostWidgetId.TasksByUser,
-    meta: { title: "Tasks by User", description: "Each User's Tasks." },
+    // The table has no pages, so its title says how many Users it stops at.
+    meta: {
+      title: `Tasks by User (top ${COUNTS_BY_OWNER_LIMIT})`,
+      description: `The ${COUNTS_BY_OWNER_LIMIT} Users with most open tasks.`,
+    },
     columns: [
       { key: "user", label: "User" },
       { key: "open", label: "Open" },
@@ -70,4 +77,5 @@ export const hostWidgets: Widget[] = [
     ],
     dataFetcher: fromHost<DataTableData<TasksByUserColumn>>(),
   }),
+  ...chartWidgets,
 ];

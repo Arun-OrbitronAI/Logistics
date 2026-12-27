@@ -48,3 +48,6 @@ packages/*/package.json.prepack
 # Playwright's results and report
 /test-results/
 /playwright-report/
+
+# The chart chunks bundled with Recharts, for the size budgets
+packages/*/.size/

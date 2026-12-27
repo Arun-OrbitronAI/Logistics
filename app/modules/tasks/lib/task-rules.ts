@@ -27,12 +27,26 @@ export const titleSchema = z
 export type Actor = { id: number; accessLevel: UserAccessLevel };
 type Owned = { ownerId: number };
 
+/** Whether the actor's access level reaches every User's tasks. */
+function reachesEveryUser(actor: Actor): boolean {
+  return actor.accessLevel === UserAccessLevel.Admin;
+}
+
 /** An admin may change any task; a member only their own. */
 export function canChangeTask(actor: Actor, task: Owned): boolean {
-  return (
-    actor.accessLevel === UserAccessLevel.Admin || actor.id === task.ownerId
-  );
+  return reachesEveryUser(actor) || actor.id === task.ownerId;
 }
+
+/**
+ * Whose task counts the actor may see: an admin every User's, which is
+ * `null`; a member only their own, as on the tasks page.
+ */
+export function countedOwnerId(actor: Actor): number | null {
+  return reachesEveryUser(actor) ? null : actor.id;
+}
+
+/** The most Users one read of task counts by User returns. */
+export const COUNTS_BY_OWNER_LIMIT = 50;
 
 export function isDone(task: { status: TaskStatus }): boolean {
   return task.status === TaskStatus.Done;
