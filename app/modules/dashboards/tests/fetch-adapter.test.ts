@@ -1,7 +1,7 @@
 import { StaleRevisionError } from "@arun-orbitronai/analytics-dashboard";
 import { describe, expect, it, vi } from "vitest";
 import { createFetchAdapter, fetchWidgetData } from "../client";
-import { starterDocument } from "../index";
+import { overviewDocument } from "../index";
 
 /** A fetch that answers every request with `status` and `body` as JSON. */
 function answering(status: number, body: unknown) {
@@ -12,7 +12,7 @@ function answering(status: number, body: unknown) {
 
 describe("createFetchAdapter", () => {
   it("loads what the resource route says is stored", async () => {
-    const stored = { document: starterDocument(), revision: "3" };
+    const stored = { document: overviewDocument(), revision: "3" };
     const fetch = answering(200, { stored });
 
     await expect(
@@ -44,7 +44,7 @@ describe("createFetchAdapter", () => {
     const fetch = answering(200, { revision: "4" });
     const adapter = createFetchAdapter("/api/dashboard", fetch);
 
-    await expect(adapter.save(starterDocument(), "3")).resolves.toEqual({
+    await expect(adapter.save(overviewDocument(), "3")).resolves.toEqual({
       revision: "4",
     });
     const [url, init] = fetch.mock.calls[0];
@@ -57,13 +57,13 @@ describe("createFetchAdapter", () => {
       },
     });
     expect(JSON.parse(String(init?.body))).toEqual({
-      document: starterDocument(),
+      document: overviewDocument(),
       expectedRevision: "3",
     });
   });
 
   it("turns a 409 into StaleRevisionError carrying what is stored", async () => {
-    const stored = { document: starterDocument(), revision: "5" };
+    const stored = { document: overviewDocument(), revision: "5" };
     const adapter = createFetchAdapter(
       "/api/dashboard",
       answering(409, {
@@ -72,7 +72,7 @@ describe("createFetchAdapter", () => {
       })
     );
 
-    const failure = adapter.save(starterDocument(), "3");
+    const failure = adapter.save(overviewDocument(), "3");
     await expect(failure).rejects.toBeInstanceOf(StaleRevisionError);
     await expect(failure).rejects.toMatchObject({ stored });
   });
@@ -84,7 +84,7 @@ describe("createFetchAdapter", () => {
         stored: null,
       })
     );
-    await expect(adapter.save(starterDocument(), "3")).rejects.toMatchObject({
+    await expect(adapter.save(overviewDocument(), "3")).rejects.toMatchObject({
       name: "StaleRevisionError",
       stored: null,
     });
@@ -92,7 +92,7 @@ describe("createFetchAdapter", () => {
 
   it("fails a save the route refuses for another reason", async () => {
     const adapter = createFetchAdapter("/api/dashboard", answering(413, {}));
-    await expect(adapter.save(starterDocument(), null)).rejects.toThrow(
+    await expect(adapter.save(overviewDocument(), null)).rejects.toThrow(
       "Saving the Dashboard failed with 413."
     );
   });

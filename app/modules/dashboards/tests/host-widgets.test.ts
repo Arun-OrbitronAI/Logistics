@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { HostWidgetId, starterDocument } from "../index";
+import { HostWidgetId, overviewDocument } from "../index";
 
-describe("starterDocument", () => {
+describe("overviewDocument", () => {
   it("is one shown, unedited Overview Tab with a Placement of each host Widget", () => {
     const one = { columns: 1, rows: 1 };
-    expect(starterDocument()).toEqual({
+    expect(overviewDocument()).toEqual({
       schemaVersion: 1,
       activeTabId: "overview",
       tabs: [
@@ -34,13 +34,13 @@ describe("starterDocument", () => {
   });
 
   it("places every host Widget exactly once", () => {
-    const widgetIds = starterDocument().tabs[0].placements.map(
+    const widgetIds = overviewDocument().tabs[0].placements.map(
       (placement) => placement.widgetId
     );
     expect(widgetIds.sort()).toEqual(Object.values(HostWidgetId).sort());
   });
 
   it("is a new document on each call, so one User's edit is not another's", () => {
-    expect(starterDocument()).not.toBe(starterDocument());
+    expect(overviewDocument()).not.toBe(overviewDocument());
   });
 });

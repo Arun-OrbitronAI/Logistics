@@ -23,7 +23,7 @@ export type HostWidgetId = (typeof HostWidgetId)[keyof typeof HostWidgetId];
  * Tab with a Placement of each host Widget. A User the seed did not create
  * starts from the framework's own empty Tab until Templates arrive.
  */
-export function starterDocument(): DashboardDocument {
+export function overviewDocument(): DashboardDocument {
   const placement = (
     widgetId: HostWidgetId,
     size: PlacementSize = { columns: 1, rows: 1 }

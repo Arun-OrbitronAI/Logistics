@@ -6,7 +6,7 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "../app/db/schema";
-import { starterDocument } from "../app/modules/dashboards/index";
+import { overviewDocument } from "../app/modules/dashboards/index";
 import { createDashboardStore } from "../app/modules/dashboards/index.server";
 import { createTaskStore } from "../app/modules/tasks/index.server";
 
@@ -60,7 +60,7 @@ store.complete(ada, done.id);
 // host's Widgets.
 const dashboards = createDashboardStore(db, { now: () => new Date(tick) });
 for (const user of [ada, mo]) {
-  dashboards.save(user.id, starterDocument(), null);
+  dashboards.save(user.id, overviewDocument(), null);
 }
 
 const counts = Object.fromEntries(
