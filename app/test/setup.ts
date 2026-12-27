@@ -25,33 +25,31 @@ export function createTestDb() {
 
 export type TestDb = ReturnType<typeof createTestDb>;
 
+/** Adds one User at `accessLevel`. */
+export function insertUser(
+  testDb: TestDb,
+  user: { name: string; email: string; accessLevel: schema.UserAccessLevel }
+) {
+  return testDb.insert(schema.users).values(user).returning().get();
+}
+
 /** The base rows most tests need: one admin and two members. */
 export function seedBaseData(testDb: TestDb) {
-  const insertUser = (
-    name: string,
-    email: string,
-    accessLevel: schema.UserAccessLevel
-  ) =>
-    testDb
-      .insert(schema.users)
-      .values({ name, email, accessLevel })
-      .returning()
-      .get();
-  const admin = insertUser(
-    "Ada Admin",
-    "admin@example.com",
-    schema.UserAccessLevel.Admin
-  );
-  const member = insertUser(
-    "Mo Member",
-    "member@example.com",
-    schema.UserAccessLevel.Member
-  );
-  const other = insertUser(
-    "Olu Other",
-    "other@example.com",
-    schema.UserAccessLevel.Member
-  );
+  const admin = insertUser(testDb, {
+    name: "Ada Admin",
+    email: "admin@example.com",
+    accessLevel: schema.UserAccessLevel.Admin,
+  });
+  const member = insertUser(testDb, {
+    name: "Mo Member",
+    email: "member@example.com",
+    accessLevel: schema.UserAccessLevel.Member,
+  });
+  const other = insertUser(testDb, {
+    name: "Olu Other",
+    email: "other@example.com",
+    accessLevel: schema.UserAccessLevel.Member,
+  });
   return { admin, member, other };
 }
 
