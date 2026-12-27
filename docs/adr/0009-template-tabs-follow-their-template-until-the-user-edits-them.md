@@ -22,6 +22,9 @@ Choosing which Tab to show is not an edit. It changes the active Tab in the
 Dashboard document, and is saved only with a Dashboard that has already been
 saved, or along with an edit on its way. So a first-time User who only looks
 from Tab to Tab still saves nothing.
+When the Product decides the Tab shown (`activeTabId`), an edit is made with
+that Tab active, so it lands on the Tab the User is looking at, and the saved
+document's active Tab is the one they edited.
 
 ## Considered Options
 

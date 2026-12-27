@@ -43,9 +43,8 @@ type Change = (document: DashboardDocument) => DashboardDocument;
 
 /**
  * What the User does to the Dashboard from the Tab they are shown. An edit is
- * made with that Tab active, so it lands where they are looking when the
- * Product chose the Tab. The Product is told each time the Tab to show
- * changes.
+ * made with that Tab active (ADR 0009). The Product is told each time the Tab
+ * to show changes.
  */
 function shownTabActions(
   session: DashboardSession,
