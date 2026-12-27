@@ -46,7 +46,7 @@ export async function action({ request }: Route.ActionArgs) {
   const parsed = parseFormData(await request.formData(), actionSchema);
   if (!parsed.success) return data({ errors: parsed.errors }, { status: 400 });
   const input = parsed.data;
-  const actor = { id: user.id, role: user.role };
+  const actor = { id: user.id, accessLevel: user.accessLevel };
   if (input.intent === "create")
     orThrowResponse(() => taskStore.create(user.id, input.title));
   if (input.intent === "complete")

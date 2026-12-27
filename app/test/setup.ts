@@ -27,22 +27,30 @@ export type TestDb = ReturnType<typeof createTestDb>;
 
 /** The base rows most tests need: one admin and two members. */
 export function seedBaseData(testDb: TestDb) {
-  const insertUser = (name: string, email: string, role: schema.UserRole) =>
-    testDb.insert(schema.users).values({ name, email, role }).returning().get();
+  const insertUser = (
+    name: string,
+    email: string,
+    accessLevel: schema.UserAccessLevel
+  ) =>
+    testDb
+      .insert(schema.users)
+      .values({ name, email, accessLevel })
+      .returning()
+      .get();
   const admin = insertUser(
     "Ada Admin",
     "admin@example.com",
-    schema.UserRole.Admin
+    schema.UserAccessLevel.Admin
   );
   const member = insertUser(
     "Mo Member",
     "member@example.com",
-    schema.UserRole.Member
+    schema.UserAccessLevel.Member
   );
   const other = insertUser(
     "Olu Other",
     "other@example.com",
-    schema.UserRole.Member
+    schema.UserAccessLevel.Member
   );
   return { admin, member, other };
 }

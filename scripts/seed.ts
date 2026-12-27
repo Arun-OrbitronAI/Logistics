@@ -20,10 +20,26 @@ sqlite.pragma("foreign_keys = ON");
 const db = drizzle(sqlite, { schema });
 migrate(db, { migrationsFolder: "drizzle" });
 
-const insertUser = (name: string, email: string, role: schema.UserRole) =>
-  db.insert(schema.users).values({ name, email, role }).returning().get();
-const ada = insertUser("Ada Admin", "ada@example.com", schema.UserRole.Admin);
-const mo = insertUser("Mo Member", "mo@example.com", schema.UserRole.Member);
+const insertUser = (
+  name: string,
+  email: string,
+  accessLevel: schema.UserAccessLevel
+) =>
+  db
+    .insert(schema.users)
+    .values({ name, email, accessLevel })
+    .returning()
+    .get();
+const ada = insertUser(
+  "Ada Admin",
+  "ada@example.com",
+  schema.UserAccessLevel.Admin
+);
+const mo = insertUser(
+  "Mo Member",
+  "mo@example.com",
+  schema.UserAccessLevel.Member
+);
 
 // Arrange data through the module, as tests do, so seed rows obey its rules.
 let tick = Date.parse("2026-01-01T09:00:00Z");
@@ -36,7 +52,7 @@ for (const title of [
   store.create(mo.id, title);
 }
 const done = store.create(ada.id, "Set up the factory secrets");
-store.complete({ id: ada.id, role: ada.role }, done.id);
+store.complete({ id: ada.id, accessLevel: ada.accessLevel }, done.id);
 
 const counts = Object.fromEntries(
   ["users", "tasks"].map((t) => [

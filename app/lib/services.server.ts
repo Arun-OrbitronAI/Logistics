@@ -28,7 +28,7 @@ export async function requireUser(request: Request): Promise<User> {
 /** Development sign-in: the seeded people to choose from. Replace with real auth. */
 export function listSignInUsers() {
   return db
-    .select({ id: users.id, name: users.name, role: users.role })
+    .select({ id: users.id, name: users.name, accessLevel: users.accessLevel })
     .from(users)
     .limit(50)
     .all();

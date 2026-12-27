@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TaskStatus, UserRole } from "~/db/schema";
+import { TaskStatus, UserAccessLevel } from "~/db/schema";
 import {
   canChangeTask,
   isDone,
@@ -39,13 +39,19 @@ describe("titleSchema", () => {
 describe("canChangeTask", () => {
   const task = { ownerId: 7 };
   it("lets the owner change their task", () => {
-    expect(canChangeTask({ id: 7, role: UserRole.Member }, task)).toBe(true);
+    expect(
+      canChangeTask({ id: 7, accessLevel: UserAccessLevel.Member }, task)
+    ).toBe(true);
   });
   it("stops another member", () => {
-    expect(canChangeTask({ id: 8, role: UserRole.Member }, task)).toBe(false);
+    expect(
+      canChangeTask({ id: 8, accessLevel: UserAccessLevel.Member }, task)
+    ).toBe(false);
   });
   it("lets an admin change any task", () => {
-    expect(canChangeTask({ id: 1, role: UserRole.Admin }, task)).toBe(true);
+    expect(
+      canChangeTask({ id: 1, accessLevel: UserAccessLevel.Admin }, task)
+    ).toBe(true);
   });
 });
 

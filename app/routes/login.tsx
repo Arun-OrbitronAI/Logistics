@@ -38,7 +38,9 @@ export default function Login({ loaderData }: Route.ComponentProps) {
                 className="w-full justify-between"
               >
                 <span>{person.name}</span>
-                <span className="text-muted-foreground">{person.role}</span>
+                <span className="text-muted-foreground">
+                  {person.accessLevel}
+                </span>
               </Button>
             </Form>
           </li>

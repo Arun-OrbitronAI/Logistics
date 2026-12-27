@@ -4,11 +4,12 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 // Enumerations live here, next to the columns that store them
 // (CODING_STANDARDS: "Enumerations live in the schema file").
 
-export const UserRole = {
+export const UserAccessLevel = {
   Admin: "admin",
   Member: "member",
 } as const;
-export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+export type UserAccessLevel =
+  (typeof UserAccessLevel)[keyof typeof UserAccessLevel];
 
 export const TaskStatus = {
   Open: "open",
@@ -20,9 +21,11 @@ export const users = sqliteTable("users", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  role: text("role", { enum: [UserRole.Admin, UserRole.Member] })
+  accessLevel: text("access_level", {
+    enum: [UserAccessLevel.Admin, UserAccessLevel.Member],
+  })
     .notNull()
-    .default(UserRole.Member),
+    .default(UserAccessLevel.Member),
   createdAt: integer("created_at", { mode: "timestamp" })
     .notNull()
     .default(sql`(unixepoch())`),

@@ -75,10 +75,10 @@ agent-browser wait --url "**/tasks"
 
 `npm run db:seed` on a fresh database gives these people:
 
-| id  | Person    | Role   |
-| --- | --------- | ------ |
-| 1   | Ada Admin | admin  |
-| 2   | Mo Member | member |
+| id  | Person    | Access level |
+| --- | --------- | ------------ |
+| 1   | Ada Admin | admin        |
+| 2   | Mo Member | member       |
 
 `scripts/seed.ts` has the rest of the starting data. Reseed before you test
 something that depends on it: `npm run db:seed`.

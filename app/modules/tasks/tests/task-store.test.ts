@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { TaskStatus } from "~/db/schema";
+import { TaskStatus, UserAccessLevel } from "~/db/schema";
 import {
   createTestDb,
   fixedClock,
@@ -21,9 +21,9 @@ beforeEach(() => {
   users = seedBaseData(db);
 });
 
-const actor = (u: { id: number; role: "admin" | "member" }) => ({
+const actor = (u: { id: number; accessLevel: UserAccessLevel }) => ({
   id: u.id,
-  role: u.role,
+  accessLevel: u.accessLevel,
 });
 
 describe("create", () => {
@@ -113,5 +113,19 @@ describe("remove", () => {
       expect.objectContaining({ status: 403 })
     );
     expect(store.listForOwner(users.other.id, 1).total).toBe(1);
+  });
+
+  it("lets an admin delete any task", () => {
+    const task = store.create(users.other.id, "Theirs");
+    store.remove(actor(users.admin), task.id);
+    expect(store.listForOwner(users.other.id, 1).total).toBe(0);
+  });
+});
+
+describe("base data", () => {
+  it("gives the admin the Admin access level and the others Member", () => {
+    expect(users.admin.accessLevel).toBe(UserAccessLevel.Admin);
+    expect(users.member.accessLevel).toBe(UserAccessLevel.Member);
+    expect(users.other.accessLevel).toBe(UserAccessLevel.Member);
   });
 });
