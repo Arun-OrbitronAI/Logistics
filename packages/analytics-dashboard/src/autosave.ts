@@ -72,6 +72,8 @@ export class Autosave {
 
   #failed(error: unknown) {
     if (error instanceof StaleRevisionError) {
+      // The retries end here: saving waits on the User's choice, not a timer.
+      this.#failures = 0;
       this.#conflicted = true;
       this.events.status("conflict");
       this.events.conflict(error.stored);

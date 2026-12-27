@@ -76,6 +76,45 @@ describe("a save refused for a stale Revision", () => {
     expect((await storage.stored()).tabs[0].name).toBe("Next");
   });
 
+  it("saves the next edit after a retry ended in a conflict", async () => {
+    const storage = recordingAdapter(named("Overview"));
+    const { edit } = await renderSession(storage.adapter);
+    storage.then("fail");
+    edit("Mine");
+    await advance(1000);
+    await storage.saveElsewhere(named("Theirs"));
+    await advance(1000);
+    expect(dialog()).toBeTruthy();
+
+    fireEvent.click(button("Use the other version"));
+    edit("Next");
+    await advance(1000);
+
+    expect(storage.saves.at(-1)).toEqual({ name: "Next", revision: "2" });
+    expect((await storage.stored()).tabs[0].name).toBe("Next");
+  });
+
+  it("waits one second before retrying a failed Keep mine", async () => {
+    const storage = recordingAdapter(named("Overview"));
+    const { edit } = await renderSession(storage.adapter);
+    storage.then("fail");
+    edit("Mine");
+    await advance(1000);
+    await storage.saveElsewhere(named("Theirs"));
+    await advance(1000);
+    storage.then("fail");
+
+    fireEvent.click(button("Keep mine"));
+    await advance(0);
+    expect(storage.saves).toHaveLength(3);
+    await advance(999);
+    expect(storage.saves).toHaveLength(3);
+    await advance(1);
+
+    expect(storage.saves).toHaveLength(4);
+    expect((await storage.stored()).tabs[0].name).toBe("Mine");
+  });
+
   it("saves the User's version over the other when they keep theirs", async () => {
     const { storage, edit } = await conflicted();
     edit("Mine, edited since");
