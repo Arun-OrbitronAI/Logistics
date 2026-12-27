@@ -9,8 +9,9 @@ const branch = process.env.GITHUB_BASE_REF || "main";
 const base = `origin/${branch}`;
 
 // CI checks out one commit. Fetch the base with its history, so the
-// branch's commits can be told apart from main's. Best effort: without it,
-// only the hashes are checked.
+// branch's commits can be told apart from main's. Without it only the
+// hashes can be checked, and a commit that deletes a test with its manifest
+// passes: that is enough on a laptop, but CI fails rather than pass blind.
 const shallow =
   execFileSync("git", ["rev-parse", "--is-shallow-repository"], {
     encoding: "utf8",
@@ -43,6 +44,7 @@ if (!historyChecked) {
   console.error(
     `No ${base} to compare with: checked the acceptance tests' hashes only.`
   );
+  if (process.env.CI) process.exit(1);
 }
 if (problems.length > 0) {
   console.error("The acceptance tests changed after the acceptance step:\n");
