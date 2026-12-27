@@ -43,7 +43,7 @@ function Body({
         <button
           type="button"
           onClick={onRetry}
-          className="ad:rounded-ad ad:border ad:border-ad-border ad:px-3 ad:py-1 ad:text-sm"
+          className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
           Retry
         </button>
@@ -106,7 +106,7 @@ export function Frame({
       data-state={state}
       data-columns={placement.size.columns}
       data-rows={placement.size.rows}
-      className="ad-placement ad:flex ad:flex-col ad:gap-3 ad:rounded-ad ad:border ad:border-ad-border ad:p-4"
+      className="ad-placement ad:flex ad:flex-col ad:gap-3 ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-card ad:p-4 ad:text-ad-card-foreground"
     >
       <header className="ad:flex ad:items-center ad:justify-between ad:gap-2">
         <h3 id={titleId} className="ad:text-sm ad:font-medium">
@@ -117,7 +117,7 @@ export function Frame({
           onClick={refresh}
           disabled={result.fetching}
           aria-label={`Refresh ${title}`}
-          className="ad:rounded-ad ad:px-2 ad:text-sm ad:disabled:opacity-50"
+          className="ad:rounded-ad ad:px-2 ad:text-sm ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
           ↻
         </button>
