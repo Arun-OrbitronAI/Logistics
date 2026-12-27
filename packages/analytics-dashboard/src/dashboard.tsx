@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import type { SaveStatus } from "./autosave";
 import { ConflictDialog } from "./conflict-dialog";
-import { activeTab, type DashboardDocument } from "./document";
-import { Frame } from "./frame";
+import { LoadedDashboard } from "./loaded";
 import type { PersistenceAdapter } from "./persistence";
 import { DashboardSession } from "./session";
-import type { DashboardStore } from "./store";
 import { type RegisteredWidget, registerWidgets, type Widget } from "./widget";
 
 export type DashboardProps = {
@@ -32,51 +30,6 @@ const SAVE_STATUS: Record<SaveStatus, string> = {
   conflict: "Not saved: choose which to keep.",
 };
 
-function Placements({
-  store,
-  document,
-  activeTabId,
-  registry,
-}: {
-  store: DashboardStore;
-  document: DashboardDocument;
-  activeTabId: string | undefined;
-  registry: Map<string, RegisteredWidget>;
-}) {
-  const tab = activeTab(
-    activeTabId === undefined ? document : { ...document, activeTabId }
-  );
-  const placements = tab.placements.flatMap((placement) => {
-    const widget = registry.get(placement.widgetId);
-    return widget ? [{ placement, widget }] : [];
-  });
-  return (
-    <>
-      <h2 className="ad:mb-4 ad:text-lg ad:font-semibold">{tab.name}</h2>
-      {placements.length === 0 ? (
-        <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
-          <p className="ad:text-sm ad:text-ad-muted-foreground">
-            No widgets yet.
-          </p>
-        </div>
-      ) : (
-        <div className="ad-layout-container">
-          <div className="ad-layout">
-            {placements.map(({ placement, widget }) => (
-              <Frame
-                key={placement.id}
-                store={store}
-                placement={placement}
-                widget={widget}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
 /** What the Dashboard shows: loading, failed to load, or its Tab. */
 function Body({
   session,
@@ -92,8 +45,8 @@ function Body({
   const loadFailed = useStore(store, (state) => state.loadFailed);
   if (document) {
     return (
-      <Placements
-        store={store}
+      <LoadedDashboard
+        session={session}
         document={document}
         activeTabId={activeTabId}
         registry={registry}

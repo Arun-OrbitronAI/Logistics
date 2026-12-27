@@ -1,6 +1,5 @@
-// Edit mode, which will make the edits, is not built yet: these tests edit
-// through the Dashboard's session, as it will, and observe the page and the
-// adapter.
+// These tests edit through the Dashboard's session, as Edit mode does, and
+// observe the page and the adapter.
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { retryDelay } from "../src/autosave";

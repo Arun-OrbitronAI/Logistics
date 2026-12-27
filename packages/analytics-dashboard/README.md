@@ -50,6 +50,13 @@ that fell due meanwhile runs at once. Pass `activeTabId` to show a Tab other
 than the document's active one: a Tab not shown unmounts, and shows its last
 data at once when it is shown again.
 
+The tab bar shows each Tab, and choosing one makes it the document's active
+Tab. _Customize_ enters Edit mode and _Done_ leaves it. In Edit mode the User
+opens the Catalog with _Add widgets_, picks any number of Widgets and adds them,
+at their default size, to the Tab chosen in _Add to_: the same Widget may go on
+several Tabs. They also remove a Placement, and add, rename and delete Tabs; the
+last Tab cannot be deleted. Each change is saved like any other edit.
+
 ## Base Widgets
 
 `./widgets` has ready-made Widgets. Each factory takes what `defineWidget`

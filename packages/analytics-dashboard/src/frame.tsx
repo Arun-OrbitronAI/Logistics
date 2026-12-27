@@ -72,15 +72,17 @@ function Header({
   title,
   busy,
   onRefresh,
+  onRemove,
 }: {
   titleId: string;
   title: string;
   busy: boolean;
   onRefresh: () => void;
+  onRemove?: () => void;
 }) {
   return (
-    <header className="ad:flex ad:items-center ad:justify-between ad:gap-2">
-      <h3 id={titleId} className="ad:text-sm ad:font-medium">
+    <header className="ad:flex ad:items-center ad:gap-2">
+      <h3 id={titleId} className="ad:me-auto ad:text-sm ad:font-medium">
         {title}
       </h3>
       <button
@@ -92,6 +94,16 @@ function Header({
       >
         ↻
       </button>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={`Remove ${title}`}
+          className="ad:rounded-ad ad:px-2 ad:text-sm ad:text-ad-destructive ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+        >
+          ✕
+        </button>
+      )}
     </header>
   );
 }
@@ -136,16 +148,19 @@ function usePlacementVisibility(store: DashboardStore, placementId: string) {
  * It loads its Widget and data only once it comes near the viewport, and
  * keeps them after. A Placement that has fetched before, on a Tab shown
  * again, loads at once and shows its last data meanwhile. It polls only while
- * it is on screen and the page is visible.
+ * it is on screen and the page is visible. In Edit mode it offers to remove
+ * the Placement, through `onRemove`.
  */
 export function Frame({
   store,
   placement,
   widget,
+  onRemove,
 }: {
   store: DashboardStore;
   placement: Placement;
   widget: RegisteredWidget;
+  onRemove?: () => void;
 }) {
   const { ref, mounted, live } = usePlacementVisibility(store, placement.id);
   const { result, refresh } = usePlacementData(store, widget, {
@@ -171,6 +186,7 @@ export function Frame({
         title={title}
         busy={result.fetching}
         onRefresh={refresh}
+        onRemove={onRemove}
       />
       <div className="ad:min-h-0 ad:flex-1">
         <Body
