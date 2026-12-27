@@ -288,6 +288,19 @@ describe("Copy to tab", () => {
     expect(placementTitles()).toEqual(["Title of orders", "Title of stock"]);
   });
 
+  it("announces a second copy that says the same words again", async () => {
+    await editing();
+    const region = document.querySelector("[aria-live='polite']") as Element;
+
+    choose("Copy to tab: Title of stock", "Copy to Orders");
+    const first = region.firstElementChild;
+    choose("Copy to tab: Title of stock", "Copy to Orders");
+
+    expect(announced()).toBe("Copied Title of stock to the Tab Orders.");
+    expect(region.firstElementChild).not.toBe(first);
+    expect(region.firstElementChild?.isConnected).toBe(true);
+  });
+
   it("is not offered when the Dashboard has one Tab", async () => {
     const document = threeOnOverview();
     await editing({ ...document, tabs: [document.tabs[0]] });

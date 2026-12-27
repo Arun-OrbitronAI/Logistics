@@ -32,10 +32,9 @@ const positionOf = (index: number, count: number) =>
  * (the Product kept another Tab shown), focus goes to the shown Tab's heading.
  */
 export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
-  // An object, so the same words said twice still re-render and move focus.
-  const [announcement, setAnnouncement] = useState<{ text: string } | null>(
-    null
-  );
+  // Counted, so the same words said twice still re-render, move focus and
+  // are said again.
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const pending = useRef<string | null>(null);
   useLayoutEffect(() => {
     const key = pending.current;
@@ -50,23 +49,34 @@ export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
     (moved ?? shown).focus();
   });
   return {
-    announcement: announcement?.text,
+    announcement,
     /** Says `text`, and gives focus to the item named `focusKey`. */
     moved(text: string, focusKey: string) {
       pending.current = focusKey;
-      setAnnouncement({ text });
+      // Stryker disable next-line ArithmeticOperator: any new count is a new key
+      setAnnouncement((last) => ({ text, count: (last?.count ?? 0) + 1 }));
     },
   };
 }
 
+/** What the last move said, and how many moves have been said. */
+export type Announcement = { text: string; count: number };
+
 /**
  * The live region that says what each move did. A bare polite region, not a
- * `status`: the save status is the Dashboard's status.
+ * `status`: the save status is the Dashboard's status. Each announcement is a
+ * new node, so words the same as the last are said again.
  */
-export function MoveAnnouncer({ text }: { text: string | undefined }) {
+export function MoveAnnouncer({
+  announcement,
+}: {
+  announcement: Announcement | null;
+}) {
   return (
     <p aria-live="polite" aria-atomic="true" className="ad:sr-only">
-      {text}
+      {announcement && (
+        <span key={announcement.count}>{announcement.text}</span>
+      )}
     </p>
   );
 }

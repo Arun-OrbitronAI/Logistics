@@ -440,7 +440,7 @@ export function LoadedDashboard({
           registry={registry}
         />
       )}
-      <MoveAnnouncer text={shownTab.announcement} />
+      <MoveAnnouncer announcement={shownTab.announcement} />
     </>
   );
 }
