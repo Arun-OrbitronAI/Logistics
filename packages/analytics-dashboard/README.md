@@ -178,6 +178,36 @@ package's interface.
 prefix and its reset applies only inside the framework root, so it neither
 styles nor is broken by the Product's own CSS.
 
+## Language
+
+The framework's own text is in English. Pass `messages` to give any of it in
+the Product's language: an object of type `Messages`, whose keys are each a
+string, or a function of what the text names (`confirmDeleteTab`, `newTabName`,
+`refresh`, `remove`, `updated`), so a translation puts that where its language
+does. A key not given stays English. A Widget's title, description and labels
+are the Product's, given when it is defined, and are not in `messages`.
+
+```tsx
+import type { Messages } from "@arun-orbitronai/analytics-dashboard";
+
+const french: Partial<Messages> = {
+  customize: "Personnaliser",
+  newTabName: (count) => `Onglet ${count}`,
+  updated: (time) => `Mis à jour à ${time}`,
+};
+
+<Dashboard
+  widgets={widgets}
+  adapter={adapter}
+  messages={french}
+  locale="fr-FR"
+/>;
+```
+
+`locale`, a BCP 47 language tag, is set as the framework root's `lang` and
+formats when each Placement last refreshed. Without it the root takes the
+page's language and times the runtime's format.
+
 ## Saving
 
 The `Dashboard` loads the User's Dashboard document through its `adapter`
