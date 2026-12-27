@@ -1,12 +1,4 @@
-import { type DashboardDocument, SCHEMA_VERSION } from "./document";
-
-/** A stored Dashboard document this release cannot read. */
-export class UnreadableDocumentError extends Error {
-  constructor(reason: string) {
-    super(`The stored Dashboard document cannot be read: ${reason}.`);
-    this.name = "UnreadableDocumentError";
-  }
-}
+import type { DashboardDocument } from "./document";
 
 type Check = (value: unknown) => boolean;
 
@@ -42,22 +34,16 @@ const isTab = shaped({
 });
 
 const isVersion1 = shaped({
+  schemaVersion: oneOf(1),
   activeTabId: isString,
   tabs: (value) => listOf(isTab)(value) && (value as unknown[]).length > 0,
 });
 
 /**
  * Reads a stored Dashboard document of any schema version this release
- * knows, and migrates it forward to `SCHEMA_VERSION` (ADR 0008). Throws
- * `UnreadableDocumentError` for anything else, including a document a newer
- * release saved.
+ * knows, migrated forward to `SCHEMA_VERSION` (ADR 0008), or `null` for
+ * anything else, including a document a newer release saved.
  */
-export function readDocument(value: unknown): DashboardDocument {
-  if (!isRecord(value)) throw new UnreadableDocumentError("not an object");
-  const version = value.schemaVersion;
-  if (version !== SCHEMA_VERSION) {
-    throw new UnreadableDocumentError(`unknown schema version ${version}`);
-  }
-  if (!isVersion1(value)) throw new UnreadableDocumentError("malformed");
-  return value as DashboardDocument;
+export function readDocument(value: unknown): DashboardDocument | null {
+  return isVersion1(value) ? (value as DashboardDocument) : null;
 }

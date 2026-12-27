@@ -1,8 +1,13 @@
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import type { Conflict } from "./store";
 
 const BUTTON =
   "ad:rounded-ad ad:border ad:border-ad-border ad:px-3 ad:py-1 ad:text-sm";
+
+/** The one action always offered takes focus as the dialog opens. */
+function focusOnMount(button: HTMLButtonElement | null) {
+  button?.focus();
+}
 
 /**
  * Asks the User which Dashboard document to keep when a save was refused for
@@ -20,9 +25,6 @@ export function ConflictDialog({
 }) {
   const titleId = useId();
   const descriptionId = useId();
-  const keepMine = useRef<HTMLButtonElement>(null);
-  // Its one action always offered takes focus as the dialog opens.
-  useEffect(() => keepMine.current?.focus(), []);
   return (
     <div className="ad:fixed ad:inset-0 ad:z-50 ad:grid ad:place-items-center ad:bg-black/50 ad:p-4">
       <div
@@ -46,7 +48,7 @@ export function ConflictDialog({
             </button>
           )}
           <button
-            ref={keepMine}
+            ref={focusOnMount}
             type="button"
             className={BUTTON}
             onClick={onKeepMine}

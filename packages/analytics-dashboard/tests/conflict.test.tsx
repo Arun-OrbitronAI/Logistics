@@ -66,7 +66,7 @@ describe("a save refused for a stale Revision", () => {
 
     expect(dialog()).toBeNull();
     expect(screen.getByRole("heading", { name: "Theirs" })).toBeTruthy();
-    expect(status()).toBe("");
+    expect(status()).toBe("All changes saved.");
     expect(storage.saves).toHaveLength(1);
     expect((await storage.stored()).tabs[0].name).toBe("Theirs");
 
@@ -84,7 +84,7 @@ describe("a save refused for a stale Revision", () => {
     await advance(0);
 
     expect(dialog()).toBeNull();
-    expect(status()).toBe("");
+    expect(status()).toBe("All changes saved.");
     expect(storage.saves.at(-1)).toEqual({
       name: "Mine, edited since",
       revision: "2",
@@ -97,7 +97,7 @@ describe("a save refused for a stale Revision", () => {
 
   it("offers only Keep mine when the other version cannot be read", async () => {
     const storage = recordingAdapter(named("Overview"));
-    const { edit } = await renderSession(storage.adapter);
+    const { session, edit } = await renderSession(storage.adapter);
     await storage.saveElsewhere({
       ...named("Newer"),
       schemaVersion: 2,
@@ -109,6 +109,9 @@ describe("a save refused for a stale Revision", () => {
     expect(
       screen.queryByRole("button", { name: "Use the other version" })
     ).toBeNull();
+    act(() => session.useOtherVersion());
+    expect(dialog()).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Mine" })).toBeTruthy();
     fireEvent.click(button("Keep mine"));
     await advance(0);
     expect((await storage.stored()).tabs[0].name).toBe("Mine");

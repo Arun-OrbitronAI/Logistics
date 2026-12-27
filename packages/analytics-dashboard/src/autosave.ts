@@ -14,10 +14,11 @@ export function retryDelay(attempt: number): number {
 }
 
 /**
- * Where saving stands: nothing to do, a save in flight, waiting to retry a
- * failed one, or stopped on a conflict until the User chooses.
+ * Where saving stands: nothing edited yet, a save in flight, every change
+ * saved, waiting to retry a failed save, or stopped on a conflict until the
+ * User chooses.
  */
-export type SaveStatus = "idle" | "saving" | "retrying" | "conflict";
+export type SaveStatus = "idle" | "saving" | "saved" | "retrying" | "conflict";
 
 export type AutosaveEvents = {
   status: (status: SaveStatus) => void;
@@ -59,8 +60,9 @@ export class Autosave {
       this.revision = saved.revision;
       this.#failures = 0;
       this.#saving = false;
-      this.events.status("idle");
-      if (this.#pending !== null) this.#wait(this.#stopped ? 0 : DEBOUNCE_MS);
+      this.events.status("saved");
+      // Saves an edit made during this save; does nothing without one.
+      this.#wait(this.#stopped ? 0 : DEBOUNCE_MS);
     } catch (error) {
       this.#saving = false;
       this.#pending ??= document;
@@ -93,7 +95,7 @@ export class Autosave {
     this.revision = stored.revision;
     this.#pending = null;
     this.#conflicted = false;
-    this.events.status("idle");
+    this.events.status("saved");
   }
 
   /** The User chose their own document: it overwrites the stored one. */
@@ -113,6 +115,6 @@ export class Autosave {
   /** Picks up again after `stop`. */
   start() {
     this.#stopped = false;
-    if (this.#pending !== null) this.#wait(DEBOUNCE_MS);
+    this.#wait(DEBOUNCE_MS);
   }
 }

@@ -33,10 +33,10 @@ describe("sample documents from each schema version", () => {
     ({ document, packageMajor: savedUnder }) => {
       if (savedUnder < packageMajor) return;
 
-      const read = readDocument(document);
-
-      expect(read.schemaVersion).toBe(SCHEMA_VERSION);
-      expect(read.tabs.length).toBeGreaterThan(0);
+      expect(readDocument(document)).toMatchObject({
+        schemaVersion: SCHEMA_VERSION,
+        tabs: expect.arrayContaining([expect.anything()]),
+      });
     }
   );
 });

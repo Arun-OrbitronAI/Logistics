@@ -5,12 +5,18 @@ import type { PersistenceAdapter, StoredDocument } from "./persistence";
 import { readDocument } from "./read-document";
 import { createDashboardStore } from "./store";
 
-function readOrNull(value: unknown): DashboardDocument | null {
-  try {
-    return readDocument(value);
-  } catch {
-    return null;
+/**
+ * The document to show and the Revision it was saved at, or `null` when what
+ * is stored cannot be read. A first Dashboard is not saved until its User
+ * edits it (ADR 0009), so it has no Revision.
+ */
+function read(stored: StoredDocument | null) {
+  if (!stored) {
+    const document = createDocument({ id: newId(), name: "Overview" });
+    return { document, revision: null };
   }
+  const document = readDocument(stored.document);
+  return document && { document, revision: stored.revision };
 }
 
 /**
@@ -31,24 +37,21 @@ export class DashboardSession {
     this.#loading = true;
     const { store } = this;
     store.setState({ loadFailed: false });
-    try {
-      const stored = await this.adapter.load();
-      // A first Dashboard is not saved until its User edits it (ADR 0009).
-      const document = stored
-        ? readDocument(stored.document)
-        : createDocument({ id: newId(), name: "Overview" });
-      this.#autosave = new Autosave(this.adapter, stored?.revision ?? null, {
-        status: (saveStatus) => store.setState({ saveStatus }),
-        conflict: (stored) =>
-          store.setState({
-            conflict: { stored, document: readOrNull(stored.document) },
-          }),
-      });
-      store.setState({ document });
-    } catch {
-      store.setState({ loadFailed: true });
-    }
+    // Stryker disable next-line ArrowFunction: null and undefined both fail
+    const loaded = await this.adapter.load().then(read, () => null);
     this.#loading = false;
+    if (!loaded) {
+      store.setState({ loadFailed: true });
+      return;
+    }
+    this.#autosave = new Autosave(this.adapter, loaded.revision, {
+      status: (saveStatus) => store.setState({ saveStatus }),
+      conflict: (stored) =>
+        store.setState({
+          conflict: { stored, document: readDocument(stored.document) },
+        }),
+    });
+    store.setState({ document: loaded.document });
   }
 
   #resolve(choose: (autosave: Autosave, stored: StoredDocument) => void) {
@@ -69,14 +72,22 @@ export class DashboardSession {
     this.#autosave?.stop();
   };
 
+  /** Starts, and returns `stop`: an effect for the `Dashboard` component. */
+  mount = () => {
+    this.start();
+    return this.stop;
+  };
+
   /** Applies a change to the document, and saves it. */
   edit = (change: (document: DashboardDocument) => DashboardDocument) => {
-    const current = this.store.getState().document;
-    if (!current || !this.#autosave) return;
+    const autosave = this.#autosave;
+    if (!autosave) return;
+    // The document arrives with the autosave queue, in `#load`.
+    const current = this.store.getState().document as DashboardDocument;
     const document = change(current);
     if (document === current) return;
     this.store.setState({ document });
-    this.#autosave.schedule(document);
+    autosave.schedule(document);
   };
 
   /** Resolves a conflict with the stored document. */

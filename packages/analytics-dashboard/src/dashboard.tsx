@@ -22,6 +22,7 @@ export type DashboardProps = {
 const SAVE_STATUS: Record<SaveStatus, string> = {
   idle: "",
   saving: "Saving…",
+  saved: "All changes saved.",
   retrying: "Could not save. Trying again…",
   conflict: "Not saved: choose a version.",
 };
@@ -137,9 +138,7 @@ export function DashboardView({
  */
 export function Dashboard({ widgets, adapter }: DashboardProps) {
   const [session] = useState(() => new DashboardSession(adapter));
-  useEffect(() => {
-    session.start();
-    return session.stop;
-  }, [session]);
+  // Stryker disable next-line ArrayDeclaration: the session never changes
+  useEffect(() => session.mount(), [session]);
   return <DashboardView widgets={widgets} session={session} />;
 }

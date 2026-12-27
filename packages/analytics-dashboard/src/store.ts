@@ -74,6 +74,7 @@ export function createDashboardStore() {
     return {
       document: null,
       loadFailed: false,
+      // Stryker disable next-line StringLiteral: "idle" and "" both show nothing
       saveStatus: "idle",
       conflict: null,
       results: {},

@@ -4,7 +4,14 @@
 import { act, cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { retryDelay } from "../src/autosave";
-import { advance, named, recordingAdapter, renderSession } from "./saving";
+import { DashboardSession } from "../src/session";
+import {
+  advance,
+  named,
+  recordingAdapter,
+  rename,
+  renderSession,
+} from "./saving";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -83,7 +90,7 @@ describe("autosave", () => {
     expect(status()).toBe("Saving…");
 
     await storage.release();
-    expect(status()).toBe("");
+    expect(status()).toBe("All changes saved.");
   });
 
   it("saves edits made during a save with the next one", async () => {
@@ -133,7 +140,7 @@ describe("retrying a failed save", () => {
     await advance(1);
 
     expect(storage.saves).toHaveLength(3);
-    expect(status()).toBe("");
+    expect(status()).toBe("All changes saved.");
     expect((await storage.stored()).tabs[0].name).toBe("Mine");
   });
 
@@ -229,5 +236,34 @@ describe("stopping and starting", () => {
     await advance(5000);
 
     expect(storage.saves).toEqual([]);
+    expect(status()).toBe("");
+  });
+
+  it("retries again once started", async () => {
+    const storage = recordingAdapter(named("Overview"));
+    const { session, edit } = await renderSession(storage.adapter);
+    storage.then("fail", "fail");
+    edit("Mine");
+    await act(async () => session.stop());
+    act(() => session.start());
+
+    await advance(1000);
+    expect(storage.saves).toHaveLength(2);
+    await advance(2000);
+
+    expect(storage.saves).toHaveLength(3);
+    expect(status()).toBe("All changes saved.");
+  });
+
+  it("ignores an edit before the document has loaded", async () => {
+    const storage = recordingAdapter(named("Overview"));
+    const session = new DashboardSession(storage.adapter);
+
+    session.edit(rename("Mine"));
+    session.start();
+    await advance(5000);
+
+    expect(storage.saves).toEqual([]);
+    expect(session.store.getState().document?.tabs[0].name).toBe("Overview");
   });
 });

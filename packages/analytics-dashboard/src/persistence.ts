@@ -81,10 +81,7 @@ export function createLocalStorageAdapter(
   storage: Storage = globalThis.localStorage
 ): PersistenceAdapter {
   return compareAndSet(
-    () => {
-      const text = storage.getItem(key);
-      return text === null ? null : (JSON.parse(text) as StoredDocument);
-    },
+    () => JSON.parse(storage.getItem(key) ?? "null") as StoredDocument | null,
     (stored) => storage.setItem(key, JSON.stringify(stored))
   );
 }

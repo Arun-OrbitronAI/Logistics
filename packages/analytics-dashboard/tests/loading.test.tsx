@@ -74,6 +74,23 @@ describe("loading the Dashboard document", () => {
     expect(screen.getByRole("heading", { name: "Mine" })).toBeTruthy();
   });
 
+  it("says it is loading again while a Retry loads", async () => {
+    const adapter = createMemoryAdapter(named("Mine"));
+    vi.spyOn(adapter, "load")
+      .mockRejectedValueOnce(new Error("Offline."))
+      .mockReturnValueOnce(new Promise(() => {}));
+    render(<Dashboard widgets={[]} adapter={adapter} />);
+    await settle();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await settle();
+
+    expect(screen.getByText("Loading your Dashboard…")).toBeTruthy();
+    expect(
+      screen.queryByText("Your Dashboard could not be loaded.")
+    ).toBeNull();
+  });
+
   it("fails to load a document it cannot read", async () => {
     const adapter: PersistenceAdapter = {
       load: async () => ({ document: { schemaVersion: 99 }, revision: "7" }),

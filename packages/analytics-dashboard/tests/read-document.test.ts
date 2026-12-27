@@ -4,19 +4,6 @@ import { describe, expect, it } from "vitest";
 import { readDocument } from "../src/read-document";
 import { documentWith } from "./stubs";
 
-/** The message reading `value` failed with; empty if it was read. */
-function unreadable(value: unknown): string {
-  let thrown: unknown = null;
-  try {
-    readDocument(value);
-  } catch (error) {
-    thrown = error;
-  }
-  expect(thrown).toBeInstanceOf(Error);
-  expect((thrown as Error).name).toBe("UnreadableDocumentError");
-  return (thrown as Error).message;
-}
-
 const valid = () => documentWith("revenue");
 const tab = () => valid().tabs[0];
 const placement = () => tab().placements[0];
@@ -40,19 +27,15 @@ describe("reading a stored Dashboard document", () => {
   });
 
   it("refuses what is not an object", () => {
-    for (const value of [null, "text", 1, []]) {
-      expect(unreadable(value)).toBe(
-        "The stored Dashboard document cannot be read: not an object."
-      );
+    for (const value of [null, undefined, "text", 1, [valid()]]) {
+      expect(readDocument(value)).toBeNull();
     }
   });
 
   it("refuses a schema version it does not know, newer or older", () => {
-    expect(unreadable({ ...valid(), schemaVersion: 2 })).toBe(
-      "The stored Dashboard document cannot be read: unknown schema version 2."
-    );
-    expect(unreadable({ ...valid(), schemaVersion: 0 })).toMatch(/version 0/);
-    expect(unreadable({ tabs: [] })).toMatch(/version undefined/);
+    expect(readDocument({ ...valid(), schemaVersion: 2 })).toBeNull();
+    expect(readDocument({ ...valid(), schemaVersion: 0 })).toBeNull();
+    expect(readDocument({ ...valid(), schemaVersion: undefined })).toBeNull();
   });
 
   it.each<[string, unknown]>([
@@ -77,9 +60,7 @@ describe("reading a stored Dashboard document", () => {
       withPlacement({ size: { columns: 1, rows: 3 } }),
     ],
   ])("refuses a document with %s", (_, value) => {
-    expect(unreadable(value)).toBe(
-      "The stored Dashboard document cannot be read: malformed."
-    );
+    expect(readDocument(value)).toBeNull();
   });
 
   it("reads Tabs with and without a Template link", () => {
@@ -87,6 +68,6 @@ describe("reading a stored Dashboard document", () => {
     const linked = { ...tab(), id: "linked", templateId: "finance" };
     document.tabs.push(linked);
 
-    expect(readDocument(document).tabs).toEqual([tab(), linked]);
+    expect(readDocument(document)?.tabs).toEqual([tab(), linked]);
   });
 });
