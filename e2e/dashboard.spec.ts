@@ -18,7 +18,9 @@ test("a signed-in User sees a Tab of Widgets, each loading its own data", async 
   ).toBeVisible();
   const frame = (title: string) =>
     dashboard.getByRole("article", { name: title });
-  await expect(frame("Open tasks").getByText("12")).toBeVisible();
+  await expect(
+    frame("Open tasks").getByText("12", { exact: true })
+  ).toBeVisible();
   await expect(
     frame("Overdue tasks").getByText("No data to show.")
   ).toBeVisible();
@@ -81,7 +83,9 @@ test("a Placement far below the fold loads only when scrolled near", async ({
 
   const feed = page.getByRole("article", { name: "Task feed" });
   await expect(
-    page.getByRole("article", { name: "Open tasks" }).getByText("12")
+    page
+      .getByRole("article", { name: "Open tasks" })
+      .getByText("12", { exact: true })
   ).toBeVisible();
   await expect(feed).toHaveAttribute("aria-busy", "true");
   await expect(feed.getByText("This widget could not load.")).toHaveCount(0);
