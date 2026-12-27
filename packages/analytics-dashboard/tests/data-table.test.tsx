@@ -174,6 +174,26 @@ describe("dataTableWidget", () => {
     ]);
   });
 
+  it("sorts the numbers before text that would collate ahead of them", async () => {
+    await showDataTable(
+      [12, "—", 2.25, "2.3", "-", 3].map((loads, index) => ({
+        lane: `L${index}`,
+        loads,
+        carrier: "Beta",
+      }))
+    );
+
+    sortBy("Loads");
+    expect(shownRows().map((row) => row[1])).toEqual([
+      "2.25",
+      "3",
+      "12",
+      "-",
+      "—",
+      "2.3",
+    ]);
+  });
+
   it("keeps rows with equal cells in the order given, either way", async () => {
     await showDataTable([
       { lane: "A", loads: 1, carrier: "Same" },

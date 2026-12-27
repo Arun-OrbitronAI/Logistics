@@ -14,9 +14,10 @@ export type DataTableSort<TKey extends string> = {
 
 const TEXT = new Intl.Collator(undefined, { numeric: true });
 
+/** Numbers by value, then text by its words and the numbers in it. */
 function compare(a: DataTableCell, b: DataTableCell): number {
-  if (typeof a === "number" && typeof b === "number") return a - b;
-  return TEXT.compare(String(a), String(b));
+  if (typeof a === "number") return typeof b === "number" ? a - b : -1;
+  return typeof b === "number" ? 1 : TEXT.compare(a, b);
 }
 
 /** The next sort when a column's header is pressed. */
