@@ -1,0 +1,50 @@
+# The nightly check of main
+
+If a merge breaks `main`, the factory notices overnight. It opens a pull
+request that reverts the merge and pauses the chain, so no more tickets get
+built on top of the break.
+
+## Turn it on
+
+An agent may not write to `.github/` (ADR 0014), so the workflow is staged
+in this directory. A person turns it on:
+
+```sh
+git mv docs/agents/nightly-main.yml .github/workflows/nightly-main.yml
+```
+
+It needs the `FACTORY_PAT` that the other workflows already use (see
+[factory.md](./factory.md#secrets-and-variables)).
+
+## What it runs
+
+At 03:00 UTC, and from the Run workflow button,
+[`scripts/nightly-main.ts`](../../scripts/nightly-main.ts) runs these on
+`main`:
+
+1. `npm run check`: formatting, lint, typecheck, boundaries, the full tests,
+   the package checks and Playwright.
+2. `npm run test:mutation` over every line merged since the last green night.
+   `MUTATE_DIFF_BASE` gives it that base, since on `main` the usual diff
+   against `origin/main` is empty.
+
+Bombadil (#43) joins as one more step once it lands.
+
+## When it fails
+
+1. **It finds the first failing merge.** It runs a binary search over the
+   first-parent commits of `main` since the last green night, verifying each
+   in a fresh worktree. With no green night yet, it searches the last 20.
+2. **It opens a revert.** The branch is `nightly/revert-<sha>` and the pull
+   request is labelled `needs-a-human`. A person reviews and merges it. If a
+   revert for that merge is already open, it opens no second one.
+3. **It pauses the chain.** It takes `agent:implement-spec` off every open
+   spec and comments on each one, saying why. It does this even when git
+   could not make a clean revert.
+
+To resume, merge the revert (or fix `main` another way), then put
+`agent:implement-spec` back on the spec.
+
+The search job runs the repository's code at old commits, so it has only the
+read-only `GITHUB_TOKEN`. Only the job that opens the pull request and moves
+labels has `FACTORY_PAT`, and that job runs only `git` and `gh`.

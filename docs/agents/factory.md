@@ -34,6 +34,9 @@ every factory PR ──agent:review──► agent-review.yml
 | `agent-review.yml`         | `agent:review` on a pull request                                                  |
 | `agent-implement-spec.yml` | `agent:implement-spec` on a spec, a merge into `main`, or the Run workflow button |
 
+A nightly check of `main` reverts a merge that broke it and pauses the
+chain: see [nightly-main.md](./nightly-main.md).
+
 `ready-for-agent`, which the planning skills put on specs and tickets, starts
 nothing.
 

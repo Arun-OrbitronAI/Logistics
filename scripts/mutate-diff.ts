@@ -91,8 +91,14 @@ function git(args: string[], { optional = false } = {}): string[] {
  *
  * A clone with neither ref gets null. The script then examines only the
  * uncommitted changes, which is still a usable result.
+ *
+ * `MUTATE_DIFF_BASE` names the base instead. The nightly check of `main`
+ * (`scripts/nightly-main.ts`) sets it to the last commit it passed on: on
+ * `main` itself the merge base is HEAD, and the diff would be empty.
  */
 function findDiffBase(): string | null {
+  const named = process.env.MUTATE_DIFF_BASE;
+  if (named) return named;
   for (const ref of ["origin/main", "main"]) {
     const [sha] = git(["merge-base", "HEAD", ref], { optional: true });
     if (sha) return sha;
