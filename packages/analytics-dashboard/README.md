@@ -82,6 +82,15 @@ _Delete tab_ asks first, because the Tab's Placements go with it, and the last
 Tab cannot be deleted. Each change is saved like any other edit. A read-only
 document has no Edit mode.
 
+Each Placement's _Move_ menu moves it earlier, later, first or last among the
+Placements the User sees, or to the end of another Tab, which is then shown.
+_Copy to tab_, offered when there is another Tab, adds a new Placement of the
+same Widget at the end of that Tab. The shown Tab's _Move tab_ menu moves it
+earlier, later, first or last on the tab bar. After each, focus returns to the
+moved Placement, or to the Tab's button, and a polite live region says what
+happened. When the Product keeps another Tab shown, focus goes to the shown
+Tab's heading.
+
 ## Base Widgets
 
 `./widgets` has ready-made Widgets. Each factory takes what `defineWidget`
