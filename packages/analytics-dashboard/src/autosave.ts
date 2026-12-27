@@ -22,7 +22,7 @@ export type SaveStatus = "idle" | "saving" | "saved" | "retrying" | "conflict";
 
 export type AutosaveEvents = {
   status: (status: SaveStatus) => void;
-  conflict: (stored: StoredDocument) => void;
+  conflict: (stored: StoredDocument | null) => void;
 };
 
 /**
@@ -84,6 +84,18 @@ export class Autosave {
     this.#failures += 1;
   }
 
+  /** Whether an edit is not saved yet: waiting, in flight, or in conflict. */
+  get unsaved(): boolean {
+    return this.#pending !== null || this.#saving || this.#conflicted;
+  }
+
+  /** The User asked to retry a failed save now, not on the backoff. */
+  retryNow() {
+    if (this.#failures === 0) return;
+    clearTimeout(this.#timer);
+    void this.#save();
+  }
+
   /** Saves `document` once the User pauses, or with the next retry. */
   schedule(document: DashboardDocument) {
     this.#pending = document;
@@ -101,8 +113,8 @@ export class Autosave {
   }
 
   /** The User chose their own document: it overwrites the stored one. */
-  keepMine(stored: StoredDocument) {
-    this.revision = stored.revision;
+  keepMine(stored: StoredDocument | null) {
+    this.revision = stored?.revision ?? null;
     this.#conflicted = false;
     void this.#save();
   }

@@ -29,7 +29,7 @@ const SAVE_STATUS: Record<SaveStatus, string> = {
   saving: "Saving…",
   saved: "All changes saved.",
   retrying: "Could not save. Trying again…",
-  conflict: "Not saved: choose a version.",
+  conflict: "Not saved: choose which to keep.",
 };
 
 function Placements({
@@ -137,13 +137,24 @@ export function DashboardView({
   return (
     <section aria-label="Dashboard" className="ad-root">
       <Body session={session} activeTabId={activeTabId} registry={registry} />
-      <output className="ad:mt-2 ad:block ad:text-xs ad:text-ad-muted-foreground">
-        {SAVE_STATUS[saveStatus]}
-      </output>
+      <div className="ad:mt-2 ad:flex ad:items-center ad:gap-2">
+        <output className="ad:block ad:text-xs ad:text-ad-muted-foreground">
+          {SAVE_STATUS[saveStatus]}
+        </output>
+        {saveStatus === "retrying" && (
+          <button
+            type="button"
+            onClick={session.retry}
+            className="ad:rounded-ad ad:border ad:border-ad-input ad:px-2 ad:text-xs ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+          >
+            Retry now
+          </button>
+        )}
+      </div>
       {conflict && (
         <ConflictDialog
           conflict={conflict}
-          onUseOther={session.useOtherVersion}
+          onUseOther={session.useStored}
           onKeepMine={session.keepMine}
         />
       )}

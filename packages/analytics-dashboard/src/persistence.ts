@@ -9,8 +9,10 @@ export type StoredDocument = { document: unknown; revision: string };
 
 /**
  * Where a Product keeps each User's Dashboard document (ADR 0008). `save`
- * writes only if the stored Revision is still `expectedRevision` (`null`: the
- * User has never saved), and otherwise throws `StaleRevisionError`.
+ * writes only if the stored Revision is still `expectedRevision` (`null`:
+ * nothing is stored), and otherwise throws `StaleRevisionError`. That
+ * includes nothing stored where a Revision was expected: a Dashboard deleted
+ * elsewhere is never silently saved back.
  */
 export type PersistenceAdapter = {
   load(): Promise<StoredDocument | null>;
@@ -21,13 +23,13 @@ export type PersistenceAdapter = {
 };
 
 /**
- * A save was refused: the document was saved somewhere else since. Carries
- * what is stored now, so the User can choose between the two.
+ * A save was refused: the document was saved, or deleted, somewhere else
+ * since. Carries what is stored now (`null`: nothing), so the User can choose.
  */
 export class StaleRevisionError extends Error {
-  readonly stored: StoredDocument;
+  readonly stored: StoredDocument | null;
 
-  constructor(stored: StoredDocument) {
+  constructor(stored: StoredDocument | null) {
     super("The Dashboard document was saved somewhere else since.");
     this.name = "StaleRevisionError";
     this.stored = stored;
@@ -52,8 +54,7 @@ function compareAndSet(
     load: async () => read(),
     save: async (document, expectedRevision) => {
       const stored = read();
-      // Nothing stored, even where something was, leaves nothing to conflict.
-      if (stored && stored.revision !== expectedRevision) {
+      if ((stored?.revision ?? null) !== expectedRevision) {
         throw new StaleRevisionError(stored);
       }
       const revision = stored ? nextRevision(stored.revision) : "1";

@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";
+import { createLocalStorageAdapter } from "@arun-orbitronai/analytics-dashboard";
 import { advance, named, recordingAdapter, renderSession } from "./saving";
 
 beforeEach(() => {
@@ -32,7 +33,7 @@ async function conflicted() {
 }
 
 describe("a save refused for a stale Revision", () => {
-  it("asks the User which version to keep", async () => {
+  it("asks the User which Dashboard to keep", async () => {
     await conflicted();
 
     const shown = dialog();
@@ -41,11 +42,11 @@ describe("a save refused for a stale Revision", () => {
       document.getElementById(shown?.getAttribute("aria-describedby") ?? "")
         ?.textContent
     ).toBe(
-      "It was saved in another place while you were editing it here. Choose the version to keep."
+      "It was saved in another place while you were editing it here. Choose which to keep."
     );
-    expect(button("Use the other version")).toBeTruthy();
+    expect(button("Use the saved Dashboard")).toBeTruthy();
     expect(document.activeElement).toBe(button("Keep mine"));
-    expect(status()).toBe("Not saved: choose a version.");
+    expect(status()).toBe("Not saved: choose which to keep.");
   });
 
   it("saves nothing more until the User chooses", async () => {
@@ -58,10 +59,10 @@ describe("a save refused for a stale Revision", () => {
     expect(dialog()).toBeTruthy();
   });
 
-  it("shows the other version when the User uses it, and drops their edit", async () => {
+  it("shows the saved Dashboard when the User uses it, and drops their edit", async () => {
     const { storage, edit } = await conflicted();
 
-    fireEvent.click(button("Use the other version"));
+    fireEvent.click(button("Use the saved Dashboard"));
     await advance(60_000);
 
     expect(dialog()).toBeNull();
@@ -86,7 +87,7 @@ describe("a save refused for a stale Revision", () => {
     await advance(1000);
     expect(dialog()).toBeTruthy();
 
-    fireEvent.click(button("Use the other version"));
+    fireEvent.click(button("Use the saved Dashboard"));
     edit("Next");
     await advance(1000);
 
@@ -115,7 +116,7 @@ describe("a save refused for a stale Revision", () => {
     expect((await storage.stored()).tabs[0].name).toBe("Mine");
   });
 
-  it("saves the User's version over the other when they keep theirs", async () => {
+  it("saves the User's Dashboard over the saved one when they keep theirs", async () => {
     const { storage, edit } = await conflicted();
     edit("Mine, edited since");
 
@@ -134,7 +135,7 @@ describe("a save refused for a stale Revision", () => {
     ).toBeTruthy();
   });
 
-  it("offers only Keep mine when the other version cannot be read", async () => {
+  it("offers only Keep mine when the saved Dashboard cannot be read", async () => {
     const storage = recordingAdapter(named("Overview"));
     const { session, edit } = await renderSession(storage.adapter);
     await storage.saveElsewhere({
@@ -146,9 +147,9 @@ describe("a save refused for a stale Revision", () => {
 
     expect(dialog()).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: "Use the other version" })
+      screen.queryByRole("button", { name: "Use the saved Dashboard" })
     ).toBeNull();
-    act(() => session.useOtherVersion());
+    act(() => session.useStored());
     expect(dialog()).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Mine" })).toBeTruthy();
     fireEvent.click(button("Keep mine"));
@@ -156,12 +157,38 @@ describe("a save refused for a stale Revision", () => {
     expect((await storage.stored()).tabs[0].name).toBe("Mine");
   });
 
+  it("offers only Keep mine when the Dashboard was deleted elsewhere, and saves it again", async () => {
+    const adapter = createLocalStorageAdapter("deleted-elsewhere");
+    await adapter.save(named("Overview"), null);
+    const { edit } = await renderSession(adapter);
+    localStorage.removeItem("deleted-elsewhere");
+    edit("Mine");
+    await advance(1000);
+
+    const shown = dialog();
+    expect(
+      document.getElementById(shown?.getAttribute("aria-describedby") ?? "")
+        ?.textContent
+    ).toBe(
+      "It was deleted in another place while you were editing it here. Keep yours to save it again."
+    );
+    expect(
+      screen.queryByRole("button", { name: "Use the saved Dashboard" })
+    ).toBeNull();
+    fireEvent.click(button("Keep mine"));
+    await advance(0);
+
+    expect(dialog()).toBeNull();
+    expect(await adapter.load()).toMatchObject({ revision: "1" });
+    localStorage.clear();
+  });
+
   it("ignores a choice with no conflict to resolve", async () => {
     const storage = recordingAdapter(named("Overview"));
     const { session } = await renderSession(storage.adapter);
 
     act(() => {
-      session.useOtherVersion();
+      session.useStored();
       session.keepMine();
     });
     await advance(5000);

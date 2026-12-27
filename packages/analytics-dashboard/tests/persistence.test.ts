@@ -84,7 +84,7 @@ describe.each<[string, (initial?: DashboardDocument) => PersistenceAdapter]>([
 
     const error = await refusal(adapter.save(named("Mine"), null));
 
-    expect(error.stored.revision).toBe("1");
+    expect(error.stored?.revision).toBe("1");
   });
 
   it("keeps a copy, not the document it was given", async () => {
@@ -167,5 +167,18 @@ describe("the localStorage adapter", () => {
 
     expect(storage.has("mine")).toBe(true);
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe("a Dashboard deleted elsewhere", () => {
+  it("refuses a save that expects a Revision, carrying nothing stored", async () => {
+    const adapter = createLocalStorageAdapter("dashboard");
+    await adapter.save(named("Mine"), null);
+    localStorage.removeItem("dashboard");
+
+    const error = await refusal(adapter.save(named("Mine, edited"), "1"));
+
+    expect(error.stored).toBeNull();
+    expect(await adapter.load()).toBeNull();
   });
 });

@@ -37,10 +37,11 @@ export const NOT_FETCHED: PlacementResult = {
 
 /**
  * A save refused for a stale Revision, waiting for the User to choose.
- * `document` is the stored one read, or `null` when this release cannot.
+ * `stored` is `null` when the Dashboard was deleted elsewhere. `document` is
+ * the stored one read, or `null` when there is none this release can read.
  */
 export type Conflict = {
-  stored: StoredDocument;
+  stored: StoredDocument | null;
   document: DashboardDocument | null;
 };
 

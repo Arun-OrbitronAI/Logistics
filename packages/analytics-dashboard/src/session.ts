@@ -48,13 +48,18 @@ export class DashboardSession {
       status: (saveStatus) => store.setState({ saveStatus }),
       conflict: (stored) =>
         store.setState({
-          conflict: { stored, document: readDocument(stored.document) },
+          conflict: {
+            stored,
+            document: stored && readDocument(stored.document),
+          },
         }),
     });
     store.setState({ document: loaded.document });
   }
 
-  #resolve(choose: (autosave: Autosave, stored: StoredDocument) => void) {
+  #resolve(
+    choose: (autosave: Autosave, stored: StoredDocument | null) => void
+  ) {
     const { conflict } = this.store.getState();
     if (!this.#autosave || !conflict) return;
     this.store.setState({ conflict: null });
@@ -72,10 +77,27 @@ export class DashboardSession {
     this.#autosave?.stop();
   };
 
-  /** Starts, and returns `stop`: an effect for the `Dashboard` component. */
+  /** Retries a failed save now. */
+  retry = () => {
+    this.#autosave?.retryNow();
+  };
+
+  /** Asks the browser to warn before the page goes while an edit is unsaved. */
+  #warnBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (this.#autosave?.unsaved) event.preventDefault();
+  };
+
+  /**
+   * Starts, and warns before the page unloads with an edit unsaved. Returns
+   * the cleanup: an effect for the `Dashboard` component.
+   */
   mount = () => {
     this.start();
-    return this.stop;
+    window.addEventListener("beforeunload", this.#warnBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", this.#warnBeforeUnload);
+      this.stop();
+    };
   };
 
   /** Applies a change to the document, and saves it. */
@@ -91,11 +113,12 @@ export class DashboardSession {
   };
 
   /** Resolves a conflict with the stored document. */
-  useOtherVersion = () => {
+  useStored = () => {
     const other = this.store.getState().conflict?.document;
     if (!other) return;
     this.#resolve((autosave, stored) => {
-      autosave.useStored(stored);
+      // A readable document means something is stored.
+      autosave.useStored(stored as StoredDocument);
       this.store.setState({ document: other });
     });
   };

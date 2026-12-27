@@ -1,6 +1,11 @@
 import { useId } from "react";
 import type { Conflict } from "./store";
 
+const SAVED_ELSEWHERE =
+  "It was saved in another place while you were editing it here. Choose which to keep.";
+const DELETED_ELSEWHERE =
+  "It was deleted in another place while you were editing it here. Keep yours to save it again.";
+
 /** The one action always offered takes focus as the dialog opens. */
 function focusOnMount(button: HTMLButtonElement | null) {
   button?.focus();
@@ -35,8 +40,7 @@ export function ConflictDialog({
           Your Dashboard changed somewhere else
         </h2>
         <p id={descriptionId} className="ad:text-sm">
-          It was saved in another place while you were editing it here. Choose
-          the version to keep.
+          {conflict.stored ? SAVED_ELSEWHERE : DELETED_ELSEWHERE}
         </p>
         <div className="ad:flex ad:flex-wrap ad:gap-2">
           {conflict.document && (
@@ -45,7 +49,7 @@ export function ConflictDialog({
               className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
               onClick={onUseOther}
             >
-              Use the other version
+              Use the saved Dashboard
             </button>
           )}
           <button
