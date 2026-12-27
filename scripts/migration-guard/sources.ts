@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { findDiffBase, type Git } from "../diff-base";
 import type { Migration } from "./data-loss";
 
 const journalSchema = z.object({
@@ -35,18 +36,36 @@ const git = (args: string[]) =>
     stdio: ["ignore", "pipe", "pipe"],
   });
 
-/**
- * The commit the pull request merges into. In GitHub Actions the checkout is
- * shallow, so the base branch (`GITHUB_BASE_REF`) is fetched first; locally
- * it is the merge base with `origin/main`. `MIGRATION_BASE` overrides both.
- */
-export function baseCommit(env: NodeJS.ProcessEnv): string {
-  if (env.MIGRATION_BASE) return env.MIGRATION_BASE;
-  if (env.GITHUB_BASE_REF) {
-    git(["fetch", "--no-tags", "--depth=1", "origin", env.GITHUB_BASE_REF]);
-    return git(["rev-parse", "FETCH_HEAD"]).trim();
+/** `git`, in the shape `findDiffBase` takes: an optional command gives []. */
+const gitLines: Git = (args, { optional = false } = {}) => {
+  try {
+    return git(args)
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+  } catch (error) {
+    if (optional) return [];
+    throw error;
   }
-  return git(["merge-base", "HEAD", "origin/main"]).trim();
+};
+
+/**
+ * The commit the pull request merges into: the same base `npm run
+ * test:mutation` diffs against (`scripts/diff-base.ts`), which never makes a
+ * full clone shallow. `MIGRATION_BASE` overrides it.
+ */
+export function baseCommit(
+  env: NodeJS.ProcessEnv,
+  run: Git = gitLines
+): string {
+  if (env.MIGRATION_BASE) return env.MIGRATION_BASE;
+  const base = findDiffBase(run, env);
+  if (!base) {
+    throw new Error(
+      "The migration guard found no base branch: fetch origin/main, or set MIGRATION_BASE."
+    );
+  }
+  return base;
 }
 
 /** The migrations at `commit`, or none when it has no journal yet. */

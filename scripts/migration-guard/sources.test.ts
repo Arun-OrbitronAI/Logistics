@@ -2,7 +2,8 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { pullRequestBody, readMigrations } from "./sources";
+import type { Git } from "../diff-base";
+import { baseCommit, pullRequestBody, readMigrations } from "./sources";
 
 describe("readMigrations", () => {
   it("reads drizzle/ in journal order", () => {
@@ -38,5 +39,28 @@ describe("pullRequestBody", () => {
     const push = eventFile({ ref: "refs/heads/main" });
     expect(pullRequestBody({ GITHUB_EVENT_PATH: push })).toBe("");
     expect(pullRequestBody({})).toBe("");
+  });
+});
+
+describe("baseCommit", () => {
+  const calls: string[][] = [];
+  const git: Git = (args) => {
+    calls.push(args);
+    return args[0] === "merge-base" ? ["abc123"] : [];
+  };
+
+  it("prefers MIGRATION_BASE", () => {
+    expect(baseCommit({ MIGRATION_BASE: "base" }, git)).toBe("base");
+  });
+
+  it("uses the merge base with origin/main, and fetches nothing", () => {
+    calls.length = 0;
+    expect(baseCommit({ GITHUB_BASE_REF: "main" }, git)).toBe("abc123");
+    expect(calls.some(([command]) => command === "fetch")).toBe(false);
+  });
+
+  it("fails when there is no base to compare with", () => {
+    const noBase: Git = (args) => (args[0] === "rev-parse" ? ["false"] : []);
+    expect(() => baseCommit({}, noBase)).toThrow(/found no base branch/);
   });
 });
