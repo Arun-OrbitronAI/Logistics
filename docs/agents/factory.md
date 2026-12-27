@@ -83,10 +83,11 @@ blocks.
 
 Caps:
 
-- at most **2 tickets building** at once (a ticket is building while it
-  carries `agent:in-progress`);
-- at most **10 chain runs a day**, counted in UTC. A run counts when it built
-  at least one ticket;
+- **no cap on tickets building** at once: every ready ticket builds, each on
+  its own GitHub-hosted runner. Set the repo variable `FACTORY_MAX_BUILDING`
+  to a positive number to cap it. Beyond the account's concurrent-job limit,
+  builds queue;
+- **no daily cap** on chain runs. The chain stops when nothing is ready;
 - **no cron**. To add one, see the comment on `on:` in
   `agent-implement-spec.yml`.
 
