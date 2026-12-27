@@ -47,9 +47,26 @@ The Layout packs the shown Tab's Placements in order with CSS Grid, at 4, 3,
 window's width). A Placement loads its Widget and data only once it comes
 within half a viewport of the screen, and stays loaded after. It polls only
 while it is on screen and the page is visible; when either returns, a poll
-that fell due meanwhile runs at once. Pass `activeTabId` to show a Tab other
-than the document's active one: a Tab not shown unmounts, and shows its last
-data at once when it is shown again.
+that fell due meanwhile runs at once. A Tab not shown unmounts, and shows its
+last data at once when it is shown again.
+
+The tab bar shows each Tab, and choosing one makes it the document's active
+Tab. Choosing a Tab is not an edit: it is saved with a Dashboard that has been
+saved, and a Dashboard never saved stays unsaved until its first edit.
+
+To bind the Tab to a router, pass `activeTabId` and `onActiveTabChange`
+together. `activeTabId` then decides the Tab shown, in place of the document's
+active one. `onActiveTabChange` is called with a Tab's id when the User chooses
+it, adds it, or deletes the Tab shown before it; answer by passing that id back
+as `activeTabId`. With `activeTabId` alone the tab bar cannot change the Tab.
+
+_Customize_ enters Edit mode and _Done_ leaves it. In Edit mode the User
+opens the Catalog with _Add widgets_, picks any number of Widgets and adds them,
+at their default size, to the Tab chosen in _Add to_: the same Widget may go on
+several Tabs. They also remove a Placement, and add, rename and delete Tabs.
+_Delete tab_ asks first, because the Tab's Placements go with it, and the last
+Tab cannot be deleted. Each change is saved like any other edit. A read-only
+document has no Edit mode.
 
 ## Base Widgets
 

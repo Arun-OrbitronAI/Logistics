@@ -156,3 +156,50 @@ export function removeTab(
       : document.activeTabId;
   return { ...document, tabs, activeTabId };
 }
+
+/** A Tab's name as it is kept: without the spaces around it. */
+export function normalizeTabName(name: string): string {
+  return name.trim();
+}
+
+/**
+ * Renames a Tab, and marks it edited (ADR 0009). The name is trimmed; a
+ * blank one, or the name it has, changes nothing.
+ */
+export function renameTab(
+  document: DashboardDocument,
+  tabId: string,
+  name: string
+): DashboardDocument {
+  const trimmed = normalizeTabName(name);
+  const tab = document.tabs.find(({ id }) => id === tabId);
+  if (!tab || trimmed === "" || trimmed === tab.name) return document;
+  return {
+    ...document,
+    tabs: document.tabs.map((each) =>
+      each === tab ? { ...tab, name: trimmed, edited: true } : each
+    ),
+  };
+}
+
+/** Shows a Tab. An unknown Tab, or the one shown, changes nothing. */
+export function showTab(
+  document: DashboardDocument,
+  tabId: string
+): DashboardDocument {
+  if (
+    document.activeTabId === tabId ||
+    !document.tabs.some(({ id }) => id === tabId)
+  ) {
+    return document;
+  }
+  return { ...document, activeTabId: tabId };
+}
+
+/** A name for a new Tab: "Tab" and the first number from the Tab count up that no Tab has. */
+export function newTabName(document: DashboardDocument): string {
+  const names = new Set(document.tabs.map(({ name }) => name));
+  let count = document.tabs.length + 1;
+  while (names.has(`Tab ${count}`)) count += 1;
+  return `Tab ${count}`;
+}
