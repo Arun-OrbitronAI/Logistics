@@ -19,7 +19,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "loc": "git ls-files | grep -vE '(lock|.db|_snapshot.json)' | xargs wc -l",
     "lint:oxlint": "oxlint -c .oxlintrc.json",
-    "lint:boundaries": "if git rev-parse -q --verify HEAD >/dev/null; then depcruise app --cache node_modules/.cache/dependency-cruiser; else depcruise app; fi",
+    "lint:boundaries": "if git rev-parse -q --verify HEAD >/dev/null; then depcruise app packages --cache node_modules/.cache/dependency-cruiser; else depcruise app packages; fi",
     "lint:modules": "node scripts/check-module-tests.js",
     "lint:semgrep": "semgrep scan --config .semgrep --error",
     "format": "biome format --write . && prettier --write \"**/*.md\"",
