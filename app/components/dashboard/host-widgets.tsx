@@ -10,9 +10,9 @@ import {
   statCardWidget,
 } from "@arun-orbitronai/analytics-dashboard/widgets";
 import { HostWidgetId } from "~/modules/dashboards";
+import { fetchWidgetData } from "~/modules/dashboards/client";
 import { COUNTS_BY_OWNER_LIMIT } from "~/modules/tasks";
 import { chartWidgets } from "./chart-widgets";
-import { fetchWidgetData } from "~/modules/dashboards/client";
 
 // The reference host's Widgets. Three read their data from the Widget data
 // resource route, which serves what the signed-in User may see; two show the
@@ -65,7 +65,7 @@ export const hostWidgets: Widget[] = [
   }),
   dataTableWidget<TasksByUserColumn>({
     id: HostWidgetId.TasksByUser,
-    // The table has no pages, so its title says how many Users it stops at.
+    // Its title names the limit it stops at (ADR 0018).
     meta: {
       title: `Tasks by User (top ${COUNTS_BY_OWNER_LIMIT})`,
       description: `The ${COUNTS_BY_OWNER_LIMIT} Users with most open tasks.`,
