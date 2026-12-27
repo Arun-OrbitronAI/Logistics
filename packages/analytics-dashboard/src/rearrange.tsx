@@ -36,6 +36,20 @@ export type MoveActions = {
 const positionOf = (index: number, count: number) =>
   `position ${index + 1} of ${count}`;
 
+/** What a move within a Placement's own Tab, by step or by drag, says. */
+const placementMoved = (title: string, index: number, count: number) =>
+  `Moved ${title} to ${positionOf(index, count)}.`;
+
+/** What a Tab's move along the tab bar, by step or by drag, says. */
+const tabMoved = (name: string, index: number, count: number) =>
+  `Moved the Tab ${name} to ${positionOf(index, count)}.`;
+
+/** Moves a Placement to `toIndex` on its own Tab. */
+const withinTab =
+  (tab: Tab, placementId: string, toIndex: number): Change =>
+  (current) =>
+    movePlacement(current, { placementId, toTabId: tab.id, toIndex });
+
 /**
  * After each move, gives focus to the moved item and says what happened in a
  * live region. An item is found by its `data-focus-key`; when it is not shown
@@ -139,15 +153,9 @@ function placementStepChoices(at: PlacementAt): MenuChoice[] {
   const { actions, tab, placement, title, shown } = at;
   const list = { ids: tab.placements.map(({ id }) => id), shown };
   return stepChoices(list, placement.id, (toIndex, index) => {
-    actions.edit((current) =>
-      movePlacement(current, {
-        placementId: placement.id,
-        toTabId: tab.id,
-        toIndex,
-      })
-    );
+    actions.edit(withinTab(tab, placement.id, toIndex));
     actions.moved(
-      `Moved ${title} to ${positionOf(index, shown.length)}.`,
+      placementMoved(title, index, shown.length),
       moveKey(placement.id)
     );
   });
@@ -252,10 +260,7 @@ export function TabMoveMenu({
   const choices = stepChoices({ ids, shown: ids }, tab.id, (toIndex, index) => {
     // Clamped by `moveTab`, which leaves the Tab out first.
     actions.edit((current) => moveTab(current, tab.id, toIndex));
-    actions.moved(
-      `Moved the Tab ${tab.name} to ${positionOf(index, ids.length)}.`,
-      tabFocusKey(tab.id)
-    );
+    actions.moved(tabMoved(tab.name, index, ids.length), tabFocusKey(tab.id));
   });
   return (
     <ChoiceMenu
@@ -282,14 +287,8 @@ export function dropPlacement(
   const target = dropTarget(list, placementId, toIndex);
   if (target === null) return;
   const { label } = shown[list.shown.indexOf(placementId)];
-  actions.edit((current) =>
-    movePlacement(current, {
-      placementId,
-      toTabId: tab.id,
-      toIndex: target,
-    })
-  );
-  actions.say(`Moved ${label} to ${positionOf(toIndex, shown.length)}.`);
+  actions.edit(withinTab(tab, placementId, target));
+  actions.say(placementMoved(label, toIndex, shown.length));
 }
 
 /**
@@ -306,5 +305,5 @@ export function dropTab(
   if (target === null) return;
   const name = document.tabs[ids.indexOf(tabId)].name;
   actions.edit((current) => moveTab(current, tabId, target));
-  actions.say(`Moved the Tab ${name} to ${positionOf(toIndex, ids.length)}.`);
+  actions.say(tabMoved(name, toIndex, ids.length));
 }
