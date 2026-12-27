@@ -203,16 +203,3 @@ export function newTabName(document: DashboardDocument): string {
   while (names.has(`Tab ${count}`)) count += 1;
   return `Tab ${count}`;
 }
-
-/**
- * A Tab's Placements its User may see, in order (ADR 0009). The Product
- * answers `canAccessWidget`; a revoked Placement is left out, so the Layout
- * closes its gap, but it stays in the document and comes back where it was
- * when access returns.
- */
-export function visiblePlacements(
-  tab: Tab,
-  canAccessWidget: (widgetId: string) => boolean
-): Placement[] {
-  return tab.placements.filter(({ widgetId }) => canAccessWidget(widgetId));
-}

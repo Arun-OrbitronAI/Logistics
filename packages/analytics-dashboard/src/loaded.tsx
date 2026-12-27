@@ -11,7 +11,6 @@ import {
   renameTab,
   showTab,
   type Tab,
-  visiblePlacements,
 } from "./document";
 import { Frame } from "./frame";
 import { newId } from "./ids";
@@ -91,16 +90,16 @@ function shownTabActions({
 type Actions = ReturnType<typeof shownTabActions>;
 
 /**
- * The shown Tab's Placements of the Widgets `registry` holds, which are the
- * ones the Product permits, each with its Widget.
+ * The shown Tab's Placements the User may see, in order, each with its Widget.
+ * `registry` holds only the Widgets the Product permits, so a revoked
+ * Placement is left out and the Layout closes its gap, but it stays in the
+ * Tab for when access returns (ADR 0009).
  */
 function shownPlacements(tab: Tab, registry: Map<string, RegisteredWidget>) {
-  return visiblePlacements(tab, (widgetId) => registry.has(widgetId)).map(
-    (placement) => ({
-      placement,
-      widget: registry.get(placement.widgetId) as RegisteredWidget,
-    })
-  );
+  return tab.placements.flatMap((placement) => {
+    const widget = registry.get(placement.widgetId);
+    return widget ? [{ placement, widget }] : [];
+  });
 }
 
 function Placements({
