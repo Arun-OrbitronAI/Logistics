@@ -29,6 +29,19 @@ async function openDashboard(page: Page) {
   return { dashboard, saves };
 }
 
+/** Each seeded Overview Placement's id, by its Widget's title. */
+const OVERVIEW_IDS: Record<string, string> = {
+  "Open tasks": "overview-open-tasks",
+  "Tasks done": "overview-tasks-done",
+  "Overdue tasks": "overview-overdue-tasks",
+  "Task feed": "overview-task-feed",
+  "Tasks by User (top 50)": "overview-tasks-by-user",
+  "Tasks over time": "overview-tasks-over-time",
+  "Tasks by status": "overview-tasks-by-status",
+  "Open and done by User": "overview-tasks-by-user-chart",
+  "Task age": "overview-open-tasks-by-age",
+};
+
 /** The shown Tab's Placements, by title, in the order the Layout shows. */
 const titles = (dashboard: Locator) =>
   dashboard.getByRole("article").locator("h3").allTextContents();
@@ -124,9 +137,7 @@ test("a User drags a 1×1 Placement later, past 2×2 ones: what is shown is what
   ]);
   await expect(dashboard.getByText("All changes saved.")).toBeVisible();
   const saved = saves.at(-1)?.tabs[0].placements.map(({ id }) => id);
-  expect(saved?.indexOf("overview-open-tasks")).toBe(
-    shown.indexOf("Open tasks")
-  );
+  expect(saved).toEqual(shown.map((title) => OVERVIEW_IDS[title]));
   // Dragging is Edit mode's alone: Done takes the handles away, and the
   // Layout keeps the order.
   // The toolbar's Done, before the Done column of the Tasks by User table.
