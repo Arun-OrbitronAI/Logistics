@@ -31,7 +31,7 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
           </Link>
         </p>
       </header>
-      {/* Every User may see every Widget until the host has Roles. */}
+      {/* The host permits every Widget (ADR 0009). */}
       <Dashboard
         widgets={hostWidgets}
         adapter={adapter}
