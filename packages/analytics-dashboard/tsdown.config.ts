@@ -7,4 +7,7 @@ export default defineConfig({
   dts: true,
   sourcemap: false,
   clean: true,
+  // `./widgets` imports `defineWidget` through the package's own name, so it
+  // shares the core's registry instead of bundling a second copy of it.
+  external: ["@arun-orbitronai/analytics-dashboard"],
 });

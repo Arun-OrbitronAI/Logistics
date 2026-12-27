@@ -114,3 +114,30 @@ test("the host's shadcn variables theme the Frame, dark under .dark (shadcn.css)
   await page.locator("main").evaluate((main) => main.classList.add("dark"));
   await expect(frame).toHaveCSS("background-color", "rgb(4, 5, 6)");
 });
+
+test("the Base Widgets show the Product's data: a StatCard, and a DataTable to sort and filter", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+
+  await expect(
+    dashboard
+      .getByRole("article", { name: "Open tasks" })
+      .getByText("+3 since yesterday")
+  ).toBeVisible();
+
+  const table = dashboard.getByRole("table", { name: "Tasks by User" });
+  const firstUser = table.getByRole("row").nth(1).getByRole("cell").first();
+  await expect(firstUser).toHaveText("Ada Admin");
+
+  await table.getByRole("button", { name: "Open" }).click();
+  await table.getByRole("button", { name: "Open" }).click();
+  await expect(firstUser).toHaveText("Mo Member");
+  await expect(table.getByRole("cell", { name: "1,250" })).toBeVisible();
+
+  await dashboard.getByRole("searchbox", { name: "Filter rows" }).fill("sam");
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(firstUser).toHaveText("Sam Member");
+});

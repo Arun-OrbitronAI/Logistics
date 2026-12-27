@@ -1,8 +1,16 @@
 import {
   type DashboardDocument,
   defineWidget,
+  type PlacementSize,
   SCHEMA_VERSION,
+  type Widget,
 } from "@arun-orbitronai/analytics-dashboard";
+import {
+  DATA_TABLE_DEFAULT_SIZE,
+  dataTableWidget,
+  STAT_CARD_DEFAULT_SIZE,
+  statCardWidget,
+} from "@arun-orbitronai/analytics-dashboard/widgets";
 
 // Stub Widgets with fixed data, until the dashboards module serves real data.
 // Each shows one state of the Frame.
@@ -28,50 +36,88 @@ function Figure({ data }: { data: { value: string; caption: string } }) {
 
 let polls = 0;
 
-export const stubWidgets = [
-  defineWidget({
-    id: "open-tasks",
-    meta: { title: "Open tasks", description: "Tasks not yet done." },
-    defaultSize: { columns: 1, rows: 1 },
-    dataFetcher: async ({ signal }) => {
-      await wait(400, signal);
-      return { value: "12", caption: "across every User" };
-    },
-    loadComponent: async () => Figure,
-  }),
-  defineWidget({
-    id: "tasks-done",
-    meta: { title: "Tasks done", description: "Refreshed every 5 seconds." },
-    defaultSize: { columns: 1, rows: 1 },
-    pollingIntervalMs: 5000,
-    dataFetcher: async ({ signal }) => {
-      await wait(400, signal);
-      polls += 1;
-      return { value: String(polls), caption: "fetches so far, every 5 s" };
-    },
-    loadComponent: async () => Figure,
-  }),
-  defineWidget({
-    id: "overdue-tasks",
-    meta: { title: "Overdue tasks", description: "Tasks past their date." },
-    defaultSize: { columns: 1, rows: 1 },
-    dataFetcher: async () => [] as string[],
-    isEmpty: (data) => data.length === 0,
-    loadComponent: async () =>
-      function Overdue({ data }: { data: string[] }) {
-        return <p>{data.join(", ")}</p>;
+const ONE_BY_ONE: PlacementSize = { columns: 1, rows: 1 };
+
+// Each stub Widget, and the size of its Placement on the stub Tab.
+const stubs: { widget: Widget; size: PlacementSize }[] = [
+  {
+    widget: statCardWidget({
+      id: "open-tasks",
+      meta: { title: "Open tasks", description: "Tasks not yet done." },
+      comparisonLabel: "since yesterday",
+      dataFetcher: async ({ signal }) => {
+        await wait(400, signal);
+        return { value: 12, previous: 9 };
       },
-  }),
-  defineWidget({
-    id: "task-feed",
-    meta: { title: "Task feed", description: "Always fails to load." },
-    defaultSize: { columns: 1, rows: 1 },
-    dataFetcher: async () => {
-      throw new Error("The stub task feed always fails.");
-    },
-    loadComponent: async () => Figure,
-  }),
+    }),
+    size: STAT_CARD_DEFAULT_SIZE,
+  },
+  {
+    widget: defineWidget({
+      id: "tasks-done",
+      meta: { title: "Tasks done", description: "Refreshed every 5 seconds." },
+      defaultSize: ONE_BY_ONE,
+      pollingIntervalMs: 5000,
+      dataFetcher: async ({ signal }) => {
+        await wait(400, signal);
+        polls += 1;
+        return { value: String(polls), caption: "fetches so far, every 5 s" };
+      },
+      loadComponent: async () => Figure,
+    }),
+    size: ONE_BY_ONE,
+  },
+  {
+    widget: defineWidget({
+      id: "overdue-tasks",
+      meta: { title: "Overdue tasks", description: "Tasks past their date." },
+      defaultSize: ONE_BY_ONE,
+      dataFetcher: async () => [] as string[],
+      isEmpty: (data) => data.length === 0,
+      loadComponent: async () =>
+        function Overdue({ data }: { data: string[] }) {
+          return <p>{data.join(", ")}</p>;
+        },
+    }),
+    size: ONE_BY_ONE,
+  },
+  {
+    widget: defineWidget({
+      id: "task-feed",
+      meta: { title: "Task feed", description: "Always fails to load." },
+      defaultSize: ONE_BY_ONE,
+      dataFetcher: async () => {
+        throw new Error("The stub task feed always fails.");
+      },
+      loadComponent: async () => Figure,
+    }),
+    size: ONE_BY_ONE,
+  },
+  {
+    widget: dataTableWidget<"user" | "open" | "done">({
+      id: "tasks-by-user",
+      meta: { title: "Tasks by User", description: "Each User's Tasks." },
+      columns: [
+        { key: "user", label: "User" },
+        { key: "open", label: "Open" },
+        { key: "done", label: "Done" },
+      ],
+      dataFetcher: async ({ signal }) => {
+        await wait(400, signal);
+        return {
+          rows: [
+            { user: "Ada Admin", open: 4, done: 31 },
+            { user: "Mo Member", open: 8, done: 1250 },
+            { user: "Sam Member", open: 0, done: 17 },
+          ],
+        };
+      },
+    }),
+    size: DATA_TABLE_DEFAULT_SIZE,
+  },
 ];
+
+export const stubWidgets = stubs.map((stub) => stub.widget);
 
 export const stubDocument: DashboardDocument = {
   schemaVersion: SCHEMA_VERSION,
@@ -82,10 +128,10 @@ export const stubDocument: DashboardDocument = {
       name: "Overview",
       templateId: null,
       edited: false,
-      placements: stubWidgets.map((widget) => ({
+      placements: stubs.map(({ widget, size }) => ({
         id: `overview-${widget.id}`,
         widgetId: widget.id,
-        size: { columns: 1, rows: 1 },
+        size,
       })),
     },
   ],

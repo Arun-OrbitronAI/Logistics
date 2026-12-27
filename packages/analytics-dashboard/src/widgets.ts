@@ -1,4 +1,17 @@
-// The Base Widget factories (`statCardWidget()`, `lineWidget()` and the rest)
-// are exported from here. Nothing is registered yet: this entry exists so the
-// build, the export map and its size budget are in place before they arrive.
-export {};
+// The Base Widget factories. Each registers through the package's own entry,
+// so a Base Widget and a Product's own Widget share one registry.
+export {
+  DATA_TABLE_DEFAULT_SIZE,
+  type DataTableCell,
+  type DataTableColumn,
+  type DataTableData,
+  type DataTableOptions,
+  type DataTableRow,
+  dataTableWidget,
+} from "./widgets/data-table";
+export {
+  STAT_CARD_DEFAULT_SIZE,
+  type StatCardData,
+  type StatCardOptions,
+  statCardWidget,
+} from "./widgets/stat-card";
