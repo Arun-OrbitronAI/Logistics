@@ -45,17 +45,24 @@ type Change = (document: DashboardDocument) => DashboardDocument;
 /**
  * What the User does to the Dashboard from the Tab they are shown. An edit is
  * made with that Tab active (ADR 0009). The Product is told each time the Tab
- * to show changes.
+ * to show changes. A removal takes away the control that had focus, so focus
+ * goes to the shown Tab's heading, which stays.
  */
-function shownTabActions(
-  session: DashboardSession,
-  shownId: string,
-  onActiveTabChange: ((tabId: string) => void) | undefined
-) {
+function shownTabActions({
+  session,
+  shownId,
+  onActiveTabChange,
+  heading,
+}: {
+  session: DashboardSession;
+  shownId: string;
+  onActiveTabChange: ((tabId: string) => void) | undefined;
+  heading: RefObject<HTMLHeadingElement | null>;
+}) {
   const askToShow = (tabId: string) => {
     if (tabId !== shownId) onActiveTabChange?.(tabId);
   };
-  return {
+  const actions = {
     edit(change: Change) {
       let next = shownId;
       session.edit((current) => {
@@ -71,7 +78,13 @@ function shownTabActions(
       session.show(tabId);
       askToShow(tabId);
     },
+    remove(change: Change) {
+      actions.edit(change);
+      // Stryker disable next-line OptionalChaining: the heading is mounted before any control is
+      heading.current?.focus();
+    },
   };
+  return actions;
 }
 
 type Actions = ReturnType<typeof shownTabActions>;
@@ -114,7 +127,7 @@ function Placements({
             onRemove={
               editing
                 ? () =>
-                    actions.edit((document) =>
+                    actions.remove((document) =>
                       removePlacement(document, placement.id)
                     )
                 : undefined
@@ -226,15 +239,62 @@ function ShownTabSettings({
   document: DashboardDocument;
   tab: Tab;
 }) {
-  const { edit } = actions;
+  const { edit, remove } = actions;
   return (
     <TabSettings
       key={tab.id}
       tab={tab}
       canDelete={document.tabs.length > 1}
       onRename={(name) => edit((current) => renameTab(current, tab.id, name))}
-      onDelete={() => edit((current) => removeTab(current, tab.id))}
+      onDelete={() => remove((current) => removeTab(current, tab.id))}
     />
+  );
+}
+
+/** The Catalog, opened from the shown Tab, which *Add to* starts at. */
+function ShownCatalog({
+  actions,
+  document,
+  tab,
+  mode,
+  registry,
+}: {
+  actions: Actions;
+  document: DashboardDocument;
+  tab: Tab;
+  mode: ReturnType<typeof useEditMode>;
+  registry: Map<string, RegisteredWidget>;
+}) {
+  return (
+    <Catalog
+      widgets={[...registry.values()]}
+      tabs={document.tabs}
+      initialTabId={tab.id}
+      onAdd={(tabId, widgets) => {
+        actions.edit(addWidgets(tabId, widgets));
+        mode.closeCatalog();
+      }}
+      onClose={mode.closeCatalog}
+    />
+  );
+}
+
+/** The shown Tab's name. It takes focus after a removal: see `remove`. */
+function TabHeading({
+  heading,
+  name,
+}: {
+  heading: RefObject<HTMLHeadingElement | null>;
+  name: string;
+}) {
+  return (
+    <h2
+      ref={heading}
+      tabIndex={-1}
+      className="ad:mb-4 ad:text-lg ad:font-semibold ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+    >
+      {name}
+    </h2>
   );
 }
 
@@ -261,14 +321,20 @@ export function LoadedDashboard({
   const tab = activeTab(
     activeTabId === undefined ? document : { ...document, activeTabId }
   );
-  const actions = shownTabActions(session, tab.id, onActiveTabChange);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const actions = shownTabActions({
+    session,
+    shownId: tab.id,
+    onActiveTabChange,
+    heading,
+  });
   return (
     <>
       <Toolbar actions={actions} document={document} tab={tab} mode={mode} />
       {mode.editing && (
         <ShownTabSettings actions={actions} document={document} tab={tab} />
       )}
-      <h2 className="ad:mb-4 ad:text-lg ad:font-semibold">{tab.name}</h2>
+      <TabHeading heading={heading} name={tab.name} />
       <Placements
         store={session.store}
         actions={actions}
@@ -277,15 +343,12 @@ export function LoadedDashboard({
         registry={registry}
       />
       {mode.catalogOpen && (
-        <Catalog
-          widgets={[...registry.values()]}
-          tabs={document.tabs}
-          initialTabId={tab.id}
-          onAdd={(tabId, widgets) => {
-            actions.edit(addWidgets(tabId, widgets));
-            mode.closeCatalog();
-          }}
-          onClose={mode.closeCatalog}
+        <ShownCatalog
+          actions={actions}
+          document={document}
+          tab={tab}
+          mode={mode}
+          registry={registry}
         />
       )}
     </>

@@ -54,7 +54,7 @@ describe("Delete tab", () => {
     expect(tabNames()).toEqual(["Overview", "Orders", "Add tab"]);
   });
 
-  it("deletes the shown Tab once confirmed, shows the next, and saves", async () => {
+  it("deletes the shown Tab once confirmed, shows the next with focus on its name, and saves", async () => {
     const { storage } = await askToDelete();
 
     click("Delete");
@@ -62,6 +62,9 @@ describe("Delete tab", () => {
     expect(confirmation()).toBeNull();
     expect(tabNames()).toEqual(["Orders", "Add tab"]);
     expect(placementTitles()).toEqual(["Title of orders"]);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "Orders" })
+    );
     const stored = await savedDocument(storage);
     expect(stored.tabs.map(({ id }) => id)).toEqual(["orders"]);
     expect(stored.activeTabId).toBe("orders");
@@ -79,7 +82,7 @@ describe("Delete tab", () => {
     expect(document.activeElement).toBe(button("Delete tab"));
   });
 
-  it("keeps the Tab on Escape", async () => {
+  it("keeps the Tab on Escape, and gives focus back", async () => {
     const { storage } = await askToDelete();
 
     fireEvent.keyDown(button("Cancel"), { key: "Escape" });
@@ -88,6 +91,7 @@ describe("Delete tab", () => {
     expect(confirmation()).toBeNull();
     expect(tabNames()).toEqual(["Overview", "Orders", "Add tab"]);
     expect(storage.saves).toEqual([]);
+    expect(document.activeElement).toBe(button("Delete tab"));
   });
 
   it("keeps the last Tab: Delete tab is disabled, and says why", async () => {

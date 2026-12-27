@@ -79,6 +79,10 @@ describe("Edit mode", () => {
 
     expect(placementTitles()).toEqual([]);
     expect(screen.getByText("No widgets yet.")).toBeTruthy();
+    // The control that had focus went with the Placement.
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "Overview" })
+    );
     const stored = await savedDocument(storage);
     expect(stored.tabs[0]).toMatchObject({ placements: [], edited: true });
     expect(stored.tabs[1]).toEqual(twoTabs().tabs[1]);
