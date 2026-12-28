@@ -6,12 +6,15 @@
 
 const STABLE = /^(\d+)\.(\d+)\.(\d+)$/;
 
-function parts(version: string): [number, number, number] | null {
+/** A stable release's major, minor and patch. */
+type Version = readonly [major: number, minor: number, patch: number];
+
+function parts(version: string): Version | null {
   const match = STABLE.exec(version);
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
-function newer(a: [number, number, number], b: [number, number, number]) {
+function newer(a: Version, b: Version) {
   for (let i = 0; i < 3; i++) {
     if (a[i] !== b[i]) return a[i] > b[i];
   }
@@ -20,9 +23,9 @@ function newer(a: [number, number, number], b: [number, number, number]) {
 
 function newest(
   versions: readonly string[],
-  keep: (version: [number, number, number]) => boolean
+  keep: (version: Version) => boolean
 ): string | null {
-  let best: [number, number, number] | null = null;
+  let best: Version | null = null;
   for (const version of versions) {
     const parsed = parts(version);
     if (parsed && keep(parsed) && (best === null || newer(parsed, best))) {
