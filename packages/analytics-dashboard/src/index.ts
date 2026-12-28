@@ -15,6 +15,7 @@ export {
   StaleRevisionError,
   type StoredDocument,
 } from "./persistence";
+export type { LoadTemplates } from "./session";
 export type { Template } from "./templates";
 export {
   defineWidget,

@@ -28,6 +28,7 @@ export type Messages = {
   rename: string;
   deleteTab: string;
   keepsOneTab: string;
+  /** Asks before a Tab and its Placements go. */
   confirmDeleteTab: (tabName: string) => string;
   deleteTabWarning: string;
   delete: string;
@@ -49,7 +50,9 @@ export type Messages = {
   loadingPlacement: string;
   placementFailed: string;
   noData: string;
+  /** The refresh button, naming the Widget. */
   refresh: (widgetTitle: string) => string;
+  /** The remove button, naming the Widget. */
   remove: (widgetTitle: string) => string;
   stale: string;
   /** When a Placement last refreshed, given as a time in the `locale`. */
@@ -60,16 +63,21 @@ export type Messages = {
   copyToTab: string;
   /** What those buttons are called, naming what they move or copy. */
   moveWidget: (widgetTitle: string) => string;
+  /** The _Move tab_ button, naming the Tab. */
   moveTabNamed: (tabName: string) => string;
+  /** The _Copy to tab_ button, naming the Widget. */
   copyWidget: (widgetTitle: string) => string;
   moveEarlier: string;
   moveLater: string;
   moveFirst: string;
   moveLast: string;
+  /** The Move menu's item for another Tab. */
   moveTo: (tabName: string) => string;
+  /** The _Copy to tab_ menu's item for another Tab. */
   copyTo: (tabName: string) => string;
   /** The Drag handles. */
   dragWidget: (widgetTitle: string) => string;
+  /** A Tab's drag handle. */
   dragTab: (tabName: string) => string;
   /** What a screen reader hears of a move or a drag; positions start at 1. */
   placementMoved: (
@@ -77,12 +85,19 @@ export type Messages = {
     position: number,
     count: number
   ) => string;
+  /** A Tab moved along the tab bar. */
   tabMoved: (tabName: string, position: number, count: number) => string;
+  /** A Placement moved to the end of another Tab. */
   placementMovedToTab: (widgetTitle: string, tabName: string) => string;
+  /** A Placement copied to the end of another Tab. */
   placementCopied: (widgetTitle: string, tabName: string) => string;
+  /** A Placement picked up by the keyboard. */
   placementPickedUp: (widgetTitle: string) => string;
+  /** A Tab picked up by the keyboard. */
   tabPickedUp: (tabName: string) => string;
+  /** A Placement put back with Escape. */
   placementPutBack: (widgetTitle: string) => string;
+  /** A Tab put back with Escape. */
   tabPutBack: (tabName: string) => string;
   /** The Base Widgets' labels, where the Product registers none. */
   showTable: string;

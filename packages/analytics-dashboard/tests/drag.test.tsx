@@ -258,6 +258,18 @@ describe("dragging a Placement", () => {
 
     expect((await axe(view.container)).violations).toEqual([]);
   });
+
+  it("has no accessibility violations with a Placement picked up and moved", async () => {
+    const { view } = await editing(documentWith("revenue", "orders", "stock"));
+    button("Drag Title of revenue").focus();
+    await press("Space");
+    await press("ArrowRight");
+    await pause(300);
+
+    expect(announced()).toMatch(/Title of revenue/);
+    expect((await axe(view.container)).violations).toEqual([]);
+    await press("Escape");
+  });
 });
 
 describe("dragging a Tab", () => {

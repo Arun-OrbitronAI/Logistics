@@ -1,0 +1,62 @@
+name: Release
+
+# ═══════════════════════════════════════════════════════════════════════════
+# STAGED HERE, NOT LIVE. A change to `.github/` needs a person to merge it
+# (ADR 0014, docs/agents/merge-policy.md), so this file waits for a person
+# to move it:
+#
+#   git mv docs/agents/release.yml .github/workflows/release.yml
+#
+# See docs/agents/releasing.md.
+#
+# WHAT IT DOES
+#
+#   On every push to `main`, Changesets' action looks in `.changeset/`.
+#   With changesets there, it opens (or updates) the *Version packages* pull
+#   request: the new version and CHANGELOG.md. When a person merges that
+#   pull request, the next run finds no changesets and a version not yet
+#   published: it publishes `@arun-orbitronai/analytics-dashboard` to GitHub
+#   Packages, pushes its tag and creates the GitHub Release (ADR 0013).
+# ═══════════════════════════════════════════════════════════════════════════
+
+on:
+  push:
+    branches: [main]
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # The checkout keeps no token: the action pushes the Version packages
+      # branch with the PAT, so each push runs that pull request's `check`.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@arun-orbitronai"
+      - run: npm ci
+      - uses: changesets/action@v1
+        with:
+          title: Version packages
+          commit: Version packages
+          version: npm run version-packages
+          publish: npm run release
+          createGithubReleases: true
+        env:
+          # The PAT opens the pull request, so its `check` runs: a pull
+          # request the built-in token opens starts no workflow.
+          GITHUB_TOKEN: ${{ secrets.FACTORY_PAT }}
+          # Publishing needs no new secret: the repository's own token can
+          # write its owner's packages.
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

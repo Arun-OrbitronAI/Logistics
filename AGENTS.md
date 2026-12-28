@@ -17,6 +17,8 @@ software factory: see `docs/agents/factory.md`.
 | Browser      | `npm run test:e2e` (Playwright smoke test of the host, own database)                                                |
 | Explore      | `npm run test:explore` (Bombadil, nightly: `docs/agents/explore.md`)                                                |
 | Package      | `npm run check:package` (build, `size-limit` budgets, `npm pack` check)                                             |
+| Package docs | `npm run docs` (TypeDoc reference; `check:docs` validates it)                                                       |
+| Changeset    | `npm run changeset` (a package change; `docs/agents/releasing.md`)                                                  |
 | Schema       | `npm run db:generate` after editing `app/db/schema.ts`                                                              |
 | Migrations   | `npm run check:migrations` (snapshot drift, data a new migration loses)                                             |
 | Release      | `npm run release:nfr`, `release:mutation`, `release:react-matrix` (release PR only, `docs/agents/release-gates.md`) |

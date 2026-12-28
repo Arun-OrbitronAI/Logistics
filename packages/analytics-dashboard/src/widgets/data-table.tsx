@@ -26,6 +26,7 @@ export type DataTableColumn<TKey extends string = string> = {
   label: string;
 };
 
+/** What `dataTableWidget` takes: a Base Widget's options, its columns and labels. */
 export type DataTableOptions<TKey extends string> = BaseWidgetOptions<
   DataTableData<TKey>
 > & {

@@ -3,8 +3,11 @@ import { type Messages, withFallback } from "./messages";
 
 /** The framework's text, and how it writes and orders in the `locale`. */
 export type Language = {
+  /** The framework's text: the Product's `messages`, English where none. */
   messages: Messages;
+  /** Writes a time, in milliseconds since the epoch, in the `locale`. */
   formatTime: (time: number) => string;
+  /** Writes a number in the `locale`. */
   formatNumber: (value: number) => string;
   /** Orders two texts, with the numbers in them by value. */
   compareText: (a: string, b: string) => number;
