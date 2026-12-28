@@ -55,6 +55,17 @@ export async function action({ request }: Route.ActionArgs) {
   return { errors: null };
 }
 
+/**
+ * Load the page's data again after every action, a refused one included.
+ *
+ * React Router skips that after a 4xx. But an action that threw just before
+ * (a 403, say) left this route's data undefined, so a 400 on top of it would
+ * render the page with no data.
+ */
+export function shouldRevalidate() {
+  return true;
+}
+
 function NewTaskForm({ error }: { error?: string }) {
   const [draft, setDraft] = useState("");
   // The same normalisation the server applies, so the count matches what is saved.
