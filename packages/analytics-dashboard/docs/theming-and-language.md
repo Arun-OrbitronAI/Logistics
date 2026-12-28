@@ -46,15 +46,19 @@ import "@arun-orbitronai/analytics-dashboard/shadcn.css";
 
 The framework's own text is in English. Pass `messages` to give any of it in
 the Product's language: an object of type `Messages`, whose keys are each a
-string, or a function of what the text names (`confirmDeleteTab`, `newTabName`,
-`refresh`, `remove`, `updated`), so a translation puts that where its language
-does. A key not given stays English. The Base Widgets' default labels are in
+string, or a function of what the text names (such as `confirmDeleteTab`,
+`newTabName`, `refresh`, `remove` and `updated`), so a translation puts that
+where its language does. A key not given stays English. The Base Widgets' default labels are in
 `messages` too (`showTable`, `category`, `filterRows`, `noRowsMatch`); a label
 given to a Base Widget when it is registered wins. A Widget's title and
 description, and the labels of its columns and Series, are the Product's.
 
 ```tsx
-import type { Messages } from "@arun-orbitronai/analytics-dashboard";
+import {
+  Dashboard,
+  type DashboardProps,
+  type Messages,
+} from "@arun-orbitronai/analytics-dashboard";
 
 const french: Partial<Messages> = {
   customize: "Personnaliser",
@@ -62,12 +66,11 @@ const french: Partial<Messages> = {
   updated: (time) => `Mis à jour à ${time}`,
 };
 
-<Dashboard
-  widgets={widgets}
-  adapter={adapter}
-  messages={french}
-  locale="fr-FR"
-/>;
+export function FrenchDashboard(
+  props: Omit<DashboardProps, "messages" | "locale">
+) {
+  return <Dashboard {...props} messages={french} locale="fr-FR" />;
+}
 ```
 
 `locale`, a BCP 47 language tag, is set as the framework root's `lang`. It
