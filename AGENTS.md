@@ -16,6 +16,8 @@ software factory: see `docs/agents/factory.md`.
 | Mutation     | `npm run test:mutation` (grades the lines you changed)                    |
 | Browser      | `npm run test:e2e` (Playwright smoke test of the host, own database)      |
 | Package      | `npm run check:package` (build, `size-limit` budgets, `npm pack` check)   |
+| Package docs | `npm run docs` (TypeDoc reference; `check:docs` validates it)             |
+| Changeset    | `npm run changeset` (a package change; `docs/agents/releasing.md`)        |
 | Schema       | `npm run db:generate` after editing `app/db/schema.ts`                    |
 | Migrations   | `npm run check:migrations` (snapshot drift, data a new migration loses)   |
 | Build, serve | `npm run build`, then `npm run start`                                     |

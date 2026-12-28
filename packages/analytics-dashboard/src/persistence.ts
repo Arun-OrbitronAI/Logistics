@@ -5,7 +5,12 @@ import type { DashboardDocument } from "./document";
  * document is `unknown`: it may come from an older release, and the framework
  * reads and migrates it (ADR 0008).
  */
-export type StoredDocument = { document: unknown; revision: string };
+export type StoredDocument = {
+  /** The Dashboard document, as stored. */
+  document: unknown;
+  /** The opaque Revision the adapter wrote it with. */
+  revision: string;
+};
 
 /**
  * Where a Product keeps each User's Dashboard document (ADR 0008). `save`
@@ -15,7 +20,12 @@ export type StoredDocument = { document: unknown; revision: string };
  * elsewhere is never silently saved back.
  */
 export type PersistenceAdapter = {
+  /** Answers what is stored for the User, or `null` when nothing is. */
   load(): Promise<StoredDocument | null>;
+  /**
+   * Writes the document if the stored Revision is still `expectedRevision`,
+   * and answers the new Revision; otherwise throws `StaleRevisionError`.
+   */
   save(
     document: DashboardDocument,
     expectedRevision: string | null
@@ -27,6 +37,7 @@ export type PersistenceAdapter = {
  * since. Carries what is stored now (`null`: nothing), so the User can choose.
  */
 export class StaleRevisionError extends Error {
+  /** What is stored now, or `null` when nothing is. */
   readonly stored: StoredDocument | null;
 
   constructor(stored: StoredDocument | null) {

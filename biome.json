@@ -13,7 +13,8 @@
       "!.agents",
       "!.claude/skills",
       "!.react-router",
-      "!build"
+      "!build",
+      "!.changeset"
     ]
   },
   "formatter": {

@@ -3,8 +3,11 @@ import type { PlacementSize } from "./document";
 
 /** What a Widget's `dataFetcher` is told about the request (ADR 0010). */
 export type FetchContext = {
+  /** Aborted when the request is no longer wanted: pass it to `fetch`. */
   signal: AbortSignal;
+  /** The ID of the Widget whose data is asked for. */
   widgetId: string;
+  /** The Placement that asks, to attribute the request. */
   placementId: string;
 };
 
@@ -17,9 +20,11 @@ export type WidgetDefinition<TData> = {
   id: string;
   /** Already in the User's language. */
   meta: { title: string; description: string };
+  /** Loads the data, on mount, on refresh and on the polling interval. */
   dataFetcher: (context: FetchContext) => Promise<TData>;
   /** When it says yes, the Frame shows the empty state instead. */
   isEmpty?: (data: TData) => boolean;
+  /** How many Layout columns and rows a new Placement spans. */
   defaultSize: PlacementSize;
   /** Refetch every so many milliseconds; at least 5000. */
   pollingIntervalMs?: number;

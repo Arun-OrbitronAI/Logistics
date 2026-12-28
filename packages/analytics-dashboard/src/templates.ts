@@ -13,9 +13,13 @@ import {
  * Revision.
  */
 export type Template = {
+  /** Permanent: names the Template across its revisions. */
   id: string;
+  /** Changes whenever the Product changes the Template. */
   revision: string;
+  /** The name its Tab gets. */
   name: string;
+  /** Its Placements, in order, each a Widget ID and a size. */
   placements: readonly Omit<Placement, "id">[];
 };
 
