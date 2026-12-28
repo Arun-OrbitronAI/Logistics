@@ -13,8 +13,11 @@ on conflicts. `git status` lists them. Finish the merge.
 - When `main` moved a test the branch also changed, keep one copy, in the
   place `main` chose.
 - Change nothing beyond what the merge needs. Leave `.github/` untouched.
-- Run `npm run check`. When it fails, fix the cause in the merge, or in a
-  commit after it, and run it again until it passes.
+- Run `npm run check -- --skip test:mutation`. When it fails, fix the cause in
+  the merge, or in a commit after it, and run it again until it passes. Leave
+  mutation testing to CI, which runs it on the pushed merge: here it takes
+  longer than one command may run, and before the merge is committed it also
+  grades the lines `main` changed.
 - Commit the merge with `git commit --no-edit`. When the pre-commit hook
   rejects it, fix the work and commit again. The hook stays as it is: no
   `--no-verify`, no edits to `.husky/`, `scripts/pre-commit.sh` or
