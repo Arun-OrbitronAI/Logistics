@@ -8,10 +8,12 @@ import {
   showTab,
   type Tab,
 } from "./document";
+import type { Movable, Drop } from "./drag";
 import { newId } from "./ids";
 import { ChoiceMenu, type MenuChoice } from "./move-menu";
 import {
-  type ItemList,
+  dropTarget,
+  type MovableList,
   STEP_LABELS,
   STEPS,
   stepIndex,
@@ -21,20 +23,36 @@ import {
 type Change = (document: DashboardDocument) => DashboardDocument;
 
 /**
- * What a move needs from the Dashboard: a way to make an edit, and
- * `moved`, which announces it and gives focus back (`useMoveFeedback`).
+ * What a move needs from the Dashboard: a way to make an edit, `moved`,
+ * which announces it and gives focus back, and `say`, which only announces
+ * (`useMoveFeedback`).
  */
 export type MoveActions = {
   edit: (change: Change) => void;
   moved: (text: string, focusKey: string) => void;
+  say: (text: string) => void;
 };
 
 const positionOf = (index: number, count: number) =>
   `position ${index + 1} of ${count}`;
 
+/** What a move within a Placement's own Tab, by step or by drag, says. */
+const placementMoved = (title: string, index: number, count: number) =>
+  `Moved ${title} to ${positionOf(index, count)}.`;
+
+/** What a Tab's move along the tab bar, by step or by drag, says. */
+const tabMoved = (name: string, index: number, count: number) =>
+  `Moved the Tab ${name} to ${positionOf(index, count)}.`;
+
+/** Moves a Placement to `toIndex` on its own Tab. */
+const withinTab =
+  (tab: Tab, placementId: string, toIndex: number): Change =>
+  (current) =>
+    movePlacement(current, { placementId, toTabId: tab.id, toIndex });
+
 /**
- * After each move, gives focus to the moved item and says what happened in a
- * live region. An item is found by its `data-focus-key`; when it is not shown
+ * After each move, gives focus to the moved Movable and says what happened in a
+ * live region. A Movable is found by its `data-focus-key`; when it is not shown
  * (the Product kept another Tab shown), focus goes to the shown Tab's heading.
  */
 export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
@@ -54,14 +72,19 @@ export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
     ].find((element) => element.dataset.focusKey === key);
     (moved ?? shown).focus();
   });
+  const say = (text: string) => {
+    // Stryker disable next-line ArithmeticOperator: any new count is a new key
+    setAnnouncement((last) => ({ text, count: (last?.count ?? 0) + 1 }));
+  };
   return {
     announcement,
-    /** Says `text`, and gives focus to the item named `focusKey`. */
+    /** Says `text`, and gives focus to the Movable named `focusKey`. */
     moved(text: string, focusKey: string) {
       pending.current = focusKey;
-      // Stryker disable next-line ArithmeticOperator: any new count is a new key
-      setAnnouncement((last) => ({ text, count: (last?.count ?? 0) + 1 }));
+      say(text);
     },
+    /** Says `text`, and leaves focus where it is. */
+    say,
   };
 }
 
@@ -105,12 +128,12 @@ const moveKey = (placementId: string) => `move:${placementId}`;
 const copyKey = (placementId: string) => `copy:${placementId}`;
 
 /**
- * *Move earlier*, *later*, *first* and *last* for the item `id` in `list`.
+ * *Move earlier*, *later*, *first* and *last* for the Movable `id` in `list`.
  * `move` gets the index in `ids` to move it to, and where it then is among
  * those shown; a step that goes nowhere is disabled, so is never chosen.
  */
 function stepChoices(
-  list: ItemList,
+  list: MovableList,
   id: string,
   move: (toIndex: number, shownIndex: number) => void
 ): MenuChoice[] {
@@ -130,15 +153,9 @@ function placementStepChoices(at: PlacementAt): MenuChoice[] {
   const { actions, tab, placement, title, shown } = at;
   const list = { ids: tab.placements.map(({ id }) => id), shown };
   return stepChoices(list, placement.id, (toIndex, index) => {
-    actions.edit((current) =>
-      movePlacement(current, {
-        placementId: placement.id,
-        toTabId: tab.id,
-        toIndex,
-      })
-    );
+    actions.edit(withinTab(tab, placement.id, toIndex));
     actions.moved(
-      `Moved ${title} to ${positionOf(index, shown.length)}.`,
+      placementMoved(title, index, shown.length),
       moveKey(placement.id)
     );
   });
@@ -243,10 +260,7 @@ export function TabMoveMenu({
   const choices = stepChoices({ ids, shown: ids }, tab.id, (toIndex, index) => {
     // Clamped by `moveTab`, which leaves the Tab out first.
     actions.edit((current) => moveTab(current, tab.id, toIndex));
-    actions.moved(
-      `Moved the Tab ${tab.name} to ${positionOf(index, ids.length)}.`,
-      tabFocusKey(tab.id)
-    );
+    actions.moved(tabMoved(tab.name, index, ids.length), tabFocusKey(tab.id));
   });
   return (
     <ChoiceMenu
@@ -255,4 +269,41 @@ export function TabMoveMenu({
       choices={choices}
     />
   );
+}
+
+/**
+ * Drops a dragged Placement at `toIndex` among those `shown` on its Tab, as
+ * a Move menu's step does: an edit, and announced. A hidden Placement keeps
+ * its place. Focus stays where dnd-kit leaves it: on the handle, after a
+ * drag by keyboard. A drop where it started changes nothing.
+ */
+export function dropPlacement(
+  { actions, tab }: { actions: MoveActions; tab: Tab },
+  shown: readonly Movable[],
+  { id: placementId, toIndex }: Drop
+) {
+  const ids = tab.placements.map(({ id }) => id);
+  const list = { ids, shown: shown.map(({ id }) => id) };
+  const target = dropTarget(list, placementId, toIndex);
+  if (target === null) return;
+  const { label } = shown[list.shown.indexOf(placementId)];
+  actions.edit(withinTab(tab, placementId, target));
+  actions.say(placementMoved(label, toIndex, shown.length));
+}
+
+/**
+ * Drops a dragged Tab at `toIndex` on the tab bar, as its Move menu does:
+ * an edit, and announced. A drop where it started changes nothing.
+ */
+export function dropTab(
+  actions: MoveActions,
+  document: DashboardDocument,
+  { id: tabId, toIndex }: Drop
+) {
+  const ids = document.tabs.map(({ id }) => id);
+  const target = dropTarget({ ids, shown: ids }, tabId, toIndex);
+  if (target === null) return;
+  const name = document.tabs[ids.indexOf(tabId)].name;
+  actions.edit((current) => moveTab(current, tabId, target));
+  actions.say(tabMoved(name, toIndex, ids.length));
 }

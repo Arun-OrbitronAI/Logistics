@@ -35,7 +35,7 @@
   },
   "scripts": {
     "build": "tsdown && tailwindcss -i src/styles.css -o dist/styles.css --minify && cp src/shadcn.css dist/shadcn.css",
-    "size": "node scripts/bundle-charts.js && size-limit",
+    "size": "node scripts/bundle-charts.js && node scripts/bundle-drag.js && size-limit",
     "check:pack": "node scripts/check-pack.js",
     "prepack": "node scripts/strip-source.ts strip",
     "postpack": "node scripts/strip-source.ts restore"
@@ -51,6 +51,8 @@
     }
   },
   "devDependencies": {
+    "@dnd-kit/dom": "0.5.4",
+    "@dnd-kit/react": "0.5.4",
     "@size-limit/file": "^14.3.0",
     "@tailwindcss/cli": "^4.3.5",
     "fast-check": "^4.11.1",

@@ -104,6 +104,17 @@ moved Placement, or to the Tab's button, and a polite live region says what
 happened. When the Product keeps another Tab shown, focus goes to the shown
 Tab's heading.
 
+In Edit mode each Placement, and each Tab on the tab bar, also has a drag
+handle, _Drag_ and its title. Dragging it with a pointer moves the Placement
+among those the User sees, whatever their sizes, or the Tab along the tab
+bar; a Placement the User may not see keeps its place. The keyboard drags too,
+best-effort: Space picks it up, the arrow keys move it, Space drops it and
+Escape puts it back. The Move menus stay the accessible way to rearrange. A
+drop is saved like any other edit, and the live region says where it went.
+Drag and drop is [dnd-kit](https://dndkit.com) 0.5.4, bundled into the
+package in a chunk loaded only when the User enters Edit mode: a Product does
+not install it, and a Dashboard only looked at never loads it.
+
 ## Base Widgets
 
 `./widgets` has ready-made Widgets. Each factory takes what `defineWidget`

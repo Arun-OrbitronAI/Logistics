@@ -13,9 +13,12 @@ import {
   showTab,
   type Tab,
 } from "./document";
+import { DragHandle, DragLayer, useDragList } from "./drag";
 import { Frame, type PlacementEdit } from "./frame";
 import { newId } from "./ids";
 import {
+  dropPlacement,
+  dropTab,
   type MoveActions,
   MoveAnnouncer,
   PlacementMenus,
@@ -120,8 +123,8 @@ type ShownView = {
 };
 
 /**
- * One Placement's Frame. In Edit mode it offers the Move menu, *Copy to
- * tab*, and removing it.
+ * One Placement's Frame. In Edit mode it is dragged by its handle, and
+ * offers the Move menu, *Copy to tab*, and removing it.
  */
 function PlacementFrame({
   view,
@@ -135,15 +138,17 @@ function PlacementFrame({
   shown: readonly string[];
 }) {
   const { actions } = view;
+  const { title } = widget.meta;
   const edit: PlacementEdit | undefined = view.editing
     ? {
+        handle: <DragHandle label={title} />,
         menus: (
           <PlacementMenus
             actions={actions}
             document={view.document}
             tab={view.tab}
             placement={placement}
-            title={widget.meta.title}
+            title={title}
             shown={shown}
           />
         ),
@@ -168,8 +173,13 @@ function Placements({
   view: ShownView;
   registry: Map<string, RegisteredWidget>;
 }) {
+  const layout = useDragList<HTMLDivElement>();
   const placements = shownPlacements(view.tab, registry);
   const shown = placements.map(({ placement }) => placement.id);
+  const movables = placements.map(({ placement, widget }) => ({
+    id: placement.id,
+    label: widget.meta.title,
+  }));
   if (placements.length === 0) {
     return (
       <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
@@ -181,7 +191,7 @@ function Placements({
   }
   return (
     <div className="ad-layout-container">
-      <div className="ad-layout">
+      <div {...layout.marks} className="ad-layout">
         {placements.map(({ placement, widget }) => (
           <PlacementFrame
             key={placement.id}
@@ -192,6 +202,15 @@ function Placements({
           />
         ))}
       </div>
+      {view.editing && (
+        <DragLayer
+          {...layout.layer}
+          group={view.tab.id}
+          movables={movables}
+          onDrop={(drop) => dropPlacement(view, movables, drop)}
+          say={view.actions.say}
+        />
+      )}
     </div>
   );
 }
@@ -273,6 +292,8 @@ function Toolbar({
         editing={mode.editing}
         onShow={actions.show}
         onAdd={() => actions.edit(addTabAndShow)}
+        onDrop={(drop) => dropTab(actions, document, drop)}
+        say={actions.say}
       />
       {!isFromNewerRelease(document) && (
         <EditButtons
@@ -385,6 +406,7 @@ function useShownTab({
       heading,
     }),
     moved: feedback.moved,
+    say: feedback.say,
   };
   return { mode, tab, heading, actions, announcement: feedback.announcement };
 }

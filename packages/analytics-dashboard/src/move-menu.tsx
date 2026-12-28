@@ -54,7 +54,7 @@ function ChoiceList({
  * and *Copy to tab*. Choosing closes it; where focus goes then is the
  * chooser's to decide. Escape closes it and gives focus back to the button.
  * `focusKey`, if given, names the button, so focus can be given back to it
- * after a move re-renders the item.
+ * after a move re-renders the Movable.
  */
 export function ChoiceMenu({
   text,
@@ -64,7 +64,7 @@ export function ChoiceMenu({
 }: {
   /** What the button shows. */
   text: string;
-  /** What the button and its list are called: names the item. */
+  /** What the button and its list are called: names the Movable. */
   label: string;
   focusKey?: string;
   choices: readonly MenuChoice[];
