@@ -69,6 +69,25 @@ describe("newTabName", () => {
 
     expect(newTabName(document)).toBe("Tab 5");
   });
+
+  it("names a new Tab in the words it is given", () => {
+    const document = addTab(sample(), { id: "c", name: "Onglet 3" });
+
+    expect(newTabName(document, (count) => `Onglet ${count}`)).toBe("Onglet 4");
+  });
+
+  it("names a new Tab as another when the words give every number one name", () => {
+    const document = addTab(sample(), { id: "c", name: "New" });
+
+    expect(newTabName(document, () => "New")).toBe("New");
+  });
+
+  it("tries one more number than there are Tabs before it shares a name", () => {
+    const document = addTab(sample(), { id: "c", name: "Tab 3" });
+    const named = (count: number) => (count < 7 ? "Tab 3" : `Tab ${count}`);
+
+    expect(newTabName(document, named)).toBe("Tab 7");
+  });
 });
 
 type Step =

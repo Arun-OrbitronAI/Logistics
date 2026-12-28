@@ -12,12 +12,14 @@ export type DataTableSort<TKey extends string> = {
   direction: "ascending" | "descending";
 };
 
-const TEXT = new Intl.Collator(undefined, { numeric: true });
-
 /** Numbers by value, then text by its words and the numbers in it. */
-function compare(a: DataTableCell, b: DataTableCell): number {
+function compare(
+  a: DataTableCell,
+  b: DataTableCell,
+  compareText: (a: string, b: string) => number
+): number {
   if (typeof a === "number") return typeof b === "number" ? a - b : -1;
-  return typeof b === "number" ? 1 : TEXT.compare(a, b);
+  return typeof b === "number" ? 1 : compareText(a, b);
 }
 
 /** The next sort when a column's header is pressed. */
@@ -33,6 +35,8 @@ export function nextSort<TKey extends string>(
 export type DataTableView<TKey extends string> = {
   keys: readonly TKey[];
   text: (row: DataTableRow<TKey>, key: TKey) => string;
+  /** Orders two text cells. */
+  compareText: (a: string, b: string) => number;
   filter: string;
   sort: DataTableSort<TKey> | null;
 };
@@ -43,7 +47,7 @@ export type DataTableView<TKey extends string> = {
  */
 export function shownRows<TKey extends string>(
   rows: readonly DataTableRow<TKey>[],
-  { keys, text, filter, sort }: DataTableView<TKey>
+  { keys, text, compareText, filter, sort }: DataTableView<TKey>
 ): number[] {
   const query = filter.trim().toLocaleLowerCase();
   const matching = rows.flatMap((row, index) =>
@@ -54,6 +58,6 @@ export function shownRows<TKey extends string>(
   if (!sort) return matching;
   const order = sort.direction === "ascending" ? 1 : -1;
   return matching.sort(
-    (a, b) => order * compare(rows[a][sort.key], rows[b][sort.key])
+    (a, b) => order * compare(rows[a][sort.key], rows[b][sort.key], compareText)
   );
 }

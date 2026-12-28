@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { useStore } from "zustand";
 import type { Placement } from "./document";
+import { useFormatTime, useMessages } from "./language";
 import type { DashboardStore, PlacementResult } from "./store";
 import { usePlacementData } from "./use-placement-data";
 import { NEAR_VIEWPORT, useInViewport } from "./viewport";
@@ -18,8 +19,6 @@ export function frameState(
   return result.failed ? "error" : "loading";
 }
 
-const TIME = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
-
 function Body({
   state,
   result,
@@ -31,30 +30,33 @@ function Body({
   onRetry: () => void;
   onRenderError: () => void;
 }) {
+  const messages = useMessages();
   if (state === "loading") {
     return (
       <div className="ad:h-full ad:min-h-16 ad:animate-pulse ad:rounded-ad ad:bg-ad-border">
-        <span className="ad:sr-only">Loading…</span>
+        <span className="ad:sr-only">{messages.loadingPlacement}</span>
       </div>
     );
   }
   if (state === "error") {
     return (
       <div className="ad:flex ad:flex-col ad:items-start ad:gap-2">
-        <p className="ad:text-sm">This widget could not load.</p>
+        <p className="ad:text-sm">{messages.placementFailed}</p>
         <button
           type="button"
           onClick={onRetry}
           className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
-          Retry
+          {messages.retry}
         </button>
       </div>
     );
   }
   if (state === "empty") {
     return (
-      <p className="ad:text-sm ad:text-ad-muted-foreground">No data to show.</p>
+      <p className="ad:text-sm ad:text-ad-muted-foreground">
+        {messages.noData}
+      </p>
     );
   }
   const { Component, data } = result.loaded as NonNullable<
@@ -94,6 +96,7 @@ function Header({
   onRefresh: () => void;
   edit?: PlacementEdit;
 }) {
+  const messages = useMessages();
   return (
     <header className="ad:flex ad:flex-wrap ad:items-center ad:gap-2">
       <div className="ad:me-auto ad:flex ad:min-w-0 ad:items-center ad:gap-2">
@@ -107,7 +110,7 @@ function Header({
           type="button"
           onClick={onRefresh}
           disabled={busy}
-          aria-label={`Refresh ${title}`}
+          aria-label={messages.refresh(title)}
           className="ad:rounded-ad ad:px-2 ad:text-sm ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
           ↻
@@ -117,7 +120,7 @@ function Header({
           <button
             type="button"
             onClick={edit.onRemove}
-            aria-label={`Remove ${title}`}
+            aria-label={messages.remove(title)}
             className="ad:rounded-ad ad:px-2 ad:text-sm ad:text-ad-destructive ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
           >
             ✕
@@ -129,15 +132,16 @@ function Header({
 }
 
 function Status({ result }: { result: PlacementResult }) {
+  const messages = useMessages();
+  const formatTime = useFormatTime();
   const stale = result.loaded !== null && result.failed;
   return (
     <footer className="ad:flex ad:flex-wrap ad:gap-x-2 ad:text-xs ad:text-ad-muted-foreground">
-      {stale && <p>Could not refresh: this data may be out of date.</p>}
+      {stale && <p>{messages.stale}</p>}
       {result.refreshedAt !== null && (
         <p>
-          Updated{" "}
           <time dateTime={new Date(result.refreshedAt).toISOString()}>
-            {TIME.format(result.refreshedAt)}
+            {messages.updated(formatTime(result.refreshedAt))}
           </time>
         </p>
       )}

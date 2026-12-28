@@ -1,9 +1,10 @@
 import {
   defineWidget,
   type PlacementSize,
+  useLanguage,
   type Widget,
 } from "@arun-orbitronai/analytics-dashboard";
-import { type BaseWidgetOptions, formatNumber } from "./base";
+import type { BaseWidgetOptions } from "./base";
 
 /** A StatCard's data: one figure, and optionally the one it compares with. */
 export type StatCardData = {
@@ -35,22 +36,24 @@ function change(
 
 /** A Base Widget that shows one figure large, and its change. */
 export function statCardWidget({
-  formatValue = formatNumber,
+  formatValue,
   comparisonLabel,
   defaultSize = STAT_CARD_DEFAULT_SIZE,
   isEmpty = (data) => data.value === null,
   ...definition
 }: StatCardOptions): Widget {
   function StatCard({ data }: { data: StatCardData }) {
+    const { formatNumber } = useLanguage();
+    const format = formatValue ?? formatNumber;
     const { value, previous } = data;
     return (
       <div className="ad:flex ad:flex-col ad:gap-1">
         <p className="ad:text-3xl ad:font-semibold ad:tabular-nums">
-          {value === null ? "—" : formatValue(value)}
+          {value === null ? "—" : format(value)}
         </p>
         {value !== null && previous !== undefined && (
           <p className="ad:text-sm ad:text-ad-muted-foreground">
-            {[change(value, previous, formatValue), comparisonLabel]
+            {[change(value, previous, format), comparisonLabel]
               .filter(Boolean)
               .join(" ")}
           </p>

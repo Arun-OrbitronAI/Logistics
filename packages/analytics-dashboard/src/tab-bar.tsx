@@ -1,19 +1,15 @@
 import { type FormEvent, type ReactNode, useId } from "react";
 import { DeleteTab } from "./delete-tab";
 import { normalizeTabName, type Tab } from "./document";
+import { useMessages } from "./language";
 import {
   DragHandle,
   DragLayer,
   type Drop,
-  type Movable,
+  tabWords,
   useDragList,
 } from "./drag";
 import { tabFocusKey } from "./rearrange";
-
-/** A Tab as a Movable, named as the Dashboard's live region says it. */
-function movableTab({ id, name }: Tab): Movable {
-  return { id, label: `the Tab ${name}` };
-}
 
 /** One Tab on the tab bar: in Edit mode, with the handle it is dragged by. */
 function TabItem({
@@ -27,9 +23,10 @@ function TabItem({
   editing: boolean;
   onShow: (tabId: string) => void;
 }) {
+  const messages = useMessages();
   return (
     <li data-movable={tab.id} className="ad:flex ad:items-center">
-      {editing && <DragHandle label={`tab ${tab.name}`} />}
+      {editing && <DragHandle label={messages.dragTab(tab.name)} />}
       <button
         type="button"
         aria-current={shown ? "page" : undefined}
@@ -45,6 +42,7 @@ function TabItem({
 
 /** *Add tab*, at the end of the tab bar in Edit mode. */
 function AddTab({ onAdd }: { onAdd: () => void }) {
+  const messages = useMessages();
   return (
     <li>
       <button
@@ -52,7 +50,7 @@ function AddTab({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        Add tab
+        {messages.addTab}
       </button>
     </li>
   );
@@ -81,9 +79,10 @@ export function TabBar({
   /** Says what a drag does, in the Dashboard's live region. */
   say: (text: string) => void;
 }) {
+  const messages = useMessages();
   const bar = useDragList<HTMLUListElement>();
   return (
-    <nav aria-label="Tabs">
+    <nav aria-label={messages.tabs}>
       <ul
         {...bar.marks}
         className="ad:flex ad:flex-wrap ad:items-center ad:gap-1"
@@ -103,7 +102,8 @@ export function TabBar({
         <DragLayer
           {...bar.layer}
           group="tabs"
-          movables={tabs.map(movableTab)}
+          movables={tabs}
+          words={tabWords(messages)}
           onDrop={onDrop}
           say={say}
         />
@@ -114,18 +114,19 @@ export function TabBar({
 
 /** The Tab name field: it refuses a name of spaces alone. */
 function TabNameField({ name }: { name: string }) {
+  const messages = useMessages();
   const nameId = useId();
   return (
     <>
       <label htmlFor={nameId} className="ad:text-sm">
-        Tab name
+        {messages.tabName}
       </label>
       <input
         id={nameId}
         name="name"
         required
         pattern=".*\S.*"
-        title="A Tab name cannot be only spaces."
+        title={messages.tabNameBlank}
         defaultValue={name}
         className="ad:rounded-ad ad:border ad:border-ad-input ad:bg-ad-background ad:px-2 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       />
@@ -153,6 +154,7 @@ export function TabSettings({
   onDelete: () => void;
   move: ReactNode;
 }) {
+  const messages = useMessages();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const field = event.currentTarget.elements.namedItem(
@@ -164,7 +166,7 @@ export function TabSettings({
   return (
     <form
       onSubmit={submit}
-      aria-label="Tab settings"
+      aria-label={messages.tabSettings}
       className="ad:mb-4 ad:flex ad:flex-wrap ad:items-center ad:gap-2"
     >
       <TabNameField name={tab.name} />
@@ -172,7 +174,7 @@ export function TabSettings({
         type="submit"
         className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        Rename
+        {messages.rename}
       </button>
       {move}
       <DeleteTab tab={tab} canDelete={canDelete} onDelete={onDelete} />

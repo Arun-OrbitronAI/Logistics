@@ -13,9 +13,16 @@ import {
   showTab,
   type Tab,
 } from "./document";
-import { DragHandle, DragLayer, useDragList } from "./drag";
+import {
+  DragHandle,
+  DragLayer,
+  type Movable,
+  placementWords,
+  useDragList,
+} from "./drag";
 import { Frame, type PlacementEdit } from "./frame";
 import { newId } from "./ids";
+import { useMessages } from "./language";
 import {
   dropPlacement,
   dropTab,
@@ -31,11 +38,16 @@ import type { DashboardStore } from "./store";
 import { TabBar, TabSettings } from "./tab-bar";
 import type { RegisteredWidget } from "./widget";
 
-/** Adds a Tab and shows it. */
-function addTabAndShow(document: DashboardDocument): DashboardDocument {
-  const id = newId();
-  return showTab(addTab(document, { id, name: newTabName(document) }), id);
-}
+/** Adds a Tab, named by `nameFor`, and shows it. */
+const addTabAndShow =
+  (nameFor: (count: number) => string) =>
+  (document: DashboardDocument): DashboardDocument => {
+    const id = newId();
+    return showTab(
+      addTab(document, { id, name: newTabName(document, nameFor) }),
+      id
+    );
+  };
 
 /** Appends a new Placement of each Widget, at its default size, to a Tab. */
 const addWidgets =
@@ -137,11 +149,12 @@ function PlacementFrame({
   widget: RegisteredWidget;
   shown: readonly string[];
 }) {
+  const messages = useMessages();
   const { actions } = view;
   const { title } = widget.meta;
   const edit: PlacementEdit | undefined = view.editing
     ? {
-        handle: <DragHandle label={title} />,
+        handle: <DragHandle label={messages.dragWidget(title)} />,
         menus: (
           <PlacementMenus
             actions={actions}
@@ -166,6 +179,15 @@ function PlacementFrame({
   );
 }
 
+/** A shown Placement as a Movable, named by its Widget's title. */
+const movablePlacement = ({
+  placement,
+  widget,
+}: ReturnType<typeof shownPlacements>[number]): Movable => ({
+  id: placement.id,
+  name: widget.meta.title,
+});
+
 function Placements({
   view,
   registry,
@@ -173,18 +195,16 @@ function Placements({
   view: ShownView;
   registry: Map<string, RegisteredWidget>;
 }) {
+  const messages = useMessages();
   const layout = useDragList<HTMLDivElement>();
   const placements = shownPlacements(view.tab, registry);
   const shown = placements.map(({ placement }) => placement.id);
-  const movables = placements.map(({ placement, widget }) => ({
-    id: placement.id,
-    label: widget.meta.title,
-  }));
+  const movables = placements.map(movablePlacement);
   if (placements.length === 0) {
     return (
       <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
         <p className="ad:text-sm ad:text-ad-muted-foreground">
-          No widgets yet.
+          {messages.noPlacements}
         </p>
       </div>
     );
@@ -207,7 +227,10 @@ function Placements({
           {...layout.layer}
           group={view.tab.id}
           movables={movables}
-          onDrop={(drop) => dropPlacement(view, movables, drop)}
+          onDrop={(drop) =>
+            dropPlacement({ ...view, messages }, movables, drop)
+          }
+          words={placementWords(messages)}
           say={view.actions.say}
         />
       )}
@@ -227,6 +250,7 @@ function EditButtons({
   onAddWidgets: () => void;
   onToggle: () => void;
 }) {
+  const messages = useMessages();
   return (
     <div className="ad:flex ad:gap-2">
       {editing && (
@@ -236,7 +260,7 @@ function EditButtons({
           onClick={onAddWidgets}
           className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
-          Add widgets
+          {messages.addWidgets}
         </button>
       )}
       <button
@@ -244,7 +268,7 @@ function EditButtons({
         onClick={onToggle}
         className="ad:rounded-ad ad:bg-ad-primary ad:px-3 ad:py-1 ad:text-sm ad:text-ad-primary-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        {editing ? "Done" : "Customize"}
+        {editing ? messages.done : messages.customize}
       </button>
     </div>
   );
@@ -284,6 +308,7 @@ function Toolbar({
   tab: Tab;
   mode: ReturnType<typeof useEditMode>;
 }) {
+  const messages = useMessages();
   return (
     <div className="ad:mb-4 ad:flex ad:flex-wrap ad:items-center ad:justify-between ad:gap-2">
       <TabBar
@@ -291,8 +316,8 @@ function Toolbar({
         shownId={tab.id}
         editing={mode.editing}
         onShow={actions.show}
-        onAdd={() => actions.edit(addTabAndShow)}
-        onDrop={(drop) => dropTab(actions, document, drop)}
+        onAdd={() => actions.edit(addTabAndShow(messages.newTabName))}
+        onDrop={(drop) => dropTab({ actions, document, messages }, drop)}
         say={actions.say}
       />
       {!isFromNewerRelease(document) && (

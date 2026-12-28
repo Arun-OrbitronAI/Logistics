@@ -230,3 +230,12 @@ describe("a Product that leaves the Tab to the Dashboard", () => {
     expect(shown()).toBe("Orders");
   });
 });
+
+describe("an activeTabId that names no Tab", () => {
+  it("shows the first Tab, and leaves the Product's id as it is", async () => {
+    const { asked } = await renderBound("deleted-elsewhere");
+
+    expect(shown()).toBe("Overview");
+    expect(asked).toEqual([]);
+  });
+});

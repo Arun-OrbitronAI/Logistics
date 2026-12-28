@@ -9,13 +9,6 @@ export type Step = "earlier" | "later" | "first" | "last";
 
 export const STEPS: readonly Step[] = ["earlier", "later", "first", "last"];
 
-export const STEP_LABELS: Record<Step, string> = {
-  earlier: "Move earlier",
-  later: "Move later",
-  first: "Move first",
-  last: "Move last",
-};
-
 /**
  * A Movable's list: every id in it, `ids`, and those the User sees, `shown`. A
  * hidden Movable (a Placement of a Widget the User may not see) keeps its place.

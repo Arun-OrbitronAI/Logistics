@@ -120,7 +120,7 @@ not install it, and a Dashboard only looked at never loads it.
 `./widgets` has ready-made Widgets. Each factory takes what `defineWidget`
 takes except `loadComponent`, which it supplies; `defaultSize` is optional.
 Each takes one `formatValue`, which formats every number it shows (by default,
-`Intl.NumberFormat`).
+as the Dashboard's `locale` writes it).
 
 ```tsx
 import {
@@ -159,7 +159,8 @@ followed by `comparisonLabel`. A DataTable's `formatValue` is told the
 column's key; text cells show as they are. Its User sorts by any column
 (ascending, then descending; numbers by value, before any text) and narrows
 the rows with one text filter that matches any shown cell, whatever its case.
-Every row shows: there is no pagination. `filterLabel` and `noMatchLabel` replace its two strings. A
+Every row shows: there is no pagination. `filterLabel` and `noMatchLabel` replace its two strings (by default, those
+of `messages`). A
 Product's own `isEmpty` replaces either default.
 
 ### Charts
@@ -224,6 +225,42 @@ package's interface.
 `styles.css` is one precompiled stylesheet. Its utilities carry the `ad:`
 prefix and its reset applies only inside the framework root, so it neither
 styles nor is broken by the Product's own CSS.
+
+## Language
+
+The framework's own text is in English. Pass `messages` to give any of it in
+the Product's language: an object of type `Messages`, whose keys are each a
+string, or a function of what the text names (`confirmDeleteTab`, `newTabName`,
+`refresh`, `remove`, `updated`), so a translation puts that where its language
+does. A key not given stays English. The Base Widgets' default labels are in
+`messages` too (`showTable`, `category`, `filterRows`, `noRowsMatch`); a label
+given to a Base Widget when it is registered wins. A Widget's title and
+description, and the labels of its columns and Series, are the Product's.
+
+```tsx
+import type { Messages } from "@arun-orbitronai/analytics-dashboard";
+
+const french: Partial<Messages> = {
+  customize: "Personnaliser",
+  newTabName: (count) => `Onglet ${count}`,
+  updated: (time) => `Mis à jour à ${time}`,
+};
+
+<Dashboard
+  widgets={widgets}
+  adapter={adapter}
+  messages={french}
+  locale="fr-FR"
+/>;
+```
+
+`locale`, a BCP 47 language tag, is set as the framework root's `lang`. It
+formats when each Placement last refreshed and every number a Base Widget
+shows without a `formatValue`, and orders a DataTable's text. Without it the
+root takes the page's language, and times and numbers the runtime's format.
+
+A Product's own Widget reads the same language with `useLanguage()`, in its
+component: `messages`, `formatNumber`, `formatTime` and `compareText`.
 
 ## Saving
 

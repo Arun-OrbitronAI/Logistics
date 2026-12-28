@@ -10,11 +10,13 @@ import {
 } from "./document";
 import type { Movable, Drop } from "./drag";
 import { newId } from "./ids";
+import { useMessages } from "./language";
+import type { Messages } from "./messages";
 import { ChoiceMenu, type MenuChoice } from "./move-menu";
 import {
   dropTarget,
   type MovableList,
-  STEP_LABELS,
+  type Step,
   STEPS,
   stepIndex,
   stepTarget,
@@ -33,16 +35,13 @@ export type MoveActions = {
   say: (text: string) => void;
 };
 
-const positionOf = (index: number, count: number) =>
-  `position ${index + 1} of ${count}`;
-
-/** What a move within a Placement's own Tab, by step or by drag, says. */
-const placementMoved = (title: string, index: number, count: number) =>
-  `Moved ${title} to ${positionOf(index, count)}.`;
-
-/** What a Tab's move along the tab bar, by step or by drag, says. */
-const tabMoved = (name: string, index: number, count: number) =>
-  `Moved the Tab ${name} to ${positionOf(index, count)}.`;
+/** The words of each step in a Move menu. */
+const stepLabels = (messages: Messages): Record<Step, string> => ({
+  earlier: messages.moveEarlier,
+  later: messages.moveLater,
+  first: messages.moveFirst,
+  last: messages.moveLast,
+});
 
 /** Moves a Placement to `toIndex` on its own Tab. */
 const withinTab =
@@ -116,6 +115,7 @@ export const tabFocusKey = (tabId: string) => `tab:${tabId}`;
 /** A Placement, where it is, and what the User sees of its Tab. */
 type PlacementAt = {
   actions: MoveActions;
+  messages: Messages;
   document: DashboardDocument;
   tab: Tab;
   placement: Placement;
@@ -133,15 +133,15 @@ const copyKey = (placementId: string) => `copy:${placementId}`;
  * those shown; a step that goes nowhere is disabled, so is never chosen.
  */
 function stepChoices(
-  list: MovableList,
-  id: string,
+  { list, id, messages }: { list: MovableList; id: string; messages: Messages },
   move: (toIndex: number, shownIndex: number) => void
 ): MenuChoice[] {
+  const labels = stepLabels(messages);
   return STEPS.map((step) => {
     const toIndex = stepTarget(list, id, step);
     return {
       key: step,
-      label: STEP_LABELS[step],
+      label: labels[step],
       disabled: toIndex === null,
       onSelect: () => move(toIndex as number, stepIndex(list.shown, id, step)),
     };
@@ -150,13 +150,14 @@ function stepChoices(
 
 /** The steps within the Placement's Tab. */
 function placementStepChoices(at: PlacementAt): MenuChoice[] {
-  const { actions, tab, placement, title, shown } = at;
+  const { actions, messages, tab, placement, title, shown } = at;
   const list = { ids: tab.placements.map(({ id }) => id), shown };
-  return stepChoices(list, placement.id, (toIndex, index) => {
-    actions.edit(withinTab(tab, placement.id, toIndex));
+  const { id } = placement;
+  return stepChoices({ list, id, messages }, (toIndex, index) => {
+    actions.edit(withinTab(tab, id, toIndex));
     actions.moved(
-      placementMoved(title, index, shown.length),
-      moveKey(placement.id)
+      messages.placementMoved(title, index + 1, shown.length),
+      moveKey(id)
     );
   });
 }
@@ -167,10 +168,10 @@ const otherTabs = ({ document, tab }: PlacementAt) =>
 
 /** *Move to* each other Tab: to its end, which is then shown. */
 function toTabChoices(at: PlacementAt): MenuChoice[] {
-  const { actions, placement, title } = at;
+  const { actions, messages, placement, title } = at;
   return otherTabs(at).map((other) => ({
     key: other.id,
-    label: `Move to ${other.name}`,
+    label: messages.moveTo(other.name),
     onSelect() {
       actions.edit((current) =>
         showTab(
@@ -183,7 +184,7 @@ function toTabChoices(at: PlacementAt): MenuChoice[] {
         )
       );
       actions.moved(
-        `Moved ${title} to the Tab ${other.name}.`,
+        messages.placementMovedToTab(title, other.name),
         moveKey(placement.id)
       );
     },
@@ -192,10 +193,10 @@ function toTabChoices(at: PlacementAt): MenuChoice[] {
 
 /** *Copy to* each other Tab: a new Placement of the same Widget, at its end. */
 function copyChoices(at: PlacementAt): MenuChoice[] {
-  const { actions, placement, title } = at;
+  const { actions, messages, placement, title } = at;
   return otherTabs(at).map((other) => ({
     key: other.id,
-    label: `Copy to ${other.name}`,
+    label: messages.copyTo(other.name),
     onSelect() {
       const copyId = newId();
       actions.edit((current) =>
@@ -206,7 +207,7 @@ function copyChoices(at: PlacementAt): MenuChoice[] {
         })
       );
       actions.moved(
-        `Copied ${title} to the Tab ${other.name}.`,
+        messages.placementCopied(title, other.name),
         copyKey(placement.id)
       );
     },
@@ -220,21 +221,23 @@ function copyChoices(at: PlacementAt): MenuChoice[] {
  * another Tab is followed there, so focus can return to it. *Copy to tab*
  * shows only when there is another Tab.
  */
-export function PlacementMenus(at: PlacementAt) {
+export function PlacementMenus(shownAt: Omit<PlacementAt, "messages">) {
+  const messages = useMessages();
+  const at = { ...shownAt, messages };
   const { placement, title } = at;
   const copies = copyChoices(at);
   return (
     <>
       <ChoiceMenu
-        text="Move"
-        label={`Move ${title}`}
+        text={messages.move}
+        label={messages.moveWidget(title)}
         focusKey={moveKey(placement.id)}
         choices={[...placementStepChoices(at), ...toTabChoices(at)]}
       />
       {copies.length > 0 && (
         <ChoiceMenu
-          text="Copy to tab"
-          label={`Copy to tab: ${title}`}
+          text={messages.copyToTab}
+          label={messages.copyWidget(title)}
           focusKey={copyKey(placement.id)}
           choices={copies}
         />
@@ -256,16 +259,22 @@ export function TabMoveMenu({
   document: DashboardDocument;
   tab: Tab;
 }) {
+  const messages = useMessages();
   const ids = document.tabs.map(({ id }) => id);
-  const choices = stepChoices({ ids, shown: ids }, tab.id, (toIndex, index) => {
+  const list = { ids, shown: ids };
+  const at = { list, id: tab.id, messages };
+  const choices = stepChoices(at, (toIndex, index) => {
     // Clamped by `moveTab`, which leaves the Tab out first.
     actions.edit((current) => moveTab(current, tab.id, toIndex));
-    actions.moved(tabMoved(tab.name, index, ids.length), tabFocusKey(tab.id));
+    actions.moved(
+      messages.tabMoved(tab.name, index + 1, ids.length),
+      tabFocusKey(tab.id)
+    );
   });
   return (
     <ChoiceMenu
-      text="Move tab"
-      label={`Move tab ${tab.name}`}
+      text={messages.moveTab}
+      label={messages.moveTabNamed(tab.name)}
       choices={choices}
     />
   );
@@ -278,7 +287,11 @@ export function TabMoveMenu({
  * drag by keyboard. A drop where it started changes nothing.
  */
 export function dropPlacement(
-  { actions, tab }: { actions: MoveActions; tab: Tab },
+  {
+    actions,
+    messages,
+    tab,
+  }: { actions: MoveActions; messages: Messages; tab: Tab },
   shown: readonly Movable[],
   { id: placementId, toIndex }: Drop
 ) {
@@ -286,9 +299,9 @@ export function dropPlacement(
   const list = { ids, shown: shown.map(({ id }) => id) };
   const target = dropTarget(list, placementId, toIndex);
   if (target === null) return;
-  const { label } = shown[list.shown.indexOf(placementId)];
+  const { name } = shown[list.shown.indexOf(placementId)];
   actions.edit(withinTab(tab, placementId, target));
-  actions.say(placementMoved(label, toIndex, shown.length));
+  actions.say(messages.placementMoved(name, toIndex + 1, shown.length));
 }
 
 /**
@@ -296,8 +309,15 @@ export function dropPlacement(
  * an edit, and announced. A drop where it started changes nothing.
  */
 export function dropTab(
-  actions: MoveActions,
-  document: DashboardDocument,
+  {
+    actions,
+    document,
+    messages,
+  }: {
+    actions: MoveActions;
+    document: DashboardDocument;
+    messages: Messages;
+  },
   { id: tabId, toIndex }: Drop
 ) {
   const ids = document.tabs.map(({ id }) => id);
@@ -305,5 +325,5 @@ export function dropTab(
   if (target === null) return;
   const name = document.tabs[ids.indexOf(tabId)].name;
   actions.edit((current) => moveTab(current, tabId, target));
-  actions.say(tabMoved(name, toIndex, ids.length));
+  actions.say(messages.tabMoved(name, toIndex + 1, ids.length));
 }

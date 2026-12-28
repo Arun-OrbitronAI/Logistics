@@ -1,7 +1,24 @@
 import { lazy, type RefObject, Suspense, useRef, useState } from "react";
+import type { Messages } from "./messages";
 
 /** One Movable that can be dragged: its id, and its name for a screen reader. */
-export type Movable = { id: string; label: string };
+export type Movable = { id: string; name: string };
+
+/** What a drag says of the Movable it names, from the Dashboard's `messages`. */
+export type DragWords = {
+  pickedUp: (name: string) => string;
+  putBack: (name: string) => string;
+};
+
+export const placementWords = (messages: Messages): DragWords => ({
+  pickedUp: messages.placementPickedUp,
+  putBack: messages.placementPutBack,
+});
+
+export const tabWords = (messages: Messages): DragWords => ({
+  pickedUp: messages.tabPickedUp,
+  putBack: messages.tabPutBack,
+});
 
 /** A drop: the dropped Movable's id, and where it then is among the Movables. */
 export type Drop = { id: string; toIndex: number };
@@ -15,6 +32,7 @@ export type DragLayerProps = {
   movables: readonly Movable[];
   /** Told of each drop somewhere new. */
   onDrop: (drop: Drop) => void;
+  words: DragWords;
   /** Says what a drag does, in the Dashboard's live region. */
   say: (text: string) => void;
   /** Told whether the Movables can be dragged now: dnd-kit has loaded. */
@@ -55,12 +73,12 @@ export function DragLayer(props: DragLayerProps) {
   );
 }
 
-/** The button a Movable is dragged by, named for the Movable. */
+/** The button a Movable is dragged by; `label` names the Movable. */
 export function DragHandle({ label }: { label: string }) {
   return (
     <button
       type="button"
-      aria-label={`Drag ${label}`}
+      aria-label={label}
       data-drag-handle=""
       className="ad:cursor-grab ad:touch-none ad:rounded-ad ad:p-1 ad:text-ad-muted-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
     >

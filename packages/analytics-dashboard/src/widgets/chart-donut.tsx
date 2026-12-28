@@ -1,15 +1,19 @@
 import { Pie, PieChart } from "recharts";
-import type { Chart } from "./chart";
+import type { RegisteredChart } from "./chart";
 import {
   ChartContainer,
   legendAndTooltip,
   seriesCells,
+  useChart,
 } from "./chart-container";
 import type { DonutChartData } from "./charts";
 
 /** A DonutChart's component: a ring with a slice per Series. */
-export function donutChart<TKey extends string>(chart: Chart<TKey>) {
+export function donutChart<TKey extends string>(
+  registered: RegisteredChart<TKey>
+) {
   return function DonutChartShown({ data }: { data: DonutChartData<TKey> }) {
+    const chart = useChart(registered);
     const slices = chart.series.map((series) => ({
       label: series.label,
       value: data.values[series.key],

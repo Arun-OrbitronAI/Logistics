@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import type { Tab } from "./document";
+import { useMessages } from "./language";
 import { focusOnMount, Modal } from "./modal";
 
 /** Asks before a Tab and its Placements go: the autosave makes it final. */
@@ -12,16 +13,17 @@ function ConfirmDelete({
   onDelete: () => void;
   onCancel: () => void;
 }) {
+  const messages = useMessages();
   const descriptionId = useId();
   return (
     <Modal
-      title={`Delete the Tab “${tab.name}”?`}
+      title={messages.confirmDeleteTab(tab.name)}
       alert
       describedBy={descriptionId}
       onClose={onCancel}
     >
       <p id={descriptionId} className="ad:text-sm">
-        The Tab and every Widget on it are removed. This cannot be undone.
+        {messages.deleteTabWarning}
       </p>
       <div className="ad:flex ad:flex-wrap ad:gap-2">
         <button
@@ -29,7 +31,7 @@ function ConfirmDelete({
           onClick={onDelete}
           className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:text-ad-destructive ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
-          Delete
+          {messages.delete}
         </button>
         <button
           ref={focusOnMount}
@@ -37,7 +39,7 @@ function ConfirmDelete({
           onClick={onCancel}
           className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
-          Cancel
+          {messages.cancel}
         </button>
       </div>
     </Modal>
@@ -57,6 +59,7 @@ export function DeleteTab({
   canDelete: boolean;
   onDelete: () => void;
 }) {
+  const messages = useMessages();
   const hintId = useId();
   const [confirming, setConfirming] = useState(false);
   const deleteButton = useRef<HTMLButtonElement>(null);
@@ -75,11 +78,11 @@ export function DeleteTab({
         aria-describedby={canDelete ? undefined : hintId}
         className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:text-ad-destructive ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
       >
-        Delete tab
+        {messages.deleteTab}
       </button>
       {!canDelete && (
         <p id={hintId} className="ad:text-xs ad:text-ad-muted-foreground">
-          A Dashboard keeps at least one Tab.
+          {messages.keepsOneTab}
         </p>
       )}
       {confirming && (

@@ -1,11 +1,7 @@
 import { useId } from "react";
+import { useMessages } from "./language";
 import { focusOnMount, Modal } from "./modal";
 import type { Conflict } from "./store";
-
-const SAVED_ELSEWHERE =
-  "It was saved in another place while you were editing it here. Choose which to keep.";
-const DELETED_ELSEWHERE =
-  "It was deleted in another place while you were editing it here. Keep yours to save it again.";
 
 /**
  * Asks the User which Dashboard document to keep when a save was refused for
@@ -21,15 +17,12 @@ export function ConflictDialog({
   onUseStored: () => void;
   onKeepMine: () => void;
 }) {
+  const messages = useMessages();
   const descriptionId = useId();
   return (
-    <Modal
-      title="Your Dashboard changed somewhere else"
-      alert
-      describedBy={descriptionId}
-    >
+    <Modal title={messages.conflict} alert describedBy={descriptionId}>
       <p id={descriptionId} className="ad:text-sm">
-        {conflict.stored ? SAVED_ELSEWHERE : DELETED_ELSEWHERE}
+        {conflict.stored ? messages.savedElsewhere : messages.deletedElsewhere}
       </p>
       <div className="ad:flex ad:flex-wrap ad:gap-2">
         {conflict.document && (
@@ -38,7 +31,7 @@ export function ConflictDialog({
             className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
             onClick={onUseStored}
           >
-            Use the saved Dashboard
+            {messages.useStored}
           </button>
         )}
         <button
@@ -47,7 +40,7 @@ export function ConflictDialog({
           className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
           onClick={onKeepMine}
         >
-          Keep mine
+          {messages.keepMine}
         </button>
       </div>
     </Modal>
