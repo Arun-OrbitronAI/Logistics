@@ -7,9 +7,9 @@ becomes one Template Tab, which follows its Template until the User edits it:
 a Tab of their own still receives updates to the Template Tabs they left alone
 (FR-13). A Template Tab carries its Template's id and revision until the User's
 first edit to it (adding, removing, reordering or moving a Placement, renaming
-the Tab). That edit, or deleting the Tab, drops the link and makes it an
-ordinary Tab, and settles the Template: its id is recorded in the Dashboard
-document (ADR 0008) so the Template never comes back as a new Tab.
+the Tab). That edit, or deleting the Tab, makes it an ordinary Tab that no
+longer follows the Template, and settles the Template: the Dashboard document
+(ADR 0008) records it, so the Template never comes back as a new Tab.
 
 On every load a Template Tab is rebuilt in place when its Template's revision
 changes, and removed when its Template leaves the User's list: a Template Tab
@@ -47,10 +47,29 @@ document's active Tab is the one they edited.
 
 ## Consequences
 
-- The Dashboard document of ADR 0008 gains `template: { id, revision }` on a
-  Template Tab and `settledTemplateIds` on the Dashboard, at `schemaVersion: 1`.
+- The Dashboard document of ADR 0008 links a Template Tab to its Template
+  with `templateId` and `templateRevision`, and says with `edited` whether its
+  User has edited it; the Dashboard gains `settledTemplateIds`, for the
+  Templates whose Tab the User deleted (an edited Tab settles its Template by
+  keeping its link). Both new fields are optional, so documents saved before
+  them still read, at `schemaVersion: 1`.
 - Applying a Template update never writes on its own; it reaches storage with
-  the User's next edit, so it adds no conflicts to ADR 0008's compare-and-set.
+  the User's next save (an edit, or a Tab chosen on a Dashboard already
+  saved), so it adds no conflicts to ADR 0008's compare-and-set.
 - A Role lost and then regained brings its Tabs back, because removing a
   Template Tab does not settle its Template. A Tab the User deleted never
   returns.
+
+## Amendments
+
+- 2026-12-27, PR #73: choosing which Tab to show is not an edit, and an edit
+  made while the Product decides the Tab is made with that Tab active. The
+  first version of this ADR did not say what a Tab choice was.
+- 2026-12-27, PR #78: the Dashboard document links a Template Tab with the
+  flat fields `templateId`, `templateRevision` and `edited`, where this ADR
+  first said `template: { id, revision }`. The document model had shipped
+  `templateId` and `edited` on every Tab before Templates were built, so the
+  flat shape reads every document already saved, and the nested one would
+  have needed a migration. The package is not published yet (`0.x`, ADR
+  0013), so `schemaVersion` stays 1. `Template.revision` is a **Template
+  revision** (GLOSSARY.md), not the Revision of ADR 0008.

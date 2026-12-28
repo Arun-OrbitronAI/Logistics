@@ -101,6 +101,18 @@ A **Tab** built from a **Template** that its **User** has not edited, and so
 still follows that **Template**.
 _Avoid_: Untouched Tab, linked Tab
 
+**Template revision**:
+The marker a **Product** gives a **Template** and changes whenever it changes
+the **Template**, so the **Template Tabs** built from the older one are
+rebuilt. It is not a **Revision**: that one comes from storage and belongs to
+a saved **Dashboard document**.
+_Avoid_: Template version, edition
+
+**Settled Template**:
+A **Template** whose **Template Tab** its **User** has edited or deleted, so
+it never comes back to their **Dashboard** as a new **Tab** (ADR 0009).
+_Avoid_: Dismissed Template, hidden Template
+
 **Frame**:
 What the framework draws around each **Placement**: its title, its loading,
 empty, error and stale states, when it last refreshed, and its menu. The
@@ -126,5 +138,6 @@ _Avoid_: Layout JSON, config, state
 
 **Revision**:
 The opaque marker a **Product**'s storage gives each saved **Dashboard
-document**, so a save based on an older one is refused.
+document**, so a save based on an older one is refused. A **Template** has a
+marker of its own, its **Template revision**.
 _Avoid_: Version, etag

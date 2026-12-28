@@ -1,6 +1,5 @@
 import { Autosave } from "./autosave";
-import { createDocument, type DashboardDocument, showTab } from "./document";
-import { newId } from "./ids";
+import { type DashboardDocument, showTab } from "./document";
 import type { PersistenceAdapter, StoredDocument } from "./persistence";
 import {
   isFromNewerRelease,
@@ -8,20 +7,33 @@ import {
   readNewerDocument,
 } from "./read-document";
 import { createDashboardStore } from "./store";
+import {
+  documentFromTemplates,
+  mergeTemplates,
+  type Template,
+} from "./templates";
+
+/** Answers the User's Templates; a Product without Templates has none. */
+export type LoadTemplates = () => Promise<readonly Template[]>;
+
+const noTemplates: LoadTemplates = async () => [];
 
 /**
  * The document to show and the Revision it was saved at, or `null` when what
- * is stored cannot be read. A first Dashboard is not saved until its User
- * edits it (ADR 0009), so it has no Revision. A document a newer release saved
- * is shown read-only (ADR 0008).
+ * is stored cannot be read. A first Dashboard is built from the User's
+ * Templates and not saved until its User edits it (ADR 0009), so it has no
+ * Revision. A saved one is brought up to the current Templates, which is
+ * saved only with what the User next saves: an edit, or a Tab chosen. A
+ * document a newer release saved is shown read-only, as it is (ADR 0008).
  */
-function read(stored: StoredDocument | null) {
+function read(stored: StoredDocument | null, templates: readonly Template[]) {
   if (!stored) {
-    const document = createDocument({ id: newId(), name: "Overview" });
-    return { document, revision: null };
+    return { document: documentFromTemplates(templates), revision: null };
   }
-  const document =
-    readDocument(stored.document) ?? readNewerDocument(stored.document);
+  const current = readDocument(stored.document);
+  const document = current
+    ? mergeTemplates(current, templates)
+    : readNewerDocument(stored.document);
   return document && { document, revision: stored.revision };
 }
 
@@ -36,15 +48,30 @@ export class DashboardSession {
   readonly store = createDashboardStore();
   #autosave: Autosave | null = null;
   #loading = false;
+  /** The Templates read with the document, for the one a conflict brings. */
+  // Stryker disable next-line ArrayDeclaration: `#load` sets it before any save, so before any conflict
+  #templates: readonly Template[] = [];
 
-  constructor(private readonly adapter: PersistenceAdapter) {}
+  constructor(
+    private readonly adapter: PersistenceAdapter,
+    private readonly loadTemplates: LoadTemplates = noTemplates
+  ) {}
 
   async #load() {
     this.#loading = true;
     const { store } = this;
     store.setState({ loadFailed: false });
-    // Stryker disable next-line ArrowFunction: null and undefined both fail
-    const loaded = await this.adapter.load().then(read, () => null);
+    const loaded = await Promise.all([
+      this.adapter.load(),
+      this.loadTemplates(),
+    ]).then(
+      ([stored, templates]) => {
+        this.#templates = templates;
+        return read(stored, templates);
+      },
+      // Stryker disable next-line ArrowFunction: null and undefined both fail
+      () => null
+    );
     this.#loading = false;
     if (!loaded) {
       store.setState({ loadFailed: true });
@@ -56,11 +83,21 @@ export class DashboardSession {
         store.setState({
           conflict: {
             stored,
-            document: stored && readDocument(stored.document),
+            document: this.#readStored(stored),
           },
         }),
     });
     store.setState({ document: loaded.document });
+  }
+
+  /**
+   * The stored document a conflict offers, brought up to the Templates read
+   * with the document, as a load would bring it (ADR 0009); `null` when it
+   * cannot be read.
+   */
+  #readStored(stored: StoredDocument | null) {
+    const document = stored && readDocument(stored.document);
+    return document && mergeTemplates(document, this.#templates);
   }
 
   #resolve(

@@ -13,6 +13,7 @@ export {
   StaleRevisionError,
   type StoredDocument,
 } from "./persistence";
+export type { Template } from "./templates";
 export {
   defineWidget,
   type FetchContext,
