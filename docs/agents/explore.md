@@ -34,8 +34,9 @@ for them, and its tests say what each reading means.
 
 - No uncaught exception, no unhandled rejection, nothing logged at error
   level (Bombadil's defaults).
-- No page answers 5xx. Bombadil's own `noHttpErrorCodes` is left out: the
-  host answers 400, 403 and 404 on purpose.
+- No page and no fetch it makes answers 5xx. Bombadil's own
+  `noHttpErrorCodes` is left out: the host answers 400, 403 and 404 on
+  purpose.
 - Every Dashboard's tab bar lists at least one Tab and shows exactly one.
 - On the host's Dashboard, no Widget stays failed (loaded or stale) for 5
   seconds, and the Dashboard never stays unloaded. Both may fail for a moment

@@ -89,9 +89,25 @@ export function isHostDashboard(document: Document): boolean {
 }
 
 /**
- * Whether a page's HTTP status says the server failed. A 4xx is the host
+ * The HTTP status of every response the page has had: the page itself, then
+ * each fetch it made since, such as a Widget's data or a Dashboard save. A
+ * response whose status was not read is 0.
+ */
+export function responseStatuses(performance: Performance): number[] {
+  return [
+    ...performance.getEntriesByType("navigation"),
+    ...performance.getEntriesByType("resource"),
+  ].map((entry) =>
+    "responseStatus" in entry && typeof entry.responseStatus === "number"
+      ? entry.responseStatus
+      : 0
+  );
+}
+
+/**
+ * Whether an HTTP status says the server failed. A 4xx is the host
  * answering on purpose: a blank title (400), another User's Task (403), a
- * Task already deleted (404). A page with no status read is 0.
+ * Task already deleted (404).
  */
 export function isServerError(status: number): boolean {
   return status >= 500;

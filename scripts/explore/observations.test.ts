@@ -5,6 +5,7 @@ import {
   failedFrames,
   isHostDashboard,
   isServerError,
+  responseStatuses,
   saveConflicted,
   tabBarIsWhole,
   tabBars,
@@ -169,6 +170,32 @@ describe("isHostDashboard", () => {
     expect(isHostDashboard(page("<h1>Dashboard</h1><main></main>"))).toBe(
       false
     );
+  });
+});
+
+describe("responseStatuses", () => {
+  /** A page's performance timeline: `entries` by their type. */
+  function timeline(entries: Record<string, object[]>): Performance {
+    return {
+      getEntriesByType: (type: string) => entries[type] ?? [],
+    } as unknown as Performance;
+  }
+
+  it("reads the page's status, then each fetch's", () => {
+    const performance = timeline({
+      navigation: [{ responseStatus: 200 }],
+      resource: [{ responseStatus: 403 }, { responseStatus: 502 }],
+    });
+    expect(responseStatuses(performance)).toEqual([200, 403, 502]);
+  });
+
+  it("reads a response whose status was not read as 0", () => {
+    const performance = timeline({ resource: [{}, { responseStatus: "500" }] });
+    expect(responseStatuses(performance)).toEqual([0, 0]);
+  });
+
+  it("reads nothing before the page has answered", () => {
+    expect(responseStatuses(timeline({}))).toEqual([]);
   });
 });
 

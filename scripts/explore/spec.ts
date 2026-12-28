@@ -15,6 +15,7 @@ import {
   failedFrames,
   isHostDashboard,
   isServerError,
+  responseStatuses,
   saveConflicted,
   tabBarIsWhole,
   tabBars,
@@ -29,18 +30,15 @@ export {
 
 const bars = extract((state) => tabBars(state.document));
 const onHostDashboard = extract((state) => isHostDashboard(state.document));
-const status = extract((state) => {
-  const [navigation] = state.window.performance.getEntriesByType("navigation");
-  return navigation instanceof PerformanceNavigationTiming
-    ? navigation.responseStatus
-    : 0;
-});
+const statuses = extract((state) => responseStatuses(state.window.performance));
 const failed = extract((state) => failedFrames(state.document));
 const loadFailed = extract((state) => dashboardLoadFailed(state.document));
 const conflicted = extract((state) => saveConflicted(state.document));
 
-/** The server never fails a page: no 5xx. */
-export const noServerErrors = always(() => !isServerError(status.current));
+/** The server never fails a page or a fetch: no 5xx. */
+export const noServerErrors = always(
+  () => !statuses.current.some(isServerError)
+);
 
 /** A Dashboard keeps at least one Tab, and shows exactly one. */
 export const everyTabBarShowsOneTab = always(() =>
