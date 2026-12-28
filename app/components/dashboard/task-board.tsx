@@ -1,15 +1,15 @@
 import { defineWidget } from "@arun-orbitronai/analytics-dashboard";
 import { HostWidgetId, TASK_BOARD_SIZE } from "~/modules/dashboards";
-import { BOARD_LIMIT } from "~/modules/tasks";
+import {
+  BOARD_LIMIT,
+  type BoardTask,
+  type TaskBoard as Board,
+} from "~/modules/tasks";
 import { fromHost } from "./from-host";
 
 // The host's own Widget, a Kanban board of tasks: how a Product builds a
 // Widget the framework does not ship. It renders only data that has loaded;
 // the Frame draws everything around it (ADR 0010).
-
-/** What the Widget data resource route serves for the board (tasks module). */
-type BoardTask = { id: number; title: string; owner: string };
-type Board = { open: BoardTask[]; done: BoardTask[] };
 
 function Column({ title, tasks }: { title: string; tasks: BoardTask[] }) {
   return (

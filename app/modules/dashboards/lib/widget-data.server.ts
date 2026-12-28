@@ -1,5 +1,5 @@
 import type { UserRole } from "~/db/schema";
-import type { Actor } from "~/modules/tasks";
+import type { Actor, WeekOfActivity } from "~/modules/tasks";
 import type { TaskStore } from "~/modules/tasks/index.server";
 import { DashboardError } from "./errors";
 import { HostWidgetId } from "./host-widgets";
@@ -21,11 +21,7 @@ type Reader = (sources: WidgetDataSources, actor: Actor) => unknown;
 /** Each week of activity as a chart's Categories, labelled by its first day. */
 const byWeek =
   <TKey extends string>(
-    values: (week: {
-      opened: number;
-      stillOpen: number;
-      done: number;
-    }) => Record<TKey, number>
+    values: (week: WeekOfActivity) => Record<TKey, number>
   ): Reader =>
   ({ tasks }, actor) => ({
     categories: tasks

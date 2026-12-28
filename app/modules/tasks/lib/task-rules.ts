@@ -54,6 +54,21 @@ export const BOARD_LIMIT = 8;
 /** How many weeks, up to now, the weekly activity covers. */
 export const WEEKS_OF_ACTIVITY = 6;
 
+/** One week of tasks: opened in it, of those still open, and done in it. */
+export type WeekOfActivity = {
+  /** The week's first day, as `YYYY-MM-DD`. */
+  start: string;
+  opened: number;
+  stillOpen: number;
+  done: number;
+};
+
+/** A task on the board: its title and its owner's name. */
+export type BoardTask = { id: number; title: string; owner: string };
+
+/** The task board: the newest tasks at each status. */
+export type TaskBoard = { open: BoardTask[]; done: BoardTask[] };
+
 export function isDone(task: { status: TaskStatus }): boolean {
   return task.status === TaskStatus.Done;
 }

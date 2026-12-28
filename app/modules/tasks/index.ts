@@ -3,14 +3,17 @@
 export {
   type Actor,
   BOARD_LIMIT,
+  type BoardTask,
   COUNTS_BY_OWNER_LIMIT,
   canChangeTask,
   isDone,
   MAX_OPEN_TASKS,
   normalizeTitle,
   PAGE_SIZE,
+  type TaskBoard,
   TITLE_MAX_LENGTH,
   titleSchema,
+  type WeekOfActivity,
   WEEKS_OF_ACTIVITY,
 } from "./lib/task-rules";
 export { TaskError } from "./lib/errors";

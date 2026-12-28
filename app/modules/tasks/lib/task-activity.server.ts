@@ -6,7 +6,10 @@ import { TaskStatus, tasks, users } from "~/db/schema";
 import {
   type Actor,
   BOARD_LIMIT,
+  type BoardTask,
   countedOwnerId,
+  type TaskBoard,
+  type WeekOfActivity,
   WEEKS_OF_ACTIVITY,
 } from "./task-rules";
 
@@ -25,15 +28,6 @@ function seenBy(actor: Actor) {
   const ownerId = countedOwnerId(actor);
   return ownerId === null ? undefined : eq(tasks.ownerId, ownerId);
 }
-
-/** One week of tasks: opened in it, of those still open, and done in it. */
-export type WeekOfActivity = {
-  /** The week's first day, as `YYYY-MM-DD`. */
-  start: string;
-  opened: number;
-  stillOpen: number;
-  done: number;
-};
 
 const stillOpen = sql<number>`sum(case when ${tasks.status} = ${TaskStatus.Open} then 1 else 0 end)`;
 
@@ -84,9 +78,6 @@ export function weeklyActivity(
   });
 }
 
-/** A task on the board: its title and its owner's name. */
-export type BoardTask = { id: number; title: string; owner: string };
-
 /** The newest visible tasks at `status` the actor may see, at most `BOARD_LIMIT`. */
 function boardColumn(db: Db, actor: Actor, status: TaskStatus): BoardTask[] {
   return db
@@ -103,7 +94,7 @@ function boardColumn(db: Db, actor: Actor, status: TaskStatus): BoardTask[] {
  * The visible tasks the actor may see, by status, newest first: at most
  * `BOARD_LIMIT` in each. One query per status.
  */
-export function taskBoard(db: Db, actor: Actor) {
+export function taskBoard(db: Db, actor: Actor): TaskBoard {
   return {
     open: boardColumn(db, actor, TaskStatus.Open),
     done: boardColumn(db, actor, TaskStatus.Done),
