@@ -1,7 +1,14 @@
-import type {
-  DashboardDocument,
-  PlacementSize,
+import {
+  type DashboardDocument,
+  type PlacementSize,
+  SCHEMA_VERSION,
 } from "@arun-orbitronai/analytics-dashboard";
+import {
+  CATEGORY_CHART_DEFAULT_SIZE,
+  DATA_TABLE_DEFAULT_SIZE,
+  DONUT_CHART_DEFAULT_SIZE,
+  STAT_CARD_DEFAULT_SIZE,
+} from "@arun-orbitronai/analytics-dashboard/widgets";
 
 /**
  * The IDs of the Widgets the reference host registers. A Widget's ID is
@@ -29,16 +36,16 @@ export type HostWidgetId = (typeof HostWidgetId)[keyof typeof HostWidgetId];
  * starts from the framework's own empty Tab until Templates arrive.
  */
 export function overviewDocument(): DashboardDocument {
-  const placement = (
-    widgetId: HostWidgetId,
-    size: PlacementSize = { columns: 1, rows: 1 }
-  ) => ({
+  // Overdue tasks and Task feed are the host's own Widgets, not Base Widgets,
+  // and each declares this size as its defaultSize.
+  const oneCell: PlacementSize = { columns: 1, rows: 1 };
+  const placement = (widgetId: HostWidgetId, size: PlacementSize) => ({
     id: `overview-${widgetId}`,
     widgetId,
     size,
   });
   return {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     activeTabId: "overview",
     tabs: [
       {
@@ -47,15 +54,15 @@ export function overviewDocument(): DashboardDocument {
         templateId: null,
         edited: false,
         placements: [
-          placement(HostWidgetId.OpenTasks),
-          placement(HostWidgetId.TasksDone),
-          placement(HostWidgetId.OverdueTasks),
-          placement(HostWidgetId.TaskFeed),
-          placement(HostWidgetId.TasksByUser, { columns: 2, rows: 2 }),
-          placement(HostWidgetId.TasksOverTime, { columns: 2, rows: 2 }),
-          placement(HostWidgetId.TasksByStatus, { columns: 1, rows: 2 }),
-          placement(HostWidgetId.TasksByUserChart, { columns: 2, rows: 2 }),
-          placement(HostWidgetId.OpenTasksByAge, { columns: 2, rows: 2 }),
+          placement(HostWidgetId.OpenTasks, STAT_CARD_DEFAULT_SIZE),
+          placement(HostWidgetId.TasksDone, STAT_CARD_DEFAULT_SIZE),
+          placement(HostWidgetId.OverdueTasks, oneCell),
+          placement(HostWidgetId.TaskFeed, oneCell),
+          placement(HostWidgetId.TasksByUser, DATA_TABLE_DEFAULT_SIZE),
+          placement(HostWidgetId.TasksOverTime, CATEGORY_CHART_DEFAULT_SIZE),
+          placement(HostWidgetId.TasksByStatus, DONUT_CHART_DEFAULT_SIZE),
+          placement(HostWidgetId.TasksByUserChart, CATEGORY_CHART_DEFAULT_SIZE),
+          placement(HostWidgetId.OpenTasksByAge, CATEGORY_CHART_DEFAULT_SIZE),
         ],
       },
     ],
