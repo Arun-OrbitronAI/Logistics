@@ -1,6 +1,7 @@
 /**
- * The nightly check of `main`. `docs/agents/nightly-main.yml` runs it twice,
- * as two steps, so a search that runs out of time keeps the first's answer:
+ * The nightly check of `main`. `.github/workflows/nightly-main.yml` runs it
+ * twice, as two steps, so a search that runs out of time keeps the first's
+ * answer:
  *
  *     npx tsx scripts/nightly-main.ts [--good <sha>]
  *     npx tsx scripts/nightly-main.ts --search [--good <sha>]

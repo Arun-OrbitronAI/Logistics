@@ -4,17 +4,9 @@ If a merge breaks `main`, the factory notices overnight. It opens a pull
 request that reverts the merge and pauses the chain, so no more tickets get
 built on top of the break.
 
-## Turn it on
-
-A change to `.github/` needs a person to merge it (ADR 0014,
-[merge-policy.md](./merge-policy.md)), so the workflow is staged in this
-directory. A person turns it on:
-
-```sh
-git mv docs/agents/nightly-main.yml .github/workflows/nightly-main.yml
-```
-
-It needs the `FACTORY_PAT` that the other workflows already use (see
+The workflow is
+[`nightly-main.yml`](../../.github/workflows/nightly-main.yml). It uses the
+`FACTORY_PAT` that the other workflows already use (see
 [factory.md](./factory.md#secrets-and-variables)).
 
 ## What it runs

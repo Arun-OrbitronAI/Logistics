@@ -34,6 +34,7 @@ every factory PR ──agent:review──► agent-review.yml
 | `agent-review.yml`         | `agent:review` on a pull request                                                  |
 | `agent-implement-spec.yml` | `agent:implement-spec` on a spec, a merge into `main`, or the Run workflow button |
 | `agent-update-branch.yml`  | a merge into `main`, the end of a build or review run, or the Run workflow button |
+| `nightly-main.yml`         | 03:00 UTC every night, or the Run workflow button                                 |
 
 ## Keeping pull requests current
 

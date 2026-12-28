@@ -1,15 +1,7 @@
 name: Nightly check of main
 
 # ═══════════════════════════════════════════════════════════════════════════
-# STAGED HERE, NOT LIVE. A change to `.github/` needs a person to merge it
-# (ADR 0014, docs/agents/merge-policy.md), so this file waits for a person
-# to move it:
-#
-#   git mv docs/agents/nightly-main.yml .github/workflows/nightly-main.yml
-#
-# See docs/agents/nightly-main.md.
-#
-# WHAT IT DOES
+# WHAT IT DOES (see docs/agents/nightly-main.md)
 #
 #   Every night, on `main`: `npm run check` (which runs the full tests,
 #   mutation and Playwright), with mutation over every line merged since the
