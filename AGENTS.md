@@ -15,6 +15,7 @@ software factory: see `docs/agents/factory.md`.
 | Tests        | `npm run test` (`npm run test:watch` while you work)                                                                |
 | Mutation     | `npm run test:mutation` (grades the lines you changed)                                                              |
 | Browser      | `npm run test:e2e` (Playwright smoke test of the host, own database)                                                |
+| Explore      | `npm run test:explore` (Bombadil, nightly: `docs/agents/explore.md`)                                                |
 | Package      | `npm run check:package` (build, `size-limit` budgets, `npm pack` check)                                             |
 | Package docs | `npm run docs` (TypeDoc reference; `check:docs` validates it)                                                       |
 | Changeset    | `npm run changeset` (a package change; `docs/agents/releasing.md`)                                                  |

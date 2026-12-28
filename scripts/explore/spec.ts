@@ -1,0 +1,74 @@
+/**
+ * The properties Bombadil checks while it explores the reference host
+ * (`npm run test:explore`, `scripts/explore.ts`). Bombadil bundles this file
+ * and checks every exported formula in every state it reaches. Its default
+ * actions (clicks, typing, scrolling, Back, Reload) drive the page.
+ *
+ * Bombadil's default properties, with `noServerErrors` in place of its
+ * `noHttpErrorCodes` (ADR 0024), then the host's own, read off the page by
+ * `observations.ts`.
+ */
+import { always, eventually, now } from "@antithesishq/bombadil";
+import { extract } from "@antithesishq/bombadil/browser";
+import {
+  dashboardLoadFailed,
+  failedFrames,
+  isHostDashboard,
+  isServerError,
+  responseStatuses,
+  saveConflicted,
+  tabBarIsWhole,
+  tabBars,
+} from "./observations.ts";
+
+export {
+  defaultActions,
+  noConsoleErrors,
+  noUncaughtExceptions,
+  noUnhandledPromiseRejections,
+} from "@antithesishq/bombadil/browser/defaults";
+
+const bars = extract((state) => tabBars(state.document));
+const onHostDashboard = extract((state) => isHostDashboard(state.document));
+const statuses = extract((state) => responseStatuses(state.window.performance));
+const failed = extract((state) => failedFrames(state.document));
+const loadFailed = extract((state) => dashboardLoadFailed(state.document));
+const conflicted = extract((state) => saveConflicted(state.document));
+
+/** The server never fails a page or a fetch: no 5xx. */
+export const noServerErrors = always(
+  () => !statuses.current.some(isServerError)
+);
+
+/** A Dashboard keeps at least one Tab, and shows exactly one. */
+export const everyTabBarShowsOneTab = always(() =>
+  bars.current.every(tabBarIsWhole)
+);
+
+/** On the host's Dashboard, some Widget says its data failed. */
+const widgetFailed = () => onHostDashboard.current && failed.current.length > 0;
+
+/**
+ * On the host's Dashboard no Widget stays failed: every Widget's data loads
+ * and refreshes. Like the Dashboard's own read below, a Widget's can fail for
+ * a moment when the User signs out while it loads.
+ */
+export const noWidgetStaysFailed = always(
+  now(widgetFailed).implies(
+    eventually(() => !widgetFailed()).within(5, "seconds")
+  )
+);
+
+/**
+ * A Dashboard that could not load its Dashboard document does not stay that
+ * way. It can fail for a moment: signing out while it loads answers its read
+ * with 401 until the sign-in page replaces it.
+ */
+export const noDashboardStaysUnloaded = always(
+  now(() => loadFailed.current).implies(
+    eventually(() => !loadFailed.current).within(5, "seconds")
+  )
+);
+
+/** One User in one browser: no save meets a change made somewhere else. */
+export const noSaveConflicts = always(() => !conflicted.current);

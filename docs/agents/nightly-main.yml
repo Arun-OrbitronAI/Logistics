@@ -13,9 +13,10 @@ name: Nightly check of main
 #
 #   Every night, on `main`: `npm run check` (which runs the full tests,
 #   mutation and Playwright), with mutation over every line merged since the
-#   last green night. If that fails, it finds the first failing merge, opens a pull
-#   request that reverts it, and takes `agent:implement-spec` off every open
-#   spec, with a comment saying why, so the chain stops building on the break.
+#   last green night, then Bombadil's exploration of the host. If that fails,
+#   it finds the first failing merge, opens a pull request that reverts it,
+#   and takes `agent:implement-spec` off every open spec, with a comment
+#   saying why, so the chain stops building on the break.
 #
 #        ┌────────┐ green                    ┌────────┐
 #        │ verify ├────────► stop            │ revert │──► revert PR
@@ -93,9 +94,10 @@ jobs:
           GOOD: ${{ steps.good.outputs.sha }}
         run: npx tsx scripts/nightly-main.ts --search ${GOOD:+--good "$GOOD"}
 
-      # Bombadil (#43) joins once it lands, as one more entry in
-      # `verificationSteps` (scripts/nightly-main/first-failing-merge.ts), so
-      # a Bombadil failure is searched too.
+      # Bombadil's exploration of the host runs inside both steps, after
+      # `check`, as the second entry in `verificationSteps`
+      # (scripts/nightly-main/first-failing-merge.ts), so a Bombadil failure
+      # is searched too. See docs/agents/explore.md.
 
   # ── revert ────────────────────────────────────────────────────────────────
   # Opens the revert pull request and pauses the chain. Only `git` and `gh`.
