@@ -35,6 +35,14 @@ describe("the package's docs", () => {
     }
   });
 
+  it("shows the README's example whole in Getting started", () => {
+    const example = (page: string) =>
+      read(page).match(/```tsx\n[\s\S]*?```/)?.[0];
+
+    expect(example("README.md")).toBeDefined();
+    expect(example("docs/getting-started.md")).toBe(example("README.md"));
+  });
+
   it.each(pages)("links from %s only to files in the package", (page) => {
     const local = links(read(page)).filter(
       (target) => !/^[a-z]+:/.test(target)
