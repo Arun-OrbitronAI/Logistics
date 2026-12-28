@@ -45,10 +45,11 @@ pull request from an `agent/` branch that is behind it:
 - a clean merge is pushed as it is. If the pull request still carries
   `agent:review`, its review never ran, so the label goes on again;
 - a conflict goes to an agent (`.sandcastle/agent-workflows/update-branch/`),
-  which keeps both sides' intent and passes `npm run check`. The workflow
-  checks its merge, pushes it, and asks for a review again;
-- a conflict the agent cannot settle, or a failed run, gives the pull request
-  `needs-a-human` and `agent:blocked`.
+  which keeps both sides' intent and passes `npm run check` without mutation
+  testing: CI runs that on the pushed merge, and `main` requires it. The
+  workflow checks the merge, pushes it, and asks for a review again;
+- a conflict the agent cannot settle, or a run that fails or takes over 30
+  minutes, gives the pull request `needs-a-human` and `agent:blocked`.
 
 It skips a pull request labelled `agent:in-progress`, `agent:blocked` or
 `hold`; the end of the agent run that held it starts the workflow again. It
