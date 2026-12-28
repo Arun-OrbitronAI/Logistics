@@ -12,10 +12,11 @@ name: Nightly check of main
 # WHAT IT DOES
 #
 #   Every night, on `main`: `npm run check` (which runs the full tests,
-#   mutation and Playwright), then Bombadil's exploration of the host, with
-#   mutation over every line merged since the last green night. If that fails, it finds the first failing merge, opens a pull
-#   request that reverts it, and takes `agent:implement-spec` off every open
-#   spec, with a comment saying why, so the chain stops building on the break.
+#   mutation and Playwright), with mutation over every line merged since the
+#   last green night, then Bombadil's exploration of the host. If that fails,
+#   it finds the first failing merge, opens a pull request that reverts it,
+#   and takes `agent:implement-spec` off every open spec, with a comment
+#   saying why, so the chain stops building on the break.
 #
 #        ┌────────┐ green                    ┌────────┐
 #        │ verify ├────────► stop            │ revert │──► revert PR
