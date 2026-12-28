@@ -58,6 +58,26 @@ test("the readers find the host's Dashboard whole", async ({ page }) => {
   expect(saveConflicted(document)).toBe(false);
 });
 
+test("the readers find the tab bar whole while the shown Tab is dragged", async ({
+  page,
+}) => {
+  await signIn(page, "Sam Member");
+  await page.goto("/dashboard");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+  await dashboard.getByRole("button", { name: "Customize" }).click();
+  await expect(dashboard.locator("[data-drag-ready]")).toHaveCount(2);
+
+  await dashboard.getByRole("button", { name: "Drag tab Operations" }).hover();
+  await page.mouse.down();
+  // dnd-kit's inert copy of the Tab is on the page: the drag has started.
+  await expect(dashboard.locator("nav li[inert]")).toHaveCount(1);
+
+  expect(tabBars(await drawn(page))).toEqual([{ tabs: 2, shown: 1 }]);
+  // Put back, so nothing is saved.
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+});
+
 test("the readers find a Dashboard that could not load", async ({ page }) => {
   await signIn(page, "Sam Member");
   await page.route("**/api/dashboard", (route) =>

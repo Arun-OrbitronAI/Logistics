@@ -49,6 +49,16 @@ describe("tabBars", () => {
     ]);
   });
 
+  it("leaves out the inert copy that keeps a dragged Tab's place", () => {
+    const doc = page(dashboard(tabBar(["Operations", "Finance"], "Finance")));
+    const dragged = doc.querySelector('[data-movable="Finance"]') as Element;
+    const copy = dragged.cloneNode(true) as Element;
+    copy.setAttribute("inert", "true");
+    dragged.after(copy);
+
+    expect(tabBars(doc)).toEqual([{ tabs: 2, shown: 1 }]);
+  });
+
   it("reads no tab bar outside a Dashboard", () => {
     expect(tabBars(page(tabBar(["Operations"], "Operations")))).toEqual([]);
   });
