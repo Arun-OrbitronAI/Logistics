@@ -60,7 +60,8 @@ and drop, autosave, the theme and its own text.
 6. [Theming and language](docs/theming-and-language.md): the `--ad-*`
    tokens, dark mode, `shadcn.css`, `messages` and `locale`.
 
-An ADR named in a guide is in the repository's `docs/adr/`.
+An ADR named in a guide is in the repository's
+[`docs/adr/`](https://github.com/Arun-OrbitronAI/Logistics/tree/main/docs/adr).
 
 ## Reference
 
