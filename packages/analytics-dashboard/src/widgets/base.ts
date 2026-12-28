@@ -14,10 +14,3 @@ export type BaseWidgetOptions<TData> = Omit<
   /** How many Layout columns and rows a new Placement spans. */
   defaultSize?: PlacementSize;
 };
-
-const NUMBER = new Intl.NumberFormat();
-
-/** Formats a value when the Product gives no `formatValue`. */
-export function formatNumber(value: number): string {
-  return NUMBER.format(value);
-}

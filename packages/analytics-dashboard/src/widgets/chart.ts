@@ -4,7 +4,7 @@ import {
   type WidgetProps,
 } from "@arun-orbitronai/analytics-dashboard";
 import type { ComponentType } from "react";
-import { type BaseWidgetOptions, formatNumber } from "./base";
+import type { BaseWidgetOptions } from "./base";
 
 /** One Series a chart draws, declared when the Widget is registered. */
 export type ChartSeries<TKey extends string = string> = {
@@ -46,6 +46,13 @@ export type Chart<TKey extends string = string> = {
   showTableLabel: string;
 };
 
+/** A chart as registered: without the label and format the Product left out. */
+export type RegisteredChart<TKey extends string = string> = Omit<
+  Chart<TKey>,
+  "format" | "showTableLabel"
+> &
+  Partial<Pick<Chart<TKey>, "format" | "showTableLabel">>;
+
 /** The Recharts-free part of a chart Base Widget: its registration. */
 export function chartWidget<TData, TKey extends string>(
   defaults: Pick<
@@ -54,13 +61,15 @@ export function chartWidget<TData, TKey extends string>(
   >,
   {
     series,
-    formatValue = formatNumber,
-    showTableLabel = "Show table",
+    formatValue,
+    showTableLabel,
     defaultSize = defaults.defaultSize,
     isEmpty = defaults.isEmpty,
     ...definition
   }: ChartOptions<TData, TKey>,
-  load: (chart: Chart<TKey>) => Promise<ComponentType<WidgetProps<TData>>>
+  load: (
+    chart: RegisteredChart<TKey>
+  ) => Promise<ComponentType<WidgetProps<TData>>>
 ): Widget {
   if (series.length === 0 || series.length > MAX_SERIES) {
     throw new Error(
@@ -76,7 +85,7 @@ export function chartWidget<TData, TKey extends string>(
     }
     keys.add(key);
   }
-  const chart: Chart<TKey> = {
+  const chart: RegisteredChart<TKey> = {
     title: definition.meta.title,
     series: series.map((one, index) => ({
       ...one,

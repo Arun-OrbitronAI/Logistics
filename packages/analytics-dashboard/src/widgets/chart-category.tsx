@@ -1,8 +1,23 @@
+import { useLanguage } from "@arun-orbitronai/analytics-dashboard";
 import type { ReactElement } from "react";
 import { CartesianGrid, XAxis, YAxis } from "recharts";
 import type { ChartTable } from "./chart-container";
-import { legendAndTooltip, seriesCells } from "./chart-container";
-import type { CategoryChart, CategoryChartData, ChartCategory } from "./charts";
+import { legendAndTooltip, seriesCells, useChart } from "./chart-container";
+import type {
+  CategoryChart,
+  CategoryChartData,
+  ChartCategory,
+  RegisteredCategoryChart,
+} from "./charts";
+
+/** The Line, Bar or Area chart to draw, in the Dashboard's language. */
+export function useCategoryChart<TKey extends string>(
+  registered: RegisteredCategoryChart<TKey>
+): CategoryChart<TKey> {
+  const { messages } = useLanguage();
+  const categoryLabel = registered.categoryLabel ?? messages.category;
+  return { ...useChart(registered), categoryLabel };
+}
 
 /** How Recharts reads one Series' value from a category. */
 export function seriesValue<TKey extends string>(key: TKey) {

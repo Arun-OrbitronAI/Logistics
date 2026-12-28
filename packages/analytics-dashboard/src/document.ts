@@ -4,6 +4,8 @@
  * the interface call these; nothing else edits a document.
  */
 
+import { ENGLISH } from "./messages";
+
 /** The shape this release writes. Any change to it is a breaking change. */
 export const SCHEMA_VERSION = 1;
 
@@ -245,10 +247,20 @@ export function showTab(
   return { ...document, activeTabId: tabId };
 }
 
-/** A name for a new Tab: "Tab" and the first number from the Tab count up that no Tab has. */
-export function newTabName(document: DashboardDocument): string {
-  const names = new Set(document.tabs.map(({ name }) => name));
-  let count = document.tabs.length + 1;
-  while (names.has(`Tab ${count}`)) count += 1;
-  return `Tab ${count}`;
+/**
+ * A name for a new Tab: `nameFor` the first number from the Tab count up whose
+ * name no Tab has. A `nameFor` that gives some numbers the same name may find
+ * none free; the new Tab then shares the first number's name.
+ */
+export function newTabName(
+  document: DashboardDocument,
+  nameFor: (count: number) => string = ENGLISH.newTabName
+): string {
+  const names = new Set(document.tabs.map((tab) => tab.name));
+  const first = document.tabs.length + 1;
+  // One more number than there are Tabs: one of them is free unless two share a name.
+  for (let count = first; count <= first + document.tabs.length; count += 1) {
+    if (!names.has(nameFor(count))) return nameFor(count);
+  }
+  return nameFor(first);
 }

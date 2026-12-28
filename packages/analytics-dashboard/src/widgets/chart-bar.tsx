@@ -1,11 +1,19 @@
 import { Bar, BarChart } from "recharts";
-import { categoryAxes, categoryTable, seriesValue } from "./chart-category";
+import {
+  categoryAxes,
+  categoryTable,
+  seriesValue,
+  useCategoryChart,
+} from "./chart-category";
 import { ChartContainer } from "./chart-container";
-import type { CategoryChart, CategoryChartData } from "./charts";
+import type { CategoryChartData, RegisteredCategoryChart } from "./charts";
 
 /** A BarChart's component: a bar per Series, side by side per category. */
-export function barChart<TKey extends string>(chart: CategoryChart<TKey>) {
+export function barChart<TKey extends string>(
+  registered: RegisteredCategoryChart<TKey>
+) {
   return function BarChartShown({ data }: { data: CategoryChartData<TKey> }) {
+    const chart = useCategoryChart(registered);
     return (
       <ChartContainer chart={chart} table={categoryTable(chart, data)}>
         <BarChart data={data.categories} accessibilityLayer={false}>

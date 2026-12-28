@@ -217,3 +217,43 @@ test("each chart Base Widget draws in the browser, labelled, with its values one
     await expect(chart.locator(".recharts-surface").last()).toBeVisible();
   }
 });
+
+test("the Tab shown is bound to ?tab=, through links, reloads and Back", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard?tab=template:finance");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+  const heading = dashboard.getByRole("heading", { level: 2 });
+  await expect(heading).toHaveText("Finance");
+
+  const tabs = dashboard.getByRole("navigation", { name: "Tabs" });
+  await tabs.getByRole("button", { name: "Operations", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=template(:|%3A)operations(&|$)/);
+  await expect(heading).toHaveText("Operations");
+
+  await page.reload();
+  await expect(heading).toHaveText("Operations");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/[?&]tab=template(:|%3A)finance(&|$)/);
+  await expect(heading).toHaveText("Finance");
+});
+
+test("a ?tab= that names no Tab shows the first, and Back still leaves the page", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/dashboard?tab=no-such-tab");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+  const tabs = dashboard.getByRole("navigation", { name: "Tabs" });
+  const first = await tabs.getByRole("button").first().textContent();
+
+  await expect(dashboard.getByRole("heading", { level: 2 })).toHaveText(
+    first as string
+  );
+  await expect(page).toHaveURL(/[?&]tab=no-such-tab$/);
+
+  await page.goBack();
+  await expect(page).not.toHaveURL(/dashboard/);
+});

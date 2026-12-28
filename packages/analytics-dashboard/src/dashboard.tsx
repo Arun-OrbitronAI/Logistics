@@ -3,6 +3,8 @@ import { useStore } from "zustand";
 import type { SaveStatus } from "./autosave";
 import { ConflictDialog } from "./conflict-dialog";
 import { LoadedDashboard } from "./loaded";
+import { language, LanguageProvider, useMessages } from "./language";
+import type { Messages } from "./messages";
 import type { PersistenceAdapter } from "./persistence";
 import { isFromNewerRelease } from "./read-document";
 import { DashboardSession, type LoadTemplates } from "./session";
@@ -52,15 +54,29 @@ export type DashboardProps = {
    * before it.
    */
   onActiveTabChange?: (tabId: string) => void;
+  /**
+   * The framework's own text, by key: a string, or a function of what the
+   * text names. A key not given is in English.
+   */
+  messages?: Partial<Messages>;
+  /**
+   * The BCP 47 language tag the framework's text is in, and that its times
+   * and the Base Widgets' numbers are formatted for (ADR 0020). Without it,
+   * the page's language and the runtime's format.
+   */
+  locale?: string;
 };
 
-const SAVE_STATUS: Record<SaveStatus, string> = {
-  idle: "",
-  saving: "Saving…",
-  saved: "All changes saved.",
-  retrying: "Could not save. Trying again…",
-  conflict: "Not saved: choose which to keep.",
-};
+function saveStatusText(status: SaveStatus, messages: Messages): string {
+  const text: Record<SaveStatus, string> = {
+    idle: "",
+    saving: messages.saving,
+    saved: messages.saved,
+    retrying: messages.saveRetrying,
+    conflict: messages.saveConflict,
+  };
+  return text[status];
+}
 
 /** What the Dashboard shows: loading, failed to load, or its Tab. */
 function Body({
@@ -75,6 +91,7 @@ function Body({
   registry: Map<string, RegisteredWidget>;
 }) {
   const { store } = session;
+  const messages = useMessages();
   const document = useStore(store, (state) => state.document);
   const loadFailed = useStore(store, (state) => state.loadFailed);
   if (document) {
@@ -91,26 +108,27 @@ function Body({
   if (loadFailed) {
     return (
       <div className="ad:flex ad:flex-col ad:items-start ad:gap-2">
-        <p className="ad:text-sm">Your Dashboard could not be loaded.</p>
+        <p className="ad:text-sm">{messages.dashboardLoadFailed}</p>
         <button
           type="button"
           onClick={session.start}
           className="ad:rounded-ad ad:border ad:border-ad-input ad:px-3 ad:py-1 ad:text-sm ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
-          Retry
+          {messages.retry}
         </button>
       </div>
     );
   }
   return (
     <p className="ad:text-sm ad:text-ad-muted-foreground">
-      Loading your Dashboard…
+      {messages.loadingDashboard}
     </p>
   );
 }
 
 /** Says so when a newer release saved the document (ADR 0008). */
 function NewerReleaseNotice({ store }: { store: DashboardStore }) {
+  const messages = useMessages();
   const fromNewerRelease = useStore(
     store,
     (state) => state.document !== null && isFromNewerRelease(state.document)
@@ -121,27 +139,50 @@ function NewerReleaseNotice({ store }: { store: DashboardStore }) {
       role="note"
       className="ad:mb-4 ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-muted ad:px-3 ad:py-2 ad:text-sm"
     >
-      This Dashboard was saved by a newer release, so it cannot be changed here.
+      {messages.newerRelease}
     </p>
   );
 }
 
+/** How saving stands, and *Retry now* while a save is being retried. */
+function SaveStatusLine({ session }: { session: DashboardSession }) {
+  const messages = useMessages();
+  const saveStatus = useStore(session.store, (state) => state.saveStatus);
+  return (
+    <div className="ad:mt-2 ad:flex ad:items-center ad:gap-2">
+      <output className="ad:block ad:text-xs ad:text-ad-muted-foreground">
+        {saveStatusText(saveStatus, messages)}
+      </output>
+      {saveStatus === "retrying" && (
+        <button
+          type="button"
+          onClick={session.retry}
+          className="ad:rounded-ad ad:border ad:border-ad-input ad:px-2 ad:text-xs ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+        >
+          {messages.retryNow}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** The Dashboard a session holds, with how saving stands. */
-export function DashboardView({
+function DashboardSection({
   widgets,
   canAccessWidget,
   session,
   activeTabId,
   onActiveTabChange,
-}: Omit<DashboardProps, "adapter" | "loadTemplates"> & {
+  locale,
+}: Omit<DashboardProps, "adapter" | "loadTemplates" | "messages"> & {
   session: DashboardSession;
 }) {
+  const messages = useMessages();
   const registered = useMemo(() => registerWidgets(widgets), [widgets]);
   const registry = permittedWidgets(registered, canAccessWidget);
-  const saveStatus = useStore(session.store, (state) => state.saveStatus);
   const conflict = useStore(session.store, (state) => state.conflict);
   return (
-    <section aria-label="Dashboard" className="ad-root">
+    <section lang={locale} aria-label={messages.dashboard} className="ad-root">
       <NewerReleaseNotice store={session.store} />
       <Body
         session={session}
@@ -149,20 +190,7 @@ export function DashboardView({
         onActiveTabChange={onActiveTabChange}
         registry={registry}
       />
-      <div className="ad:mt-2 ad:flex ad:items-center ad:gap-2">
-        <output className="ad:block ad:text-xs ad:text-ad-muted-foreground">
-          {SAVE_STATUS[saveStatus]}
-        </output>
-        {saveStatus === "retrying" && (
-          <button
-            type="button"
-            onClick={session.retry}
-            className="ad:rounded-ad ad:border ad:border-ad-input ad:px-2 ad:text-xs ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
-          >
-            Retry now
-          </button>
-        )}
-      </div>
+      <SaveStatusLine session={session} />
       {conflict && (
         <ConflictDialog
           conflict={conflict}
@@ -171,6 +199,25 @@ export function DashboardView({
         />
       )}
     </section>
+  );
+}
+
+/** The Dashboard a session holds, in the Product's language. */
+export function DashboardView({
+  messages,
+  locale,
+  ...shown
+}: Omit<DashboardProps, "adapter" | "loadTemplates"> & {
+  session: DashboardSession;
+}) {
+  const productLanguage = useMemo(
+    () => language(messages, locale),
+    [messages, locale]
+  );
+  return (
+    <LanguageProvider value={productLanguage}>
+      <DashboardSection {...shown} locale={locale} />
+    </LanguageProvider>
   );
 }
 

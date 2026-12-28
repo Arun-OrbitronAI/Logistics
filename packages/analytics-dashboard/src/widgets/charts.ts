@@ -1,10 +1,15 @@
-import type {
-  PlacementSize,
-  Widget,
-  WidgetProps,
+import {
+  type PlacementSize,
+  type Widget,
+  type WidgetProps,
 } from "@arun-orbitronai/analytics-dashboard";
 import type { ComponentType } from "react";
-import { type Chart, type ChartOptions, chartWidget } from "./chart";
+import {
+  type Chart,
+  type ChartOptions,
+  chartWidget,
+  type RegisteredChart,
+} from "./chart";
 
 // Each factory imports its chart only when the Widget's component first
 // loads, so Recharts reaches a Product only if it registers a chart.
@@ -34,6 +39,10 @@ export type CategoryChart<TKey extends string = string> = Chart<TKey> & {
   categoryLabel: string;
 };
 
+/** A Line, Bar or Area chart as registered. */
+export type RegisteredCategoryChart<TKey extends string = string> =
+  RegisteredChart<TKey> & { categoryLabel?: string };
+
 /** A DonutChart's data: one value for each Series, by its key. */
 export type DonutChartData<TKey extends string = string> = {
   values: Readonly<Record<TKey, number>>;
@@ -55,12 +64,12 @@ export const DONUT_CHART_DEFAULT_SIZE: PlacementSize = { columns: 1, rows: 2 };
 
 /** The component of a Line, Bar or Area chart, from its lazy chunk. */
 type CategoryChartComponent = <TKey extends string>(
-  chart: CategoryChart<TKey>
+  chart: RegisteredCategoryChart<TKey>
 ) => ComponentType<WidgetProps<CategoryChartData<TKey>>>;
 
 function categoryChartWidget<TKey extends string>(
   load: () => Promise<CategoryChartComponent>,
-  { categoryLabel = "Category", ...options }: CategoryChartOptions<TKey>
+  { categoryLabel, ...options }: CategoryChartOptions<TKey>
 ): Widget {
   return chartWidget(
     {

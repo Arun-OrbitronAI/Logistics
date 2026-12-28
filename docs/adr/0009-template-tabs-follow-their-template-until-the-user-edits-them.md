@@ -23,7 +23,7 @@ Which Widgets a User may see is the Product's answer too, through a sync
 Placement of a revoked Widget is hidden and the Layout closes its gap, but it
 stays in the Dashboard document, through the User's edits, and comes back
 where it was if access returns: losing a Role loses the User nothing. The
-reference host answers from each User's Roles (ADR 0019).
+reference host answers from each User's Roles (ADR 0022).
 
 Choosing which Tab to show is not an edit. It changes the active Tab in the
 Dashboard document, and is saved only with a Dashboard that has already been
@@ -73,6 +73,6 @@ document's active Tab is the one they edited.
   have needed a migration. The package is not published yet (`0.x`, ADR
   0013), so `schemaVersion` stays 1. `Template.revision` is a **Template
   revision** (GLOSSARY.md), not the Revision of ADR 0008.
-- 2026-12-28: the reference host has Roles now, and answers
-  `canAccessWidget` and `loadTemplates` from them (ADR 0019), where this ADR
+- 2026-12-28, PR #80: the reference host has Roles now, and answers
+  `canAccessWidget` and `loadTemplates` from them (ADR 0022), where this ADR
   said it permitted every Widget to every User.

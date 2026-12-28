@@ -4,7 +4,12 @@ import "@arun-orbitronai/analytics-dashboard/shadcn.css";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { hostWidgets } from "~/components/dashboard/host-widgets";
-import { canAccessWidget, templatesFor } from "~/modules/dashboards";
+import {
+  activeTabFrom,
+  canAccessWidget,
+  templatesFor,
+  withActiveTab,
+} from "~/modules/dashboards";
 import { createFetchAdapter } from "~/modules/dashboards/client";
 import { requireUser, roleStore } from "~/lib/services.server";
 import type { Route } from "./+types/dashboard";
@@ -15,15 +20,20 @@ export function meta() {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requireUser(request);
-  return { name: user.name, roles: roleStore.rolesOf(user.id) };
+  const { searchParams } = new URL(request.url);
+  return {
+    name: user.name,
+    roles: roleStore.rolesOf(user.id),
+    activeTabId: activeTabFrom(searchParams),
+  };
 }
 
 export default function DashboardPage({ loaderData }: Route.ComponentProps) {
-  const { name, roles } = loaderData;
+  const { name, roles, activeTabId } = loaderData;
   // The User's Dashboard document, kept by the dashboards module in SQLite.
   const [adapter] = useState(() => createFetchAdapter("/api/dashboard"));
-  // The Tab shown is the one in `?tab=`, so a link opens it.
-  const [searchParams, setSearchParams] = useSearchParams();
+  // The Tab shown is bound to ?tab=, so a link or a reload opens it (ADR 0021).
+  const [, setSearch] = useSearchParams();
   return (
     <main className="mx-auto max-w-7xl space-y-4 p-8">
       <header className="flex items-baseline justify-between">
@@ -44,8 +54,10 @@ export default function DashboardPage({ loaderData }: Route.ComponentProps) {
         adapter={adapter}
         canAccessWidget={(widgetId) => canAccessWidget(roles, widgetId)}
         loadTemplates={async () => templatesFor(roles)}
-        activeTabId={searchParams.get("tab") ?? undefined}
-        onActiveTabChange={(tab) => setSearchParams({ tab }, { replace: true })}
+        activeTabId={activeTabId}
+        onActiveTabChange={(tabId) =>
+          setSearch((search) => withActiveTab(search, tabId))
+        }
       />
     </main>
   );
