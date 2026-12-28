@@ -27,12 +27,23 @@ function dashboards(document: Document): Element[] {
   return [...document.querySelectorAll('section[aria-label="Dashboard"]')];
 }
 
+/**
+ * How many elements under `root` match, leaving out inert ones. While a
+ * Movable is dragged, dnd-kit keeps its place with an inert copy of it, which
+ * no User can see or reach.
+ */
+function countReachable(root: Element, selector: string): number {
+  return [...root.querySelectorAll(selector)].filter(
+    (element) => element.closest("[inert]") === null
+  ).length;
+}
+
 /** Each Dashboard's tab bar on the page, in page order. */
 export function tabBars(document: Document): TabBar[] {
   return dashboards(document).flatMap((dashboard) =>
     [...dashboard.querySelectorAll('nav[aria-label="Tabs"]')].map((nav) => ({
-      tabs: nav.querySelectorAll("li[data-movable]").length,
-      shown: nav.querySelectorAll('[aria-current="page"]').length,
+      tabs: countReachable(nav, "li[data-movable]"),
+      shown: countReachable(nav, '[aria-current="page"]'),
     }))
   );
 }
