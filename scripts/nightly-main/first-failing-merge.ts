@@ -57,14 +57,31 @@ export type VerificationStep = {
  * and Playwright). `MUTATE_DIFF_BASE` points its mutation run at every line
  * changed since `base`, the last commit the check passed on: on `main` the
  * usual base is HEAD itself, and mutation would grade nothing.
+ *
+ * Then Bombadil's exploration of the host (`test:explore`, ticket #43). HEAD
+ * must have the script: if a merge drops it, the night fails rather than
+ * passing with nothing explored. The search also visits commits from before
+ * the script, so only there `--if-present` passes a commit without it.
  */
-export function verificationSteps(base: string): VerificationStep[] {
+export function verificationSteps(
+  base: string,
+  at: "head" | "search"
+): VerificationStep[] {
   return [
     {
       name: "check",
       command: "npm",
       args: ["run", "check"],
       env: { MUTATE_DIFF_BASE: base },
+    },
+    {
+      name: "explore",
+      command: "npm",
+      args: [
+        "run",
+        "test:explore",
+        ...(at === "search" ? ["--if-present"] : []),
+      ],
     },
   ];
 }

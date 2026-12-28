@@ -25,6 +25,7 @@ import type { Git } from "./diff-base";
 import {
   findFirstFailingMerge,
   searchRange,
+  type VerificationStep,
   verificationSteps,
 } from "./nightly-main/first-failing-merge";
 
@@ -34,9 +35,13 @@ const git: Git = (args) =>
     .map((line) => line.trim())
     .filter(Boolean);
 
-/** Run every verification step in `cwd`; false at the first that fails. */
-function verify(cwd: string, base: string, label: string): boolean {
-  for (const step of verificationSteps(base)) {
+/** Run every step in `cwd`; false at the first that fails. */
+function verify(
+  cwd: string,
+  steps: VerificationStep[],
+  label: string
+): boolean {
+  for (const step of steps) {
     console.log(`\n::group::${label}: ${step.name}`);
     const { status } = spawnSync(step.command, step.args, {
       cwd,
@@ -62,7 +67,7 @@ function verifyCommit(sha: string, base: string): boolean {
   try {
     const install = spawnSync("npm", ["ci"], { cwd: dir, stdio: "inherit" });
     if (install.status !== 0) return false;
-    return verify(dir, base, sha.slice(0, 7));
+    return verify(dir, verificationSteps(base, "search"), sha.slice(0, 7));
   } finally {
     git(["worktree", "remove", "--force", dir]);
     rmSync(dir, { recursive: true, force: true });
@@ -98,7 +103,7 @@ if (values.search) {
   process.exit(0);
 }
 
-if (verify(process.cwd(), base, "HEAD")) {
+if (verify(process.cwd(), verificationSteps(base, "head"), "HEAD")) {
   output({ status: "green" });
   process.exit(0);
 }

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { builtHostEnvironment, signInUrl } from "./scripts/built-host";
 
 // The smoke test of the reference host, run by `npm run test:e2e` and so by
 // `npm run check` on every pull request. It runs against the built host, as
@@ -15,14 +16,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "npm run db:seed && npm run build && npm run start",
-    env: {
-      DATABASE_PATH: "e2e.db",
-      PORT: String(PORT),
-      // Production refuses to start without a session secret. This one signs
-      // only the test run's own cookies.
-      SESSION_SECRET: "e2e-only-session-secret",
-    },
-    url: `http://localhost:${PORT}/login`,
+    env: builtHostEnvironment("e2e", PORT),
+    url: signInUrl(PORT),
     reuseExistingServer: false,
     timeout: 240_000,
   },

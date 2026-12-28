@@ -26,8 +26,9 @@ tests, mutation, the package checks and Playwright. Mutation grades every
 line merged since the last green night: `MUTATE_DIFF_BASE` gives it that
 base, since on `main` the usual diff against `origin/main` is empty.
 
-Bombadil (#43) joins as one more step in `verificationSteps`
-(`scripts/nightly-main/first-failing-merge.ts`) once it lands.
+Then Bombadil explores the host for ten minutes (`npm run test:explore`, a
+second step in `verificationSteps` in
+`scripts/nightly-main/first-failing-merge.ts`): see [explore.md](./explore.md).
 
 ## When it fails
 
