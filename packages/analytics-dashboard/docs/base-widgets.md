@@ -44,9 +44,9 @@ followed by `comparisonLabel`. A DataTable's `formatValue` is told the
 column's key; text cells show as they are. Its User sorts by any column
 (ascending, then descending; numbers by value, before any text) and narrows
 the rows with one text filter that matches any shown cell, whatever its case.
-Every row shows: there is no pagination. `filterLabel` and `noMatchLabel` replace its two strings (by default, those
-of `messages`). A
-Product's own `isEmpty` replaces either default.
+Every row shows: there is no pagination. `filterLabel` and `noMatchLabel`
+replace its two strings (by default, those of `messages`). A Product's own
+`isEmpty` replaces either default.
 
 ## Charts
 
