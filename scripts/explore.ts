@@ -9,8 +9,8 @@
  *     npm run test:explore                         # 10 minutes
  *     EXPLORE_TIME_LIMIT=2m npm run test:explore
  *
- * It runs nightly and on the release pull request, not on every pull
- * request: see docs/agents/explore.md.
+ * Where it runs, and why not in `npm run check`: ADR 0023 and
+ * docs/agents/explore.md.
  */
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";

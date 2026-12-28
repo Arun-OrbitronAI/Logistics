@@ -4,10 +4,9 @@
  * and checks every exported formula in every state it reaches. Its default
  * actions (clicks, typing, scrolling, Back, Reload) drive the page.
  *
- * Bombadil's default properties, but for its `noHttpErrorCodes`: no uncaught
- * exception, no unhandled rejection, nothing logged at error level. The host
- * answers some 4xx on purpose, so `noServerErrors` takes its place. Then the
- * host's own, read off the page by `observations.ts`.
+ * Bombadil's default properties, with `noServerErrors` in place of its
+ * `noHttpErrorCodes` (ADR 0023), then the host's own, read off the page by
+ * `observations.ts`.
  */
 import { always, eventually, now } from "@antithesishq/bombadil";
 import { extract } from "@antithesishq/bombadil/browser";
