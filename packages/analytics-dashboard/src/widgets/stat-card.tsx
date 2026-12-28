@@ -14,6 +14,7 @@ export type StatCardData = {
   previous?: number;
 };
 
+/** What `statCardWidget` takes: a Base Widget's options and its own. */
 export type StatCardOptions = BaseWidgetOptions<StatCardData> & {
   /** Formats the figure and the change, for example as a currency. */
   formatValue?: (value: number) => string;

@@ -53,3 +53,5 @@ packages/*/package.json.prepack
 # The chart chunks bundled with Recharts, and the drag chunk minified, for
 # the size budgets
 packages/*/.size/
+# The TypeDoc reference `npm run docs` writes
+packages/*/reference/

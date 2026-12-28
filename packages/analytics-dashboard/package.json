@@ -7,7 +7,9 @@
     "*.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "docs",
+    "CHANGELOG.md"
   ],
   "exports": {
     ".": {
@@ -38,7 +40,8 @@
     "size": "node scripts/bundle-charts.js && node scripts/bundle-drag.js && size-limit",
     "check:pack": "node scripts/check-pack.js",
     "prepack": "node scripts/strip-source.ts strip",
-    "postpack": "node scripts/strip-source.ts restore"
+    "postpack": "node scripts/strip-source.ts restore",
+    "docs": "typedoc"
   },
   "peerDependencies": {
     "react": "^19.2.0",
@@ -62,5 +65,10 @@
   },
   "dependencies": {
     "zustand": "^5.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Arun-OrbitronAI/Logistics.git",
+    "directory": "packages/analytics-dashboard"
   }
 }

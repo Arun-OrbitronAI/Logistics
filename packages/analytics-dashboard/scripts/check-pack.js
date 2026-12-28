@@ -1,10 +1,11 @@
 // @ts-check
 // Packs the package as npm would publish it and checks the tarball: its
 // package.json has no `source` condition left in it, every export it names is
-// in the tarball, and the working package.json still has the condition.
+// in the tarball, so are the README, the changelog and every guide, and the
+// working package.json still has the condition.
 // Run after `npm run build`.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -30,6 +31,10 @@ try {
   for (const target of exportTargets(packedExports)) {
     const path = target.replace(/^\.\//, "");
     if (!files.has(path)) problems.push(`${target} is exported but not packed`);
+  }
+  const docs = readdirSync("docs").map((guide) => `docs/${guide}`);
+  for (const doc of ["README.md", "CHANGELOG.md", ...docs]) {
+    if (!files.has(doc)) problems.push(`${doc} is not packed`);
   }
   if (
     !hasSourceCondition(

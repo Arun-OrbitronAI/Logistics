@@ -16,6 +16,7 @@ import {
   type Widget,
 } from "./widget";
 
+/** What a Product passes to `Dashboard`. */
 export type DashboardProps = {
   /** Every Widget the Product registers, each made by `defineWidget`. */
   widgets: readonly Widget[];

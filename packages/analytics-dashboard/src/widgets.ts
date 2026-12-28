@@ -1,5 +1,6 @@
 // The Base Widget factories. Each registers through the package's own entry,
 // so a Base Widget and a Product's own Widget share one registry.
+export type { BaseWidgetOptions } from "./widgets/base";
 export {
   DATA_TABLE_DEFAULT_SIZE,
   type DataTableCell,

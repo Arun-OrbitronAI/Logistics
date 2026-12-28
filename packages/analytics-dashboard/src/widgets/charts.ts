@@ -26,6 +26,7 @@ export type CategoryChartData<TKey extends string = string> = {
   categories: readonly ChartCategory<TKey>[];
 };
 
+/** What a line, bar or area chart takes: a chart's options and its category label. */
 export type CategoryChartOptions<TKey extends string> = ChartOptions<
   CategoryChartData<TKey>,
   TKey
@@ -48,6 +49,7 @@ export type DonutChartData<TKey extends string = string> = {
   values: Readonly<Record<TKey, number>>;
 };
 
+/** What `donutChartWidget` takes: a chart's options. */
 export type DonutChartOptions<TKey extends string> = ChartOptions<
   DonutChartData<TKey>,
   TKey

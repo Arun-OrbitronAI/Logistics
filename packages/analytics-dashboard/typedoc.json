@@ -1,0 +1,29 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "@arun-orbitronai/analytics-dashboard",
+  "entryPoints": ["src/index.ts", "src/widgets.ts"],
+  "tsconfig": "tsconfig.typedoc.json",
+  "out": "reference",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "treatWarningsAsErrors": true,
+  "treatValidationWarningsAsErrors": true,
+  "validation": {
+    "notExported": true,
+    "invalidLink": true,
+    "rewrittenLink": true,
+    "notDocumented": true,
+    "unusedMergeModuleWith": true
+  },
+  "requiredToBeDocumented": [
+    "Class",
+    "Function",
+    "Variable",
+    "TypeAlias",
+    "Interface",
+    "Enum",
+    "Method",
+    "Accessor"
+  ]
+}
