@@ -75,10 +75,14 @@ agent-browser wait --url "**/tasks"
 
 `npm run db:seed` on a fresh database gives these Users:
 
-| id  | User      | Access level |
-| --- | --------- | ------------ |
-| 1   | Ada Admin | admin        |
-| 2   | Mo Member | member       |
+| id  | User       | Access level | Roles               | Dashboard                                          |
+| --- | ---------- | ------------ | ------------------- | -------------------------------------------------- |
+| 1   | Ada Admin  | admin        | none                | one empty Tab; only the StatCards to add           |
+| 2   | Mo Member  | member       | Operations          | saved: My week (one revoked Placement), Operations |
+| 3   | Sam Member | member       | Operations, Finance | the Operations and Finance Template Tabs           |
+| 4   | Fay Member | member       | Finance             | the Finance Template Tab                           |
+
+`/states` shows every state a Widget's Frame draws, and needs no sign-in.
 
 `scripts/seed.ts` has the rest of the starting data. Reseed before you test
 something that depends on it: `npm run db:seed`.
