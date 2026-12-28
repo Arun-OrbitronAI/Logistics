@@ -228,7 +228,7 @@ describe("a Placement's Frame", () => {
 });
 
 describe("the Base Widgets, in their other states", () => {
-  it("has no accessibility violations for an empty stat card", async () => {
+  it("has no accessibility violations for an empty StatCard", async () => {
     const widget = statCardWidget({
       id: "revenue",
       meta: { title: "Revenue", description: "Revenue this month" },
@@ -243,7 +243,7 @@ describe("the Base Widgets, in their other states", () => {
     expect(await violations(container)).toEqual([]);
   });
 
-  it("has no accessibility violations for a data table no row matches", async () => {
+  it("has no accessibility violations for a DataTable no row matches", async () => {
     const widget = dataTableWidget<"lane">({
       id: "lanes",
       meta: { title: "Lanes", description: "Loads by lane" },

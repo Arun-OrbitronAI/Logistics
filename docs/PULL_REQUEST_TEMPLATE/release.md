@@ -14,7 +14,7 @@ failure, with the browser and screen reader, before you merge.
 ### Keyboard only
 
 - [ ] Tab reaches every control in order: the tab bar, _Customize_, each
-      Frame's _Refresh_ and _Show table_, and the data table's sort buttons
+      Frame's _Refresh_ and _Show table_, and the DataTable's sort buttons
       and filter. Each control shows a visible focus ring.
 - [ ] _Customize_ enters Edit mode, and _Done_ leaves it.
 - [ ] A Placement's Move menu moves it earlier, later, first, last and to
@@ -62,5 +62,5 @@ failure, with the browser and screen reader, before you merge.
 - [ ] A Drag handle drags a Placement and a Tab with a finger, and the page
       does not scroll while it drags.
 - [ ] The Move menu works by tap alone, without dragging.
-- [ ] A chart's _Show table_ and the data table's filter work, and the
+- [ ] A chart's _Show table_ and the DataTable's filter work, and the
       table scrolls inside its Frame.

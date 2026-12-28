@@ -77,7 +77,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(charts.first()).toBeVisible();
     expect(await violations(page)).toEqual([]);
 
-    // A chart as a table, and a data table sorted and filtered to nothing.
+    // A chart as a table, and a DataTable sorted and filtered to nothing.
     await dashboard.getByRole("button", { name: "Show table" }).first().click();
     const lanes = dashboard.getByRole("table", { name: "Tasks by User" });
     await lanes
@@ -89,7 +89,7 @@ for (const theme of ["light", "dark"] as const) {
       .fill("nobody");
     expect(await violations(page)).toEqual([]);
 
-    // Each Template Tab's Widgets, the Finance Tab's donut among them.
+    // Each Template Tab's Widgets, the Finance Tab's DonutChart among them.
     await dashboard
       .getByRole("button", { name: "Finance", exact: true })
       .click();
