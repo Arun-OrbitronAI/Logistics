@@ -80,7 +80,7 @@ export function DragHandle({ label }: { label: string }) {
       type="button"
       aria-label={label}
       data-drag-handle=""
-      className="ad:cursor-grab ad:touch-none ad:rounded-ad ad:p-1 ad:text-ad-muted-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+      className="ad:inline-flex ad:min-h-6 ad:min-w-6 ad:cursor-grab ad:touch-none ad:items-center ad:justify-center ad:rounded-ad ad:p-1 ad:text-ad-muted-foreground ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
     >
       <svg
         aria-hidden="true"
