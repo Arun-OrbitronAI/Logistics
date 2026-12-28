@@ -1,6 +1,6 @@
 // Drag and drop (issue #40): in Edit mode a User drags a Placement within the
 // Layout, and a Tab within the tab bar, by its handle. dnd-kit loads only in
-// Edit mode. jsdom has no layout, so `layOutInARow` places the items for
+// Edit mode. jsdom has no layout, so `layOutInARow` places the Movables for
 // dnd-kit to measure, and the keyboard drags them; the pointer is dragged in
 // the browser suite (e2e/drag.spec.ts).
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
@@ -27,7 +27,7 @@ const widgets = ["revenue", "orders", "stock"].map(
 const announced = () =>
   document.querySelector("[aria-live='polite']")?.textContent;
 
-/** The lists whose items can be dragged now: dnd-kit has loaded for them. */
+/** The lists whose Movables can be dragged now: dnd-kit has loaded for them. */
 const ready = () =>
   [...document.querySelectorAll("[data-drag-ready]")].map(
     (element) => element.tagName
@@ -41,7 +41,7 @@ async function editing(document: DashboardDocument) {
   return rendered;
 }
 
-/** Picks up the item by its handle, moves it, and drops it, by keyboard. */
+/** Picks up the Movable by its handle, moves it, and drops it, by keyboard. */
 async function dragByKeyboard(
   handle: string,
   moves: ("ArrowRight" | "ArrowLeft")[]

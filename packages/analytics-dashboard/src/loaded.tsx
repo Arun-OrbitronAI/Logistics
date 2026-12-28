@@ -176,7 +176,7 @@ function Placements({
   const layout = useDragList<HTMLDivElement>();
   const placements = shownPlacements(view.tab, registry);
   const shown = placements.map(({ placement }) => placement.id);
-  const items = placements.map(({ placement, widget }) => ({
+  const movables = placements.map(({ placement, widget }) => ({
     id: placement.id,
     label: widget.meta.title,
   }));
@@ -206,8 +206,8 @@ function Placements({
         <DragLayer
           {...layout.layer}
           group={view.tab.id}
-          items={items}
-          onDrop={(drop) => dropPlacement(view, items, drop)}
+          movables={movables}
+          onDrop={(drop) => dropPlacement(view, movables, drop)}
           say={view.actions.say}
         />
       )}

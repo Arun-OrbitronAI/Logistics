@@ -1,8 +1,19 @@
 import { type FormEvent, type ReactNode, useId } from "react";
 import { DeleteTab } from "./delete-tab";
 import { normalizeTabName, type Tab } from "./document";
-import { DragHandle, type Drop, DragLayer, useDragList } from "./drag";
+import {
+  DragHandle,
+  DragLayer,
+  type Drop,
+  type Movable,
+  useDragList,
+} from "./drag";
 import { tabFocusKey } from "./rearrange";
+
+/** A Tab as a Movable, named as the Dashboard's live region says it. */
+function movableTab({ id, name }: Tab): Movable {
+  return { id, label: `the Tab ${name}` };
+}
 
 /** One Tab on the tab bar: in Edit mode, with the handle it is dragged by. */
 function TabItem({
@@ -17,7 +28,7 @@ function TabItem({
   onShow: (tabId: string) => void;
 }) {
   return (
-    <li data-drag-item={tab.id} className="ad:flex ad:items-center">
+    <li data-movable={tab.id} className="ad:flex ad:items-center">
       {editing && <DragHandle label={`tab ${tab.name}`} />}
       <button
         type="button"
@@ -71,7 +82,6 @@ export function TabBar({
   say: (text: string) => void;
 }) {
   const bar = useDragList<HTMLUListElement>();
-  const items = tabs.map(({ id, name }) => ({ id, label: `the Tab ${name}` }));
   return (
     <nav aria-label="Tabs">
       <ul
@@ -93,7 +103,7 @@ export function TabBar({
         <DragLayer
           {...bar.layer}
           group="tabs"
-          items={items}
+          movables={tabs.map(movableTab)}
           onDrop={onDrop}
           say={say}
         />

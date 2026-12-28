@@ -64,6 +64,30 @@ async function drag(page: Page, handle: Locator, target: Locator) {
   await page.mouse.up();
 }
 
+test("every Placement keeps its controls on one line in Edit mode", async ({
+  page,
+}) => {
+  const { dashboard } = await openDashboard(page);
+  for (const title of Object.keys(OVERVIEW_IDS)) {
+    const frame = dashboard.getByRole("article", { name: title });
+    const middles = await Promise.all(
+      [`Refresh ${title}`, `Move ${title}`, `Remove ${title}`].map(
+        async (name) => {
+          const box = await frame
+            .getByRole("button", { name, exact: true })
+            .boundingBox();
+          if (!box) throw new Error(`"${name}" is not on the page.`);
+          return box.y + box.height / 2;
+        }
+      )
+    );
+    expect(
+      Math.max(...middles) - Math.min(...middles),
+      `the controls of ${title}`
+    ).toBeLessThan(4);
+  }
+});
+
 test("a User drags a 2×2 Placement before 1×1 ones, and it is saved in that order", async ({
   page,
 }) => {

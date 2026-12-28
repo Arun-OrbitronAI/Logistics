@@ -1,6 +1,6 @@
 // Move menus and *Copy to tab* (issue #29): a User rearranges Placements and
 // Tabs without dragging, and copies a Placement to another Tab. Focus returns
-// to the moved item, and a live region announces each move.
+// to the moved Movable, and a live region announces each move.
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { axe } from "vitest-axe";

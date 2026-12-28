@@ -8,28 +8,26 @@ import {
 } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { useEffect, useLayoutEffect, useState } from "react";
-import type { DragLayerProps, DragItem } from "./drag";
+import type { DragLayerProps, Movable } from "./drag";
 
-/** What a dragged item carries: its name, for what a screen reader hears. */
+/** What a dragged Movable carries: its name, for what a screen reader hears. */
 type Dragged = { label: string };
 
 function labelOf(data: unknown) {
   return (data as Dragged).label;
 }
 
-/** An item's elements on the page: the item, and the handle it is dragged by. */
+/** A Movable's elements on the page: the Movable, and the handle it is dragged by. */
 type Found = { element: Element; handle: Element | undefined };
 
 /**
- * Each item's elements under `root`: the one marked `data-drag-item` with its
+ * Each Movable's elements under `root`: the one marked `data-movable` with its
  * id, and in it the one marked `data-drag-handle`.
  */
-function findItems(root: HTMLElement): Map<string, Found> {
+function findMovables(root: HTMLElement): Map<string, Found> {
   const found = new Map<string, Found>();
-  for (const element of root.querySelectorAll<HTMLElement>(
-    "[data-drag-item]"
-  )) {
-    found.set(element.dataset.dragItem as string, {
+  for (const element of root.querySelectorAll<HTMLElement>("[data-movable]")) {
+    found.set(element.dataset.movable as string, {
       element,
       handle: element.querySelector("[data-drag-handle]") ?? undefined,
     });
@@ -37,23 +35,23 @@ function findItems(root: HTMLElement): Map<string, Found> {
   return found;
 }
 
-/** Makes one item sortable. It renders nothing: the item is on the page. */
+/** Makes one Movable sortable. It renders nothing: the Movable is on the page. */
 function Sortable({
-  item,
+  movable,
   index,
   group,
   found,
 }: {
-  item: DragItem;
+  movable: Movable;
   index: number;
   group: string;
   found: Found;
 }) {
   useSortable<Dragged>({
-    id: item.id,
+    id: movable.id,
     index,
     group,
-    data: { label: item.label },
+    data: { label: movable.label },
     element: found.element,
     handle: found.handle,
   });
@@ -62,7 +60,7 @@ function Sortable({
 
 /**
  * What the layer does as a drag starts and ends: says it, and on a drop
- * calls `onDrop`, which leaves a drop where the item started as it is.
+ * calls `onDrop`, which leaves a drop where the Movable started as it is.
  */
 function dragEvents({ onDrop, say }: Pick<DragLayerProps, "onDrop" | "say">) {
   return {
@@ -72,7 +70,7 @@ function dragEvents({ onDrop, say }: Pick<DragLayerProps, "onDrop" | "say">) {
         `Picked up ${labelOf(source?.data)}. Move it with the arrow keys, drop it with Space, or put it back with Escape.`
       ),
     onDragEnd: ({ operation: { source }, canceled }: DragEndEvent) => {
-      // Stryker disable next-line ConditionalExpression: every item here is sortable
+      // Stryker disable next-line ConditionalExpression: every Movable here is sortable
       if (!isSortable(source)) return;
       if (canceled) {
         say(`Put ${labelOf(source.data)} back where it was.`);
@@ -84,22 +82,22 @@ function dragEvents({ onDrop, say }: Pick<DragLayerProps, "onDrop" | "say">) {
 }
 
 /**
- * Makes the items under `root` sortable, by their handles, with a pointer or
+ * Makes the Movables under `root` sortable, by their handles, with a pointer or
  * the keyboard, and calls `onReady` once they are. What a screen reader
  * hears goes through `say`, not dnd-kit's own live region (ADR 0019).
  */
 export function Draggables({
   root,
   group,
-  items,
+  movables,
   onReady,
   ...events
 }: DragLayerProps) {
   const [found, setFound] = useState<Map<string, Found>>(new Map());
-  const ids = String(items.map(({ id }) => id));
+  const ids = String(movables.map(({ id }) => id));
   useLayoutEffect(() => {
     // The root is mounted before the layer is: it is the layer's sibling.
-    setFound(findItems(root.current as HTMLElement));
+    setFound(findMovables(root.current as HTMLElement));
   }, [root, ids]);
   // Stryker disable ArrayDeclaration: onReady is a state setter, which never changes
   useEffect(() => {
@@ -114,13 +112,13 @@ export function Draggables({
       }
       {...dragEvents(events)}
     >
-      {items.map((item, index) => {
-        const elements = found.get(item.id);
+      {movables.map((movable, index) => {
+        const elements = found.get(movable.id);
         return (
           elements && (
             <Sortable
-              key={item.id}
-              item={item}
+              key={movable.id}
+              movable={movable}
               index={index}
               group={group}
               found={elements}

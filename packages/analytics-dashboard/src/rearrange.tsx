@@ -8,12 +8,12 @@ import {
   showTab,
   type Tab,
 } from "./document";
-import type { DragItem, Drop } from "./drag";
+import type { Movable, Drop } from "./drag";
 import { newId } from "./ids";
 import { ChoiceMenu, type MenuChoice } from "./move-menu";
 import {
   dropTarget,
-  type ItemList,
+  type MovableList,
   STEP_LABELS,
   STEPS,
   stepIndex,
@@ -51,8 +51,8 @@ const withinTab =
     movePlacement(current, { placementId, toTabId: tab.id, toIndex });
 
 /**
- * After each move, gives focus to the moved item and says what happened in a
- * live region. An item is found by its `data-focus-key`; when it is not shown
+ * After each move, gives focus to the moved Movable and says what happened in a
+ * live region. A Movable is found by its `data-focus-key`; when it is not shown
  * (the Product kept another Tab shown), focus goes to the shown Tab's heading.
  */
 export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
@@ -78,7 +78,7 @@ export function useMoveFeedback(heading: RefObject<HTMLHeadingElement | null>) {
   };
   return {
     announcement,
-    /** Says `text`, and gives focus to the item named `focusKey`. */
+    /** Says `text`, and gives focus to the Movable named `focusKey`. */
     moved(text: string, focusKey: string) {
       pending.current = focusKey;
       say(text);
@@ -128,12 +128,12 @@ const moveKey = (placementId: string) => `move:${placementId}`;
 const copyKey = (placementId: string) => `copy:${placementId}`;
 
 /**
- * *Move earlier*, *later*, *first* and *last* for the item `id` in `list`.
+ * *Move earlier*, *later*, *first* and *last* for the Movable `id` in `list`.
  * `move` gets the index in `ids` to move it to, and where it then is among
  * those shown; a step that goes nowhere is disabled, so is never chosen.
  */
 function stepChoices(
-  list: ItemList,
+  list: MovableList,
   id: string,
   move: (toIndex: number, shownIndex: number) => void
 ): MenuChoice[] {
@@ -279,7 +279,7 @@ export function TabMoveMenu({
  */
 export function dropPlacement(
   { actions, tab }: { actions: MoveActions; tab: Tab },
-  shown: readonly DragItem[],
+  shown: readonly Movable[],
   { id: placementId, toIndex }: Drop
 ) {
   const ids = tab.placements.map(({ id }) => id);

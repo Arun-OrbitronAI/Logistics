@@ -2,8 +2,8 @@ import { act, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 
 /**
- * Lays the draggable items out as a browser would, for dnd-kit to measure:
- * each item in its list is a 100 px square, 10 px after the one before, in a
+ * Lays the draggable Movables out as a browser would, for dnd-kit to measure:
+ * each Movable in its list is a 100 px square, 10 px after the one before, in a
  * row. Also gives jsdom what dnd-kit reads that it lacks: an
  * IntersectionObserver and a ResizeObserver, which see nothing, and
  * animations, which finish at once. A Placement is then never near the viewport, so it does
@@ -27,10 +27,15 @@ export function layOutInARow() {
   Object.assign(Element.prototype, { getAnimations: noAnimations, animate });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
-      const item = this.closest("[data-drag-item]");
-      const list = item?.parentElement;
-      if (!item || !list) return new DOMRect(0, 0, 0, 0);
-      return new DOMRect([...list.children].indexOf(item) * 110, 0, 100, 100);
+      const movable = this.closest("[data-movable]");
+      const list = movable?.parentElement;
+      if (!movable || !list) return new DOMRect(0, 0, 0, 0);
+      return new DOMRect(
+        [...list.children].indexOf(movable) * 110,
+        0,
+        100,
+        100
+      );
     }
   );
 }

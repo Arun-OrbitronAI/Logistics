@@ -1,5 +1,5 @@
-// Where a drop puts an item (issue #40): a pure rule, so tested from its own
-// file, as the document model is. A drag drops an item among the items the
+// Where a drop puts a Movable (issue #40): a pure rule, so tested from its own
+// file, as the document model is. A drag drops a Movable among the Movables the
 // User sees; a hidden Placement keeps its place.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import {
 } from "../src/document";
 import { dropTarget } from "../src/moves";
 
-/** `list` with the item at `from` taken out and put back at `to`. */
+/** `list` with the Movable at `from` taken out and put back at `to`. */
 function arrayMove<T>(list: readonly T[], from: number, to: number): T[] {
   const moved = list.filter((_, index) => index !== from);
   moved.splice(to, 0, list[from]);
@@ -85,7 +85,7 @@ describe("dropTarget", () => {
     );
   });
 
-  it("says a drop where the item is changes nothing, and counts in the list with it", () => {
+  it("says a drop where the Movable is changes nothing, and counts in the list with it", () => {
     fc.assert(
       fc.property(aDrop, ({ ids, shown, from }) => {
         expect(dropTarget({ ids, shown }, shown[from], from)).toBeNull();
