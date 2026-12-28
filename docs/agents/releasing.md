@@ -5,19 +5,12 @@
 (ADR 0013). A release goes out only when a person merges the _Version
 packages_ pull request.
 
-## Turn it on
+## The workflow
 
-A change to `.github/` needs a person to merge it (ADR 0014,
-[merge-policy.md](./merge-policy.md)), so the workflow is staged in this
-directory. A person turns it on:
-
-```sh
-git mv docs/agents/release.yml .github/workflows/release.yml
-```
-
-It uses the `FACTORY_PAT` the other workflows already use (see
+[`release.yml`](../../.github/workflows/release.yml) uses the `FACTORY_PAT`
+the other workflows already use (see
 [factory.md](./factory.md#secrets-and-variables)) to open the pull request,
-and the repository's own `GITHUB_TOKEN` to publish.
+and the repository's own `GITHUB_TOKEN` to publish (ADR 0013).
 
 ## Record a change
 
@@ -46,8 +39,10 @@ in the changeset what a Product must do to upgrade.
    `npm run version-packages`: `changeset version` bumps the package's
    version, writes `packages/analytics-dashboard/CHANGELOG.md` and deletes
    the changesets, then the lockfile follows the new version.
-2. A person reviews it and merges it. The factory never merges it: it is not
-   an agent's pull request.
+2. The workflow posts the manual accessibility checklist
+   ([`release.md`](../PULL_REQUEST_TEMPLATE/release.md)) on it as a comment,
+   once. A person ticks each check there, reviews the pull request and
+   merges it. The factory never merges it: it is not an agent's pull request.
 3. The workflow then runs `npm run release`: it builds the package and
    `changeset publish` publishes it (its `prepack` strips the `source`
    condition), tags `@arun-orbitronai/analytics-dashboard@<version>`, and
