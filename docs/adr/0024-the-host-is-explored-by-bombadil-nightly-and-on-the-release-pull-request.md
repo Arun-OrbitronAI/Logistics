@@ -12,7 +12,9 @@ while it is `0.x`.
 port, then lets Bombadil explore for a time limit (10 minutes by default),
 checking the properties in `scripts/explore/spec.ts`. The nightly check of
 `main` runs it after `check`; a staged workflow runs it for 20 minutes on
-Changesets' release pull request (ADR 0013). It is not in `npm run check`.
+Changesets' release pull request, which the release workflow opens with
+`FACTORY_PAT` so that workflows start on it (ADR 0013). It is not in
+`npm run check`.
 
 The properties are Bombadil's defaults but for `noHttpErrorCodes`, which
 the host's deliberate 400, 403 and 404 answers fail within seconds, replaced

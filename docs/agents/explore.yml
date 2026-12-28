@@ -13,8 +13,11 @@ name: Explore the host
 #
 #   On the release pull request, Changesets' "Version packages" from
 #   `changeset-release/main` (ADR 0013), Bombadil explores the built host for
-#   twenty minutes (`npm run test:explore`, ADR 0023). The nightly run is not
+#   twenty minutes (`npm run test:explore`, ADR 0024). The nightly run is not
 #   here: `scripts/nightly-main.ts` runs the same script after `check`.
+#
+#   The release workflow opens that pull request with FACTORY_PAT (ADR 0013):
+#   GitHub starts no workflow on one that GITHUB_TOKEN opened.
 #
 #   A failed run keeps Bombadil's trace as an artifact, to reproduce locally.
 #

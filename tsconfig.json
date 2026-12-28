@@ -21,7 +21,7 @@
     "esModuleInterop": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
-    // For scripts/explore/spec.ts, which Bombadil bundles (ADR 0023).
+    // For scripts/explore/spec.ts, which Bombadil bundles (ADR 0024).
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,

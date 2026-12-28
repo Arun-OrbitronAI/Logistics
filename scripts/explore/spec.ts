@@ -5,7 +5,7 @@
  * actions (clicks, typing, scrolling, Back, Reload) drive the page.
  *
  * Bombadil's default properties, with `noServerErrors` in place of its
- * `noHttpErrorCodes` (ADR 0023), then the host's own, read off the page by
+ * `noHttpErrorCodes` (ADR 0024), then the host's own, read off the page by
  * `observations.ts`.
  */
 import { always, eventually, now } from "@antithesishq/bombadil";

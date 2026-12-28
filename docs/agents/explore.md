@@ -4,7 +4,7 @@
 reference host in Chrome for a time limit: it signs in as any seeded User,
 clicks, types, scrolls, goes Back and reloads at random, and checks a set of
 properties in every state it reaches. Scripted Playwright (`e2e/`) checks
-what we thought of; Bombadil looks for the broken state we did not. ADR 0023
+what we thought of; Bombadil looks for the broken state we did not. ADR 0024
 records why it is Bombadil and why it runs only nightly and on the release
 pull request.
 
@@ -68,8 +68,11 @@ host's.
   [`scripts/nightly-main/first-failing-merge.ts`](../../scripts/nightly-main/first-failing-merge.ts)
   runs it after `check` (see [nightly-main.md](./nightly-main.md)). The
   search for the first failing merge reruns it at each commit; a commit from
-  before it passes. Exploration is random, so a search after a rare failure
-  can name the wrong merge: read the trace before merging the revert.
+  before the script existed passes. On `main`'s HEAD the script must exist: if
+  a merge drops it, the night fails, though the search then names the newest
+  merge, not the one that dropped it. Exploration is random, so a search after
+  a rare failure can name the wrong merge: read the trace before merging the
+  revert.
 - **The release pull request:** [`explore.yml`](./explore.yml), staged here
   because a change to `.github/` needs a person. To turn it on:
 

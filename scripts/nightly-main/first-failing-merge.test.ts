@@ -51,9 +51,9 @@ describe("findFirstFailingMerge", () => {
 });
 
 describe("verificationSteps", () => {
-  it("runs check, with mutation graded since the base, then the exploration", () => {
+  it("runs check on HEAD, with mutation graded since the base, then the exploration, which must exist", () => {
     expect(
-      verificationSteps("abc123").map(({ command, args, env }) => ({
+      verificationSteps("abc123", "head").map(({ command, args, env }) => ({
         command,
         args,
         env,
@@ -66,9 +66,17 @@ describe("verificationSteps", () => {
       },
       {
         command: "npm",
-        args: ["run", "test:explore", "--if-present"],
+        args: ["run", "test:explore"],
         env: undefined,
       },
+    ]);
+  });
+
+  it("passes a commit from before the exploration when searching", () => {
+    expect(verificationSteps("abc123", "search")[1].args).toEqual([
+      "run",
+      "test:explore",
+      "--if-present",
     ]);
   });
 });

@@ -6,21 +6,22 @@ software factory: see `docs/agents/factory.md`.
 
 ## Commands
 
-| Task         | Command                                                                   |
-| ------------ | ------------------------------------------------------------------------- |
-| Install      | `npm install` (also installs the pre-commit hook), `pipx install semgrep` |
-| Database     | `npm run db:seed` (a fresh database: drops, migrates, seeds)              |
-| Dev server   | `npm run dev` (http://localhost:5173, sign in at `/login`)                |
-| Check all    | `npm run check`                                                           |
-| Tests        | `npm run test` (`npm run test:watch` while you work)                      |
-| Mutation     | `npm run test:mutation` (grades the lines you changed)                    |
-| Browser      | `npm run test:e2e` (Playwright smoke test of the host, own database)      |
-| Explore      | `npm run test:explore` (Bombadil, nightly: `docs/agents/explore.md`)      |
-| Package      | `npm run check:package` (build, `size-limit` budgets, `npm pack` check)   |
-| Schema       | `npm run db:generate` after editing `app/db/schema.ts`                    |
-| Migrations   | `npm run check:migrations` (snapshot drift, data a new migration loses)   |
-| Build, serve | `npm run build`, then `npm run start`                                     |
-| Format       | `npm run format`                                                          |
+| Task         | Command                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Install      | `npm install` (also installs the pre-commit hook), `pipx install semgrep`                                           |
+| Database     | `npm run db:seed` (a fresh database: drops, migrates, seeds)                                                        |
+| Dev server   | `npm run dev` (http://localhost:5173, sign in at `/login`)                                                          |
+| Check all    | `npm run check`                                                                                                     |
+| Tests        | `npm run test` (`npm run test:watch` while you work)                                                                |
+| Mutation     | `npm run test:mutation` (grades the lines you changed)                                                              |
+| Browser      | `npm run test:e2e` (Playwright smoke test of the host, own database)                                                |
+| Explore      | `npm run test:explore` (Bombadil, nightly: `docs/agents/explore.md`)                                                |
+| Package      | `npm run check:package` (build, `size-limit` budgets, `npm pack` check)                                             |
+| Schema       | `npm run db:generate` after editing `app/db/schema.ts`                                                              |
+| Migrations   | `npm run check:migrations` (snapshot drift, data a new migration loses)                                             |
+| Release      | `npm run release:nfr`, `release:mutation`, `release:react-matrix` (release PR only, `docs/agents/release-gates.md`) |
+| Build, serve | `npm run build`, then `npm run start`                                                                               |
+| Format       | `npm run format`                                                                                                    |
 
 ## Verification checks
 
@@ -74,6 +75,7 @@ migration and seed change together, in one pull request.
 - `docs/agents/merge-policy.md`: which changes need a careful human review,
   and when auto-merge is allowed.
 - `docs/agents/issue-tracker.md`: where issues and specs live.
+- `docs/agents/release-gates.md`: the gates only the release pull request runs.
 
 ### About agent-browser
 
