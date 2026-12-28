@@ -1,15 +1,7 @@
 name: Release
 
 # ═══════════════════════════════════════════════════════════════════════════
-# STAGED HERE, NOT LIVE. A change to `.github/` needs a person to merge it
-# (ADR 0014, docs/agents/merge-policy.md), so this file waits for a person
-# to move it:
-#
-#   git mv docs/agents/release.yml .github/workflows/release.yml
-#
-# See docs/agents/releasing.md.
-#
-# WHAT IT DOES
+# WHAT IT DOES (see docs/agents/releasing.md)
 #
 #   On every push to `main`, Changesets' action looks in `.changeset/`.
 #   With changesets there, it opens (or updates) the *Version packages* pull
@@ -17,6 +9,10 @@ name: Release
 #   pull request, the next run finds no changesets and a version not yet
 #   published: it publishes `@arun-orbitronai/analytics-dashboard` to GitHub
 #   Packages, pushes its tag and creates the GitHub Release (ADR 0013).
+#
+#   It also posts the manual accessibility checklist on that pull request
+#   (docs/PULL_REQUEST_TEMPLATE/release.md), once: as a comment, because the
+#   action rewrites the body on every push to `main` and would untick it.
 # ═══════════════════════════════════════════════════════════════════════════
 
 on:
@@ -47,6 +43,7 @@ jobs:
           scope: "@arun-orbitronai"
       - run: npm ci
       - uses: changesets/action@v1
+        id: changesets
         with:
           title: Version packages
           commit: Version packages
@@ -60,3 +57,18 @@ jobs:
           # Publishing needs no new secret: the repository's own token can
           # write its owner's packages.
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Post the accessibility checklist
+        if: steps.changesets.outputs.pullRequestNumber != ''
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          PR_NUMBER: ${{ steps.changesets.outputs.pullRequestNumber }}
+        run: |
+          set -euo pipefail
+          marker='<!-- release:accessibility-checklist -->'
+          comments="$(gh pr view "$PR_NUMBER" --json comments --jq '.comments[].body')"
+          if [[ "$comments" == *"$marker"* ]]; then
+            echo "#$PR_NUMBER already has the checklist."
+            exit 0
+          fi
+          { echo "$marker"; cat docs/PULL_REQUEST_TEMPLATE/release.md; } > "$RUNNER_TEMP/checklist.md"
+          gh pr comment "$PR_NUMBER" --body-file "$RUNNER_TEMP/checklist.md"
