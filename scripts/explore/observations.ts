@@ -14,7 +14,7 @@ export const FAILED_FRAME_TEXT = [
   "Could not refresh: this data may be out of date.",
 ] as const;
 
-/** The Dashboard's words for a document it could not load. */
+/** The Dashboard's words for a Dashboard document it could not load. */
 export const LOAD_FAILED_TEXT = "Your Dashboard could not be loaded.";
 
 /** The conflict dialog's title: a save met a change made elsewhere. */
@@ -68,7 +68,7 @@ function dashboardsSay(document: Document, text: string): boolean {
   );
 }
 
-/** Whether a Dashboard on the page says it could not load its document. */
+/** Whether a Dashboard on the page could not load its Dashboard document. */
 export function dashboardLoadFailed(document: Document): boolean {
   return dashboardsSay(document, LOAD_FAILED_TEXT);
 }

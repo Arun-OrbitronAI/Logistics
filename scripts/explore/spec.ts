@@ -60,9 +60,9 @@ export const noWidgetStaysFailed = always(
 );
 
 /**
- * A Dashboard that could not load its document does not stay that way. It
- * can fail for a moment: signing out while it loads answers its read with
- * 401 until the sign-in page replaces it.
+ * A Dashboard that could not load its Dashboard document does not stay that
+ * way. It can fail for a moment: signing out while it loads answers its read
+ * with 401 until the sign-in page replaces it.
  */
 export const noDashboardStaysUnloaded = always(
   now(() => loadFailed.current).implies(
