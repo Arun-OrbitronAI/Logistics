@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   bombadilArgs,
   DEFAULT_TIME_LIMIT,
-  EXPLORE_DATABASE,
   EXPLORE_PORT,
   EXPLORE_TRACE,
-  hostEnvironment,
-  origin,
+  HOST_ENVIRONMENT,
+  ORIGIN,
   timeLimit,
 } from "./plan";
 
@@ -31,17 +30,15 @@ describe("timeLimit", () => {
 
 describe("the host it explores", () => {
   it("is served on its own port from its own database", () => {
-    expect(hostEnvironment()).toEqual({
-      DATABASE_PATH: EXPLORE_DATABASE,
+    expect(HOST_ENVIRONMENT).toEqual({
+      DATABASE_PATH: "explore.db",
       PORT: String(EXPLORE_PORT),
       SESSION_SECRET: expect.stringMatching(/\S/),
     });
-    expect(EXPLORE_DATABASE).not.toBe("data.db");
-    expect(EXPLORE_DATABASE).not.toBe("e2e.db");
   });
 
   it("starts on the sign-in page", () => {
-    expect(origin()).toBe(`http://localhost:${EXPLORE_PORT}/login`);
+    expect(ORIGIN).toBe(`http://localhost:${EXPLORE_PORT}/login`);
   });
 });
 
@@ -50,7 +47,7 @@ describe("bombadilArgs", () => {
     expect(bombadilArgs("scripts/explore/spec.ts", "2m")).toEqual([
       "browser",
       "test",
-      origin(),
+      ORIGIN,
       "scripts/explore/spec.ts",
       "--headless",
       "--no-sandbox",

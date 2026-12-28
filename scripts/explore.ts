@@ -18,12 +18,12 @@ import { dirname } from "node:path";
 import {
   bombadilArgs,
   EXPLORE_TRACE,
-  hostEnvironment,
-  origin,
+  HOST_ENVIRONMENT,
+  ORIGIN,
   timeLimit,
 } from "./explore/plan";
 
-const env = { ...process.env, ...hostEnvironment() };
+const env = { ...process.env, ...HOST_ENVIRONMENT };
 
 function run(command: string, args: string[]): void {
   const { status } = spawnSync(command, args, { env, stdio: "inherit" });
@@ -40,13 +40,13 @@ async function waitForHost(server: ChildProcess): Promise<void> {
       throw new Error(`The host exited (code ${server.exitCode}).`);
     }
     try {
-      if ((await fetch(origin())).ok) return;
+      if ((await fetch(ORIGIN)).ok) return;
     } catch {
       // Not listening yet.
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  throw new Error(`The host did not answer ${origin()} within a minute.`);
+  throw new Error(`The host did not answer ${ORIGIN} within a minute.`);
 }
 
 const limit = timeLimit(process.env.EXPLORE_TIME_LIMIT);
