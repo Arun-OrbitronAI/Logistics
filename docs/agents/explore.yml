@@ -1,0 +1,58 @@
+name: Explore the host
+
+# ═══════════════════════════════════════════════════════════════════════════
+# STAGED HERE, NOT LIVE. A change to `.github/` needs a person to merge it
+# (ADR 0014, docs/agents/merge-policy.md), so this file waits for a person
+# to move it:
+#
+#   git mv docs/agents/explore.yml .github/workflows/explore.yml
+#
+# See docs/agents/explore.md.
+#
+# WHAT IT DOES
+#
+#   On the release pull request, Changesets' "Version packages" from
+#   `changeset-release/main` (ADR 0013), Bombadil explores the built host for
+#   twenty minutes (`npm run test:explore`, ADR 0023). The nightly run is not
+#   here: `scripts/nightly-main.ts` runs the same script after `check`.
+#
+#   A failed run keeps Bombadil's trace as an artifact, to reproduce locally.
+#
+# WHAT IT NEEDS
+#
+#   secrets.GITHUB_TOKEN — the checkout only. The job runs the repository's
+#                          code and holds no other secret.
+#   Google Chrome        — preinstalled on ubuntu-latest; Bombadil finds it.
+# ═══════════════════════════════════════════════════════════════════════════
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: explore-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  explore:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run test:explore
+        env:
+          EXPLORE_TIME_LIMIT: 20m
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bombadil-trace
+          path: reports/explore/
+          if-no-files-found: ignore

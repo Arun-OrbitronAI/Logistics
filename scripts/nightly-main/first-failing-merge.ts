@@ -57,6 +57,10 @@ export type VerificationStep = {
  * and Playwright). `MUTATE_DIFF_BASE` points its mutation run at every line
  * changed since `base`, the last commit the check passed on: on `main` the
  * usual base is HEAD itself, and mutation would grade nothing.
+ *
+ * Then Bombadil's exploration of the host (`test:explore`, ticket #43). A
+ * commit from before it has no such script, and `--if-present` passes it
+ * rather than failing every commit the search visits there.
  */
 export function verificationSteps(base: string): VerificationStep[] {
   return [
@@ -65,6 +69,11 @@ export function verificationSteps(base: string): VerificationStep[] {
       command: "npm",
       args: ["run", "check"],
       env: { MUTATE_DIFF_BASE: base },
+    },
+    {
+      name: "explore",
+      command: "npm",
+      args: ["run", "test:explore", "--if-present"],
     },
   ];
 }

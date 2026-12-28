@@ -60,7 +60,8 @@ A new guard joins `npm run check` by its name alone, as a `lint:*` or
 add one do not conflict on a shared line.
 
 A nightly check of `main` reverts a merge that broke it and pauses the
-chain: see [nightly-main.md](./nightly-main.md).
+chain: see [nightly-main.md](./nightly-main.md). Bombadil explores the host
+nightly and on the release pull request: see [explore.md](./explore.md).
 
 `ready-for-agent`, which the planning skills put on specs and tickets, starts
 nothing.

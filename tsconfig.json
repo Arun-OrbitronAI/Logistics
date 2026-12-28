@@ -21,6 +21,9 @@
     "esModuleInterop": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
+    // Bombadil bundles scripts/explore/spec.ts and resolves a relative
+    // import only by its full file name.
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": true
