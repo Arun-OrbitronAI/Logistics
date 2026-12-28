@@ -68,6 +68,19 @@ a Widget it does not permit is hidden and the Layout closes the gap, but the
 Placement stays in the Dashboard document, and comes back where it was when
 access returns.
 
+To start each User from the Templates of their Roles, pass `loadTemplates`:
+an async function answering the User's Templates, already resolved, in
+order. Each `Template` is `{ id, revision, name, placements }`, a Placement
+being `{ widgetId, size }`. It is read once, with the document (a failure
+shows the load error and its _Retry_). A first-time User gets one Tab per
+Template, rebuilt from the current Templates on every load and saved only
+with their first edit. A Template Tab follows its Template until the User
+edits it (ADR 0009): when the Template's `revision` changes it is rebuilt in
+place, and when the Template leaves the list it goes. Once edited, the Tab is
+the User's. A new Template is appended as a Tab, unless the User deleted its
+Tab before. A Template update is not saved on its own: it is saved with
+the User's next save, an edit or, once the Dashboard is saved, a Tab chosen.
+
 To bind the Tab to a router, pass `activeTabId` and `onActiveTabChange`
 together. `activeTabId` then decides the Tab shown, in place of the document's
 active one. `onActiveTabChange` is called with a Tab's id when the User chooses
@@ -82,12 +95,32 @@ _Delete tab_ asks first, because the Tab's Placements go with it, and the last
 Tab cannot be deleted. Each change is saved like any other edit. A read-only
 document has no Edit mode.
 
+Each Placement's _Move_ menu moves it earlier, later, first or last among the
+Placements the User sees, or to the end of another Tab, which is then shown.
+_Copy to tab_, offered when there is another Tab, adds a new Placement of the
+same Widget at the end of that Tab. The shown Tab's _Move tab_ menu moves it
+earlier, later, first or last on the tab bar. After each, focus returns to the
+moved Placement, or to the Tab's button, and a polite live region says what
+happened. When the Product keeps another Tab shown, focus goes to the shown
+Tab's heading.
+
+In Edit mode each Placement, and each Tab on the tab bar, also has a drag
+handle, _Drag_ and its title. Dragging it with a pointer moves the Placement
+among those the User sees, whatever their sizes, or the Tab along the tab
+bar; a Placement the User may not see keeps its place. The keyboard drags too,
+best-effort: Space picks it up, the arrow keys move it, Space drops it and
+Escape puts it back. The Move menus stay the accessible way to rearrange. A
+drop is saved like any other edit, and the live region says where it went.
+Drag and drop is [dnd-kit](https://dndkit.com) 0.5.4, bundled into the
+package in a chunk loaded only when the User enters Edit mode: a Product does
+not install it, and a Dashboard only looked at never loads it.
+
 ## Base Widgets
 
 `./widgets` has ready-made Widgets. Each factory takes what `defineWidget`
 takes except `loadComponent`, which it supplies; `defaultSize` is optional.
 Each takes one `formatValue`, which formats every number it shows (by default,
-`Intl.NumberFormat`).
+as the Dashboard's `locale` writes it).
 
 ```tsx
 import {
@@ -126,7 +159,8 @@ followed by `comparisonLabel`. A DataTable's `formatValue` is told the
 column's key; text cells show as they are. Its User sorts by any column
 (ascending, then descending; numbers by value, before any text) and narrows
 the rows with one text filter that matches any shown cell, whatever its case.
-Every row shows: there is no pagination. `filterLabel` and `noMatchLabel` replace its two strings. A
+Every row shows: there is no pagination. `filterLabel` and `noMatchLabel` replace its two strings (by default, those
+of `messages`). A
 Product's own `isEmpty` replaces either default.
 
 ### Charts
@@ -198,8 +232,10 @@ The framework's own text is in English. Pass `messages` to give any of it in
 the Product's language: an object of type `Messages`, whose keys are each a
 string, or a function of what the text names (`confirmDeleteTab`, `newTabName`,
 `refresh`, `remove`, `updated`), so a translation puts that where its language
-does. A key not given stays English. A Widget's title, description and labels
-are the Product's, given when it is defined, and are not in `messages`.
+does. A key not given stays English. The Base Widgets' default labels are in
+`messages` too (`showTable`, `category`, `filterRows`, `noRowsMatch`); a label
+given to a Base Widget when it is registered wins. A Widget's title and
+description, and the labels of its columns and Series, are the Product's.
 
 ```tsx
 import type { Messages } from "@arun-orbitronai/analytics-dashboard";
@@ -218,9 +254,13 @@ const french: Partial<Messages> = {
 />;
 ```
 
-`locale`, a BCP 47 language tag, is set as the framework root's `lang` and
-formats when each Placement last refreshed. Without it the root takes the
-page's language and times the runtime's format.
+`locale`, a BCP 47 language tag, is set as the framework root's `lang`. It
+formats when each Placement last refreshed and every number a Base Widget
+shows without a `formatValue`, and orders a DataTable's text. Without it the
+root takes the page's language, and times and numbers the runtime's format.
+
+A Product's own Widget reads the same language with `useLanguage()`, in its
+component: `messages`, `formatNumber`, `formatTime` and `compareText`.
 
 ## Saving
 

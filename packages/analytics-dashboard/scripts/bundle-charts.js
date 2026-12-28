@@ -48,7 +48,13 @@ await build({
   env: { NODE_ENV: "production" },
   deps: {
     alwaysBundle: [/^recharts(\/|$)/],
-    neverBundle: ["react", "react-dom", "react/jsx-runtime"],
+    // The core is on the page before any chart is, and has its own budget.
+    neverBundle: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "@arun-orbitronai/analytics-dashboard",
+    ],
   },
 });
 console.log(

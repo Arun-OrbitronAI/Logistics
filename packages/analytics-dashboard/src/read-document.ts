@@ -30,6 +30,7 @@ const isTab = shaped({
   name: isString,
   placements: listOf(isPlacement),
   templateId: (value) => value === null || isString(value),
+  templateRevision: (value) => value === undefined || isString(value),
   edited: oneOf(true, false),
 });
 
@@ -38,6 +39,8 @@ const documentAt = (schemaVersion: Check) =>
     schemaVersion,
     activeTabId: isString,
     tabs: (value) => listOf(isTab)(value) && (value as unknown[]).length > 0,
+    settledTemplateIds: (value) =>
+      value === undefined || listOf(isString)(value),
   });
 
 const isVersion1 = documentAt(oneOf(1));

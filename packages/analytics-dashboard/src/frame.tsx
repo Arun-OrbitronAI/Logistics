@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useStore } from "zustand";
 import type { Placement } from "./document";
 import { useFormatTime, useMessages } from "./language";
@@ -69,44 +69,64 @@ function Body({
   );
 }
 
+/**
+ * What Edit mode offers on a Placement: the handle it is dragged by, its
+ * menus, and removing it.
+ */
+export type PlacementEdit = {
+  handle: ReactNode;
+  menus: ReactNode;
+  onRemove: () => void;
+};
+
+/**
+ * The title, then the controls. When they do not fit on one line the controls
+ * move to the next together, so none is left on a line of its own.
+ */
 function Header({
   titleId,
   title,
   busy,
   onRefresh,
-  onRemove,
+  edit,
 }: {
   titleId: string;
   title: string;
   busy: boolean;
   onRefresh: () => void;
-  onRemove?: () => void;
+  edit?: PlacementEdit;
 }) {
   const messages = useMessages();
   return (
-    <header className="ad:flex ad:items-center ad:gap-2">
-      <h3 id={titleId} className="ad:me-auto ad:text-sm ad:font-medium">
-        {title}
-      </h3>
-      <button
-        type="button"
-        onClick={onRefresh}
-        disabled={busy}
-        aria-label={messages.refresh(title)}
-        className="ad:rounded-ad ad:px-2 ad:text-sm ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
-      >
-        ↻
-      </button>
-      {onRemove && (
+    <header className="ad:flex ad:flex-wrap ad:items-center ad:gap-2">
+      <div className="ad:me-auto ad:flex ad:min-w-0 ad:items-center ad:gap-2">
+        {edit?.handle}
+        <h3 id={titleId} className="ad:text-sm ad:font-medium">
+          {title}
+        </h3>
+      </div>
+      <div className="ad:ms-auto ad:flex ad:items-center ad:gap-2">
         <button
           type="button"
-          onClick={onRemove}
-          aria-label={messages.remove(title)}
-          className="ad:rounded-ad ad:px-2 ad:text-sm ad:text-ad-destructive ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+          onClick={onRefresh}
+          disabled={busy}
+          aria-label={messages.refresh(title)}
+          className="ad:rounded-ad ad:px-2 ad:text-sm ad:disabled:opacity-50 ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
         >
-          ✕
+          ↻
         </button>
-      )}
+        {edit?.menus}
+        {edit && (
+          <button
+            type="button"
+            onClick={edit.onRemove}
+            aria-label={messages.remove(title)}
+            className="ad:rounded-ad ad:px-2 ad:text-sm ad:text-ad-destructive ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2"
+          >
+            ✕
+          </button>
+        )}
+      </div>
     </header>
   );
 }
@@ -153,18 +173,19 @@ function usePlacementVisibility(store: DashboardStore, placementId: string) {
  * keeps them after. A Placement that has fetched before, on a Tab shown
  * again, loads at once and shows its last data meanwhile. It polls only while
  * it is on screen and the page is visible. In Edit mode it offers to remove
- * the Placement, through `onRemove`.
+ * the Placement, and shows the handle it is dragged by and its menus, the
+ * Move menu and *Copy to tab*, through `edit`.
  */
 export function Frame({
   store,
   placement,
   widget,
-  onRemove,
+  edit,
 }: {
   store: DashboardStore;
   placement: Placement;
   widget: RegisteredWidget;
-  onRemove?: () => void;
+  edit?: PlacementEdit;
 }) {
   const { ref, mounted, live } = usePlacementVisibility(store, placement.id);
   const { result, refresh } = usePlacementData(store, widget, {
@@ -183,6 +204,7 @@ export function Frame({
       data-state={state}
       data-columns={placement.size.columns}
       data-rows={placement.size.rows}
+      data-movable={placement.id}
       className="ad-placement ad:flex ad:flex-col ad:gap-3 ad:rounded-ad ad:border ad:border-ad-border ad:bg-ad-card ad:p-4 ad:text-ad-card-foreground"
     >
       <Header
@@ -190,7 +212,7 @@ export function Frame({
         title={title}
         busy={result.fetching}
         onRefresh={refresh}
-        onRemove={onRemove}
+        edit={edit}
       />
       <div className="ad:min-h-0 ad:flex-1">
         <Body

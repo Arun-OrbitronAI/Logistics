@@ -1,10 +1,11 @@
 import {
   defineWidget,
   type PlacementSize,
+  useLanguage,
   type Widget,
 } from "@arun-orbitronai/analytics-dashboard";
 import { useState } from "react";
-import { type BaseWidgetOptions, formatNumber } from "./base";
+import type { BaseWidgetOptions } from "./base";
 import {
   type DataTableRow,
   type DataTableSort,
@@ -45,9 +46,39 @@ type Table<TKey extends string> = {
   title: string;
   columns: readonly DataTableColumn<TKey>[];
   text: (row: DataTableRow<TKey>, key: TKey) => string;
+  compareText: (a: string, b: string) => number;
   filterLabel: string;
   noMatchLabel: string;
 };
+
+/**
+ * The table as the Product registered it, with the Dashboard's language for
+ * each label and format it did not give (ADR 0020).
+ */
+function useTable<TKey extends string>({
+  meta,
+  columns,
+  formatValue,
+  filterLabel,
+  noMatchLabel,
+}: Pick<
+  DataTableOptions<TKey>,
+  "meta" | "columns" | "formatValue" | "filterLabel" | "noMatchLabel"
+>): Table<TKey> {
+  const { messages, formatNumber, compareText } = useLanguage();
+  const format = formatValue ?? formatNumber;
+  return {
+    title: meta.title,
+    columns,
+    text: (row, key) => {
+      const cell = row[key];
+      return typeof cell === "number" ? format(cell, key) : cell;
+    },
+    compareText,
+    filterLabel: filterLabel ?? messages.filterRows,
+    noMatchLabel: noMatchLabel ?? messages.noRowsMatch,
+  };
+}
 
 function arrow(direction: DataTableSort<string>["direction"]): string {
   return direction === "ascending" ? " ↑" : " ↓";
@@ -105,6 +136,27 @@ function Rows<TKey extends string>({
   );
 }
 
+function Filter({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <input
+      type="search"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      aria-label={label}
+      placeholder={label}
+      className="ad:rounded-ad ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2 ad:border ad:border-ad-input ad:bg-ad-background ad:px-2 ad:py-1 ad:text-sm"
+    />
+  );
+}
+
 function DataTable<TKey extends string>({
   table,
   data,
@@ -115,17 +167,17 @@ function DataTable<TKey extends string>({
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<DataTableSort<TKey> | null>(null);
   const keys = table.columns.map((column) => column.key);
-  const shown = shownRows(data.rows, { keys, text: table.text, filter, sort });
+  const { text, compareText } = table;
+  const shown = shownRows(data.rows, {
+    keys,
+    text,
+    compareText,
+    filter,
+    sort,
+  });
   return (
     <div className="ad:flex ad:h-full ad:flex-col ad:gap-2">
-      <input
-        type="search"
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
-        aria-label={table.filterLabel}
-        placeholder={table.filterLabel}
-        className="ad:rounded-ad ad:outline-ad-ring ad:focus-visible:outline-2 ad:focus-visible:outline-offset-2 ad:border ad:border-ad-input ad:bg-ad-background ad:px-2 ad:py-1 ad:text-sm"
-      />
+      <Filter label={table.filterLabel} value={filter} onChange={setFilter} />
       <div className="ad:min-h-0 ad:flex-1 ad:overflow-auto">
         <table aria-label={table.title} className="ad:w-full ad:text-sm">
           <thead>
@@ -158,30 +210,22 @@ function DataTable<TKey extends string>({
  */
 export function dataTableWidget<TKey extends string>({
   columns,
-  formatValue = formatNumber,
-  filterLabel = "Filter rows",
-  noMatchLabel = "No rows match the filter.",
+  formatValue,
+  filterLabel,
+  noMatchLabel,
   defaultSize = DATA_TABLE_DEFAULT_SIZE,
   isEmpty = (data) => data.rows.length === 0,
   ...definition
 }: DataTableOptions<TKey>): Widget {
-  const table: Table<TKey> = {
-    title: definition.meta.title,
-    columns,
-    text: (row, key) => {
-      const cell = row[key];
-      return typeof cell === "number" ? formatValue(cell, key) : cell;
-    },
-    filterLabel,
-    noMatchLabel,
-  };
+  const { meta } = definition;
+  const registered = { meta, columns, formatValue, filterLabel, noMatchLabel };
   return defineWidget<DataTableData<TKey>>({
     ...definition,
     defaultSize,
     isEmpty,
     loadComponent: async () =>
       function Shown({ data }: { data: DataTableData<TKey> }) {
-        return <DataTable table={table} data={data} />;
+        return <DataTable table={useTable(registered)} data={data} />;
       },
   });
 }

@@ -48,6 +48,15 @@ describe("reading a stored Dashboard document", () => {
     ["a Tab without Placements", withTab({ placements: null })],
     ["a Template link that is not text", withTab({ templateId: 7 })],
     ["an edited flag that is not true or false", withTab({ edited: "yes" })],
+    ["a Template revision that is not text", withTab({ templateRevision: 2 })],
+    [
+      "settled Templates that are not a list",
+      { ...valid(), settledTemplateIds: "finance" },
+    ],
+    [
+      "a settled Template that is not text",
+      { ...valid(), settledTemplateIds: ["finance", 3] },
+    ],
     ["a Placement without an ID", withPlacement({ id: null })],
     ["a Placement without a Widget", withPlacement({ widgetId: 4 })],
     ["a Placement without a size", withPlacement({ size: undefined })],
@@ -61,6 +70,17 @@ describe("reading a stored Dashboard document", () => {
     ],
   ])("refuses a document with %s", (_, value) => {
     expect(readDocument(value)).toBeNull();
+  });
+
+  it("reads a Template revision and the settled Templates", () => {
+    const document = { ...valid(), settledTemplateIds: ["sales"] };
+    document.tabs[0] = {
+      ...tab(),
+      templateId: "finance",
+      templateRevision: "3",
+    };
+
+    expect(readDocument(document)).toEqual(document);
   });
 
   it("reads Tabs with and without a Template link", () => {

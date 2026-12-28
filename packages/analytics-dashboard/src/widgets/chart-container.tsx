@@ -1,6 +1,19 @@
+import { useLanguage } from "@arun-orbitronai/analytics-dashboard";
 import { type ReactElement, useState } from "react";
 import { Legend, ResponsiveContainer, Tooltip } from "recharts";
-import type { Chart } from "./chart";
+import type { Chart, RegisteredChart } from "./chart";
+
+/** The chart to draw, with what was left out in the Dashboard's language. */
+export function useChart<TKey extends string>(
+  registered: RegisteredChart<TKey>
+): Chart<TKey> {
+  const { messages, formatNumber } = useLanguage();
+  return {
+    ...registered,
+    format: registered.format ?? formatNumber,
+    showTableLabel: registered.showTableLabel ?? messages.showTable,
+  };
+}
 
 /** One row of a chart's table: its heading, if any, and a cell per Series. */
 export type ChartTableRow = {

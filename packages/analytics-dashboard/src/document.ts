@@ -16,8 +16,9 @@ export type PlacementSize = { columns: 1 | 2 | 3 | 4; rows: 1 | 2 };
 export type Placement = { id: string; widgetId: string; size: PlacementSize };
 
 /**
- * A named page of Placements. `templateId` links a Tab built from a Template;
- * `edited` says its User has changed it, so it no longer follows that
+ * A named page of Placements. `templateId` links a Tab built from a Template,
+ * and `templateRevision` is the Template revision it was built from
+ * (GLOSSARY.md); `edited` says its User has changed it, so it no longer follows that
  * Template (ADR 0009).
  */
 export type Tab = {
@@ -25,14 +26,20 @@ export type Tab = {
   name: string;
   placements: Placement[];
   templateId: string | null;
+  templateRevision?: string;
   edited: boolean;
 };
 
-/** One User's Dashboard: its Tabs, in order, and the one shown. */
+/**
+ * One User's Dashboard: its Tabs, in order, and the one shown.
+ * `settledTemplateIds` names the Templates whose Tab the User deleted, so
+ * they never come back as a new Tab (ADR 0009).
+ */
 export type DashboardDocument = {
   schemaVersion: typeof SCHEMA_VERSION;
   tabs: Tab[];
   activeTabId: string;
+  settledTemplateIds?: string[];
 };
 
 /** Where `movePlacement` puts a Placement: a Tab and an index in it. */
@@ -133,6 +140,44 @@ export function movePlacement(
   });
 }
 
+/**
+ * Copies a Placement to the end of a Tab, as a new Placement with `copyId`.
+ * An unknown Placement or Tab changes nothing.
+ */
+export function copyPlacement(
+  document: DashboardDocument,
+  copy: { placementId: string; toTabId: string; copyId: string }
+): DashboardDocument {
+  const found = findPlacement(document, copy.placementId);
+  if (!found || !document.tabs.some((tab) => tab.id === copy.toTabId)) {
+    return document;
+  }
+  return addPlacements(document, copy.toTabId, [
+    { ...found.placement, id: copy.copyId },
+  ]);
+}
+
+/**
+ * Moves a Tab to an index in the tab bar. The index is clamped; an unknown
+ * Tab, or one already there, changes nothing. No Tab is marked edited: the
+ * order of Tabs is the Dashboard's, not a Tab's (ADR 0009).
+ */
+export function moveTab(
+  document: DashboardDocument,
+  tabId: string,
+  toIndex: number
+): DashboardDocument {
+  const from = document.tabs.findIndex(({ id }) => id === tabId);
+  if (from < 0) return document;
+  const rest = document.tabs.filter(({ id }) => id !== tabId);
+  const index = Math.min(Math.max(toIndex, 0), rest.length);
+  if (index === from) return document;
+  return {
+    ...document,
+    tabs: [...rest.slice(0, index), document.tabs[from], ...rest.slice(index)],
+  };
+}
+
 /** Appends a new, empty Tab. */
 export function addTab(
   document: DashboardDocument,
@@ -144,6 +189,7 @@ export function addTab(
 /**
  * Removes a Tab and its Placements. The last Tab stays: a Dashboard always
  * has one. Removing the shown Tab shows the one that took its place.
+ * Removing a Tab built from a Template settles that Template (ADR 0009).
  */
 export function removeTab(
   document: DashboardDocument,
@@ -156,7 +202,10 @@ export function removeTab(
     document.activeTabId === tabId
       ? tabs[Math.min(index, tabs.length - 1)].id
       : document.activeTabId;
-  return { ...document, tabs, activeTabId };
+  const { templateId } = document.tabs[index];
+  if (templateId === null) return { ...document, tabs, activeTabId };
+  const settled = new Set(document.settledTemplateIds).add(templateId);
+  return { ...document, tabs, activeTabId, settledTemplateIds: [...settled] };
 }
 
 /** A Tab's name as it is kept: without the spaces around it. */

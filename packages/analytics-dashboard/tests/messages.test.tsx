@@ -14,11 +14,11 @@ import { axe } from "vitest-axe";
 import {
   createMemoryAdapter,
   Dashboard,
-  type Messages,
 } from "@arun-orbitronai/analytics-dashboard";
 import { DashboardView } from "../src/dashboard";
 import { DashboardSession } from "../src/session";
 import { twoTabs } from "./editing";
+import { FRENCH } from "./french";
 import { advance, named, recordingAdapter, rename } from "./saving";
 import {
   documentWith,
@@ -36,53 +36,6 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
-
-/** Every key, in French: typed as `Messages`, so a new key must be added. */
-const FRENCH: Messages = {
-  dashboard: "Tableau de bord",
-  loadingDashboard: "Chargement du tableau de bord…",
-  dashboardLoadFailed: "Le tableau de bord n’a pas pu être chargé.",
-  retry: "Réessayer",
-  saving: "Enregistrement…",
-  saved: "Modifications enregistrées.",
-  saveRetrying: "Échec de l’enregistrement. Nouvel essai…",
-  saveConflict: "Non enregistré : choisissez lequel garder.",
-  retryNow: "Réessayer maintenant",
-  newerRelease: "Enregistré par une version plus récente.",
-  tabs: "Onglets",
-  addTab: "Ajouter un onglet",
-  newTabName: (count) => `Onglet ${count}`,
-  tabSettings: "Réglages de l’onglet",
-  tabName: "Nom de l’onglet",
-  tabNameBlank: "Un nom d’onglet ne peut pas être vide.",
-  rename: "Renommer",
-  deleteTab: "Supprimer l’onglet",
-  keepsOneTab: "Il reste toujours un onglet.",
-  confirmDeleteTab: (tabName) => `Supprimer l’onglet « ${tabName} » ?`,
-  deleteTabWarning: "L’onglet et ses widgets disparaissent.",
-  delete: "Supprimer",
-  cancel: "Annuler",
-  customize: "Personnaliser",
-  done: "Terminé",
-  addWidgets: "Ajouter des widgets",
-  noPlacements: "Aucun widget.",
-  widgets: "Widgets disponibles",
-  noWidgetsToAdd: "Aucun widget à ajouter.",
-  addTo: "Ajouter à",
-  add: "Ajouter",
-  conflict: "Votre tableau de bord a changé ailleurs",
-  savedElsewhere: "Il a été enregistré ailleurs.",
-  deletedElsewhere: "Il a été supprimé ailleurs.",
-  useStored: "Utiliser celui enregistré",
-  keepMine: "Garder le mien",
-  loadingPlacement: "Chargement…",
-  placementFailed: "Ce widget n’a pas pu se charger.",
-  noData: "Aucune donnée.",
-  refresh: (title) => `Actualiser ${title}`,
-  remove: (title) => `Retirer ${title}`,
-  stale: "Données peut-être périmées.",
-  updated: (time) => `Mis à jour à ${time}`,
-};
 
 const button = (name: string) => screen.getByRole("button", { name });
 const click = (name: string) => fireEvent.click(button(name));

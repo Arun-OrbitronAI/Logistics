@@ -1,8 +1,9 @@
 /**
  * Every piece of the framework's own text, by key. A string is shown as it
  * is; a function is called with what the text names, so a translation puts
- * it where its language does. A Widget's title, description and labels are
- * the Product's, given at registration, and are not here.
+ * it where its language does. The Base Widgets' default labels are here too
+ * (ADR 0020). A Widget's title and description, and the labels of its data,
+ * are the Product's, given at registration, and are not.
  */
 export type Messages = {
   /** The Dashboard's accessible name. */
@@ -53,7 +54,45 @@ export type Messages = {
   stale: string;
   /** When a Placement last refreshed, given as a time in the `locale`. */
   updated: (time: string) => string;
+  /** The buttons that open the Move menus and *Copy to tab*. */
+  move: string;
+  moveTab: string;
+  copyToTab: string;
+  /** What those buttons are called, naming what they move or copy. */
+  moveWidget: (widgetTitle: string) => string;
+  moveTabNamed: (tabName: string) => string;
+  copyWidget: (widgetTitle: string) => string;
+  moveEarlier: string;
+  moveLater: string;
+  moveFirst: string;
+  moveLast: string;
+  moveTo: (tabName: string) => string;
+  copyTo: (tabName: string) => string;
+  /** The Drag handles. */
+  dragWidget: (widgetTitle: string) => string;
+  dragTab: (tabName: string) => string;
+  /** What a screen reader hears of a move or a drag; positions start at 1. */
+  placementMoved: (
+    widgetTitle: string,
+    position: number,
+    count: number
+  ) => string;
+  tabMoved: (tabName: string, position: number, count: number) => string;
+  placementMovedToTab: (widgetTitle: string, tabName: string) => string;
+  placementCopied: (widgetTitle: string, tabName: string) => string;
+  placementPickedUp: (widgetTitle: string) => string;
+  tabPickedUp: (tabName: string) => string;
+  placementPutBack: (widgetTitle: string) => string;
+  tabPutBack: (tabName: string) => string;
+  /** The Base Widgets' labels, where the Product registers none. */
+  showTable: string;
+  category: string;
+  filterRows: string;
+  noRowsMatch: string;
 };
+
+const HOW_TO_DRAG =
+  "Move it with the arrow keys, drop it with Space, or put it back with Escape.";
 
 /** The text each key falls back to when the Product gives none. */
 export const ENGLISH: Messages = {
@@ -104,6 +143,37 @@ export const ENGLISH: Messages = {
   remove: (widgetTitle) => `Remove ${widgetTitle}`,
   stale: "Could not refresh: this data may be out of date.",
   updated: (time) => `Updated ${time}`,
+  move: "Move",
+  moveTab: "Move tab",
+  copyToTab: "Copy to tab",
+  moveWidget: (widgetTitle) => `Move ${widgetTitle}`,
+  moveTabNamed: (tabName) => `Move tab ${tabName}`,
+  copyWidget: (widgetTitle) => `Copy to tab: ${widgetTitle}`,
+  moveEarlier: "Move earlier",
+  moveLater: "Move later",
+  moveFirst: "Move first",
+  moveLast: "Move last",
+  moveTo: (tabName) => `Move to ${tabName}`,
+  copyTo: (tabName) => `Copy to ${tabName}`,
+  dragWidget: (widgetTitle) => `Drag ${widgetTitle}`,
+  dragTab: (tabName) => `Drag tab ${tabName}`,
+  placementMoved: (widgetTitle, position, count) =>
+    `Moved ${widgetTitle} to position ${position} of ${count}.`,
+  tabMoved: (tabName, position, count) =>
+    `Moved the Tab ${tabName} to position ${position} of ${count}.`,
+  placementMovedToTab: (widgetTitle, tabName) =>
+    `Moved ${widgetTitle} to the Tab ${tabName}.`,
+  placementCopied: (widgetTitle, tabName) =>
+    `Copied ${widgetTitle} to the Tab ${tabName}.`,
+  placementPickedUp: (widgetTitle) =>
+    `Picked up ${widgetTitle}. ${HOW_TO_DRAG}`,
+  tabPickedUp: (tabName) => `Picked up the Tab ${tabName}. ${HOW_TO_DRAG}`,
+  placementPutBack: (widgetTitle) => `Put ${widgetTitle} back where it was.`,
+  tabPutBack: (tabName) => `Put the Tab ${tabName} back where it was.`,
+  showTable: "Show table",
+  category: "Category",
+  filterRows: "Filter rows",
+  noRowsMatch: "No rows match the filter.",
 };
 
 /** The Product's text for each key it gives, and English for the rest. */

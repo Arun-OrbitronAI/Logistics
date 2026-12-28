@@ -6,6 +6,7 @@ export {
   SCHEMA_VERSION,
   type Tab,
 } from "./document";
+export { type Language, useLanguage } from "./language";
 export { type Messages } from "./messages";
 export {
   createLocalStorageAdapter,
@@ -14,6 +15,7 @@ export {
   StaleRevisionError,
   type StoredDocument,
 } from "./persistence";
+export type { Template } from "./templates";
 export {
   defineWidget,
   type FetchContext,

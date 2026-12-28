@@ -296,3 +296,21 @@ test("the Tab shown is bound to ?tab=, through links, reloads and Back", async (
   await expect(page).toHaveURL(/[?&]tab=later(&|$)/);
   await expect(heading).toHaveText("Later");
 });
+
+test("a ?tab= that names no Tab shows the first, and Back still leaves the page", async ({
+  page,
+}) => {
+  await signIn(page, "Mo Member");
+  await page.goto("/dashboard?tab=no-such-tab");
+  const dashboard = page.getByRole("region", { name: "Dashboard" });
+  const tabs = dashboard.getByRole("navigation", { name: "Tabs" });
+  const first = await tabs.getByRole("button").first().textContent();
+
+  await expect(dashboard.getByRole("heading", { level: 2 })).toHaveText(
+    first as string
+  );
+  await expect(page).toHaveURL(/[?&]tab=no-such-tab$/);
+
+  await page.goBack();
+  await expect(page).not.toHaveURL(/dashboard/);
+});

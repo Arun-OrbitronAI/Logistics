@@ -201,3 +201,8 @@ and why, goes in an ADR in `docs/adr/`, and the code names it (`ADR 0001`).
 When a diff touches a comment that records a decision, write the ADR if the
 decision still stands, replace the comment with a pointer to it, and name both
 in the PR.
+
+An accepted ADR changes in place when a later change refines it: edit the
+text so it stays true, and add a dated line under `## Amendments` saying what
+changed, why, and in which pull request. A change that reverses the decision
+gets a new ADR that supersedes the old one.

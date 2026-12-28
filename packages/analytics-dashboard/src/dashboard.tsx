@@ -7,7 +7,7 @@ import { language, LanguageProvider, useMessages } from "./language";
 import type { Messages } from "./messages";
 import type { PersistenceAdapter } from "./persistence";
 import { isFromNewerRelease } from "./read-document";
-import { DashboardSession } from "./session";
+import { DashboardSession, type LoadTemplates } from "./session";
 import type { DashboardStore } from "./store";
 import {
   permittedWidgets,
@@ -33,6 +33,15 @@ export type DashboardProps = {
    */
   canAccessWidget: (widgetId: string) => boolean;
   /**
+   * The User's Templates, already resolved from their Roles, in order (ADR
+   * 0009). Read once, with the document. Each becomes a Template Tab, which
+   * follows its Template until the User edits it: rebuilt when the
+   * Template's `revision` changes, removed when it leaves the list. A new
+   * Template is appended as a Tab unless the User deleted its Tab before.
+   * Without it, a first Dashboard is one empty Tab.
+   */
+  loadTemplates?: LoadTemplates;
+  /**
    * The Tab to show, in place of the document's active Tab. A Tab not shown
    * unmounts, and keeps its last data for when it is shown again. With it,
    * the Product decides the Tab: pass `onActiveTabChange` too, and answer it
@@ -51,8 +60,9 @@ export type DashboardProps = {
    */
   messages?: Partial<Messages>;
   /**
-   * The BCP 47 language tag the framework's text is in, and that its times are
-   * formatted for. Without it, the page's language and the runtime's format.
+   * The BCP 47 language tag the framework's text is in, and that its times
+   * and the Base Widgets' numbers are formatted for (ADR 0020). Without it,
+   * the page's language and the runtime's format.
    */
   locale?: string;
 };
@@ -164,7 +174,7 @@ function DashboardSection({
   activeTabId,
   onActiveTabChange,
   locale,
-}: Omit<DashboardProps, "adapter" | "messages"> & {
+}: Omit<DashboardProps, "adapter" | "loadTemplates" | "messages"> & {
   session: DashboardSession;
 }) {
   const messages = useMessages();
@@ -197,7 +207,9 @@ export function DashboardView({
   messages,
   locale,
   ...shown
-}: Omit<DashboardProps, "adapter"> & { session: DashboardSession }) {
+}: Omit<DashboardProps, "adapter" | "loadTemplates"> & {
+  session: DashboardSession;
+}) {
   const productLanguage = useMemo(
     () => language(messages, locale),
     [messages, locale]
@@ -214,8 +226,14 @@ export function DashboardView({
  * each edit, with the shown Tab's Placements each in a Frame that loads its
  * own data. Throws on a bad `widgets` list.
  */
-export function Dashboard({ adapter, ...shown }: DashboardProps) {
-  const [session] = useState(() => new DashboardSession(adapter));
+export function Dashboard({
+  adapter,
+  loadTemplates,
+  ...shown
+}: DashboardProps) {
+  const [session] = useState(
+    () => new DashboardSession(adapter, loadTemplates)
+  );
   // Stryker disable next-line ArrayDeclaration: the session never changes
   useEffect(() => session.mount(), [session]);
   return <DashboardView {...shown} session={session} />;

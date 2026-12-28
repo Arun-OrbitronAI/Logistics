@@ -6,15 +6,32 @@ import {
   addTab,
   type DashboardDocument,
   newTabName,
+  type Placement,
   removePlacement,
   removeTab,
   renameTab,
   showTab,
   type Tab,
 } from "./document";
-import { Frame } from "./frame";
+import {
+  DragHandle,
+  DragLayer,
+  type Movable,
+  placementWords,
+  useDragList,
+} from "./drag";
+import { Frame, type PlacementEdit } from "./frame";
 import { newId } from "./ids";
 import { useMessages } from "./language";
+import {
+  dropPlacement,
+  dropTab,
+  type MoveActions,
+  MoveAnnouncer,
+  PlacementMenus,
+  TabMoveMenu,
+  useMoveFeedback,
+} from "./rearrange";
 import { isFromNewerRelease } from "./read-document";
 import type { DashboardSession } from "./session";
 import type { DashboardStore } from "./store";
@@ -93,7 +110,7 @@ function shownTabActions({
   return actions;
 }
 
-type Actions = ReturnType<typeof shownTabActions>;
+type Actions = ReturnType<typeof shownTabActions> & MoveActions;
 
 /**
  * The shown Tab's Placements the User may see, in order, each with its Widget.
@@ -108,21 +125,81 @@ function shownPlacements(tab: Tab, registry: Map<string, RegisteredWidget>) {
   });
 }
 
-function Placements({
-  store,
-  actions,
-  tab,
-  editing,
-  registry,
-}: {
+/** The shown Tab, as the Placements on it see it. */
+type ShownView = {
   store: DashboardStore;
   actions: Actions;
+  document: DashboardDocument;
   tab: Tab;
   editing: boolean;
+};
+
+/**
+ * One Placement's Frame. In Edit mode it is dragged by its handle, and
+ * offers the Move menu, *Copy to tab*, and removing it.
+ */
+function PlacementFrame({
+  view,
+  placement,
+  widget,
+  shown,
+}: {
+  view: ShownView;
+  placement: Placement;
+  widget: RegisteredWidget;
+  shown: readonly string[];
+}) {
+  const messages = useMessages();
+  const { actions } = view;
+  const { title } = widget.meta;
+  const edit: PlacementEdit | undefined = view.editing
+    ? {
+        handle: <DragHandle label={messages.dragWidget(title)} />,
+        menus: (
+          <PlacementMenus
+            actions={actions}
+            document={view.document}
+            tab={view.tab}
+            placement={placement}
+            title={title}
+            shown={shown}
+          />
+        ),
+        onRemove: () =>
+          actions.remove((document) => removePlacement(document, placement.id)),
+      }
+    : undefined;
+  return (
+    <Frame
+      store={view.store}
+      placement={placement}
+      widget={widget}
+      edit={edit}
+    />
+  );
+}
+
+/** A shown Placement as a Movable, named by its Widget's title. */
+const movablePlacement = ({
+  placement,
+  widget,
+}: ReturnType<typeof shownPlacements>[number]): Movable => ({
+  id: placement.id,
+  name: widget.meta.title,
+});
+
+function Placements({
+  view,
+  registry,
+}: {
+  view: ShownView;
   registry: Map<string, RegisteredWidget>;
 }) {
   const messages = useMessages();
-  const placements = shownPlacements(tab, registry);
+  const layout = useDragList<HTMLDivElement>();
+  const placements = shownPlacements(view.tab, registry);
+  const shown = placements.map(({ placement }) => placement.id);
+  const movables = placements.map(movablePlacement);
   if (placements.length === 0) {
     return (
       <div className="ad:rounded-ad ad:border ad:border-dashed ad:border-ad-border ad:p-8 ad:text-center">
@@ -134,24 +211,29 @@ function Placements({
   }
   return (
     <div className="ad-layout-container">
-      <div className="ad-layout">
+      <div {...layout.marks} className="ad-layout">
         {placements.map(({ placement, widget }) => (
-          <Frame
+          <PlacementFrame
             key={placement.id}
-            store={store}
+            view={view}
             placement={placement}
             widget={widget}
-            onRemove={
-              editing
-                ? () =>
-                    actions.remove((document) =>
-                      removePlacement(document, placement.id)
-                    )
-                : undefined
-            }
+            shown={shown}
           />
         ))}
       </div>
+      {view.editing && (
+        <DragLayer
+          {...layout.layer}
+          group={view.tab.id}
+          movables={movables}
+          onDrop={(drop) =>
+            dropPlacement({ ...view, messages }, movables, drop)
+          }
+          words={placementWords(messages)}
+          say={view.actions.say}
+        />
+      )}
     </div>
   );
 }
@@ -235,6 +317,8 @@ function Toolbar({
         editing={mode.editing}
         onShow={actions.show}
         onAdd={() => actions.edit(addTabAndShow(messages.newTabName))}
+        onDrop={(drop) => dropTab({ actions, document, messages }, drop)}
+        say={actions.say}
       />
       {!isFromNewerRelease(document) && (
         <EditButtons
@@ -248,7 +332,7 @@ function Toolbar({
   );
 }
 
-/** Edit mode's rename and delete, for the shown Tab. */
+/** Edit mode's rename, Move menu and delete, for the shown Tab. */
 function ShownTabSettings({
   actions,
   document,
@@ -266,6 +350,7 @@ function ShownTabSettings({
       canDelete={document.tabs.length > 1}
       onRename={(name) => edit((current) => renameTab(current, tab.id, name))}
       onDelete={() => remove((current) => removeTab(current, tab.id))}
+      move={<TabMoveMenu actions={actions} document={document} tab={tab} />}
     />
   );
 }
@@ -318,10 +403,45 @@ function TabHeading({
 }
 
 /**
+ * The Tab shown, Edit mode, and what the User does from them. Each move gives
+ * focus back and is announced, in `announcement`.
+ */
+function useShownTab({
+  session,
+  document,
+  activeTabId,
+  onActiveTabChange,
+}: {
+  session: DashboardSession;
+  document: DashboardDocument;
+  activeTabId: string | undefined;
+  onActiveTabChange: ((tabId: string) => void) | undefined;
+}) {
+  const mode = useEditMode();
+  const tab = activeTab(
+    activeTabId === undefined ? document : { ...document, activeTabId }
+  );
+  const heading = useRef<HTMLHeadingElement>(null);
+  const feedback = useMoveFeedback(heading);
+  const actions: Actions = {
+    ...shownTabActions({
+      session,
+      shownId: tab.id,
+      onActiveTabChange,
+      heading,
+    }),
+    moved: feedback.moved,
+    say: feedback.say,
+  };
+  return { mode, tab, heading, actions, announcement: feedback.announcement };
+}
+
+/**
  * A loaded Dashboard: its tab bar and its shown Tab. *Customize* enters Edit
- * mode, where the User adds Widgets from the Catalog, removes Placements, and
- * adds, renames and deletes Tabs; *Done* leaves it. Each edit goes through
- * the session, which saves it. Choosing a Tab is not an edit (ADR 0009).
+ * mode, where the User adds Widgets from the Catalog, moves, copies and
+ * removes Placements, and adds, renames, moves and deletes Tabs; *Done*
+ * leaves it. Each edit goes through the session, which saves it. Choosing a
+ * Tab is not an edit (ADR 0009).
  */
 export function LoadedDashboard({
   session,
@@ -336,17 +456,20 @@ export function LoadedDashboard({
   onActiveTabChange: ((tabId: string) => void) | undefined;
   registry: Map<string, RegisteredWidget>;
 }) {
-  const mode = useEditMode();
-  const tab = activeTab(
-    activeTabId === undefined ? document : { ...document, activeTabId }
-  );
-  const heading = useRef<HTMLHeadingElement>(null);
-  const actions = shownTabActions({
+  const shownTab = useShownTab({
     session,
-    shownId: tab.id,
+    document,
+    activeTabId,
     onActiveTabChange,
-    heading,
   });
+  const { mode, tab, heading, actions } = shownTab;
+  const view = {
+    store: session.store,
+    actions,
+    document,
+    tab,
+    editing: mode.editing,
+  };
   return (
     <>
       <Toolbar actions={actions} document={document} tab={tab} mode={mode} />
@@ -354,13 +477,7 @@ export function LoadedDashboard({
         <ShownTabSettings actions={actions} document={document} tab={tab} />
       )}
       <TabHeading heading={heading} name={tab.name} />
-      <Placements
-        store={session.store}
-        actions={actions}
-        tab={tab}
-        editing={mode.editing}
-        registry={registry}
-      />
+      <Placements view={view} registry={registry} />
       {mode.catalogOpen && (
         <ShownCatalog
           actions={actions}
@@ -370,6 +487,7 @@ export function LoadedDashboard({
           registry={registry}
         />
       )}
+      <MoveAnnouncer announcement={shownTab.announcement} />
     </>
   );
 }
