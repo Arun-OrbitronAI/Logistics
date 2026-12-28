@@ -8,12 +8,18 @@
  *
  * The fixed steps keep their place: formatting and the typecheck first, then
  * the guards, then the slow steps, with the browser test last.
+ *
+ * `skip` leaves out steps by name, for a caller that knows another run does
+ * them. CI skips none.
  */
 const FIRST = ["format:check", "typecheck"];
 const LAST = ["test", "test:mutation", "check:package", "test:e2e"];
 const GUARD = /^(lint|check):/;
 
-export function checkSteps(scripts: Record<string, string>): string[] {
+export function checkSteps(
+  scripts: Record<string, string>,
+  skip: readonly string[] = []
+): string[] {
   const names = Object.keys(scripts);
   const missing = [...FIRST, ...LAST].filter((name) => !(name in scripts));
   if (missing.length > 0) {
@@ -22,5 +28,10 @@ export function checkSteps(scripts: Record<string, string>): string[] {
   const guards = names.filter(
     (name) => GUARD.test(name) && !FIRST.includes(name) && !LAST.includes(name)
   );
-  return [...FIRST, ...guards, ...LAST];
+  const steps = [...FIRST, ...guards, ...LAST];
+  const unknown = skip.filter((name) => !steps.includes(name));
+  if (unknown.length > 0) {
+    throw new Error(`The check has no ${unknown.join(", ")} step to skip.`);
+  }
+  return steps.filter((name) => !skip.includes(name));
 }

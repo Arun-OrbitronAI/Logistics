@@ -47,6 +47,22 @@ describe("checkSteps", () => {
     ]);
   });
 
+  it("leaves out the steps it is told to skip, and keeps the rest in order", () => {
+    expect(checkSteps(fixed, ["test:mutation"])).toEqual([
+      "format:check",
+      "typecheck",
+      "test",
+      "check:package",
+      "test:e2e",
+    ]);
+  });
+
+  it("throws on a step to skip that it does not have, rather than ignoring it", () => {
+    expect(() => checkSteps(fixed, ["test:mutations"])).toThrow(
+      "The check has no test:mutations step to skip."
+    );
+  });
+
   it("throws when a fixed step is missing, rather than skipping it", () => {
     const { "test:e2e": _, ...withoutE2e } = fixed;
 
