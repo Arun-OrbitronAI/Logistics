@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkSteps } from "./steps";
 
@@ -52,5 +53,23 @@ describe("checkSteps", () => {
     expect(() => checkSteps(withoutE2e)).toThrow(
       "package.json has no test:e2e script."
     );
+  });
+});
+
+describe("checkSteps and the release gates", () => {
+  it("leaves this repository's release: scripts to the release pull request (ADR 0023)", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8"));
+    const release = Object.keys(scripts).filter((name) =>
+      name.startsWith("release:")
+    );
+
+    expect(release).toEqual([
+      "release:nfr",
+      "release:mutation",
+      "release:react-matrix",
+    ]);
+    expect(
+      checkSteps(scripts).filter((step) => release.includes(step))
+    ).toEqual([]);
   });
 });

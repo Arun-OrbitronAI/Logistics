@@ -12,6 +12,8 @@ const exclude = [
   "**/.stryker-tmp/**",
   // Playwright's tests, run by `npm run test:e2e`.
   "e2e/**",
+  // The release pull request's throttled run, by `npm run release:nfr`.
+  "e2e-release/**",
 ];
 
 export default defineConfig({
