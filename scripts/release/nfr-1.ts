@@ -20,20 +20,20 @@ export const NFR_1_CONDITIONS = {
 
 /** What the run measures, from the start of the navigation to `/dashboard`. */
 export type Nfr1Measurement = {
-  /** The active Tab's Layout is on screen. */
-  dashboardShownMs: number;
+  /** The active Tab's first Frame is on screen. */
+  firstFrameShownMs: number;
   /** Every Frame in the viewport has left its loading state. */
-  widgetsLoadedMs: number;
+  framesInViewLoadedMs: number;
 };
 
 export const NFR_1_BUDGETS_MS: Nfr1Measurement = {
-  dashboardShownMs: 3000,
-  widgetsLoadedMs: 5000,
+  firstFrameShownMs: 3000,
+  framesInViewLoadedMs: 5000,
 };
 
 const LABELS: Record<keyof Nfr1Measurement, string> = {
-  dashboardShownMs: "Dashboard shown",
-  widgetsLoadedMs: "Widgets in view loaded",
+  firstFrameShownMs: "First Frame shown",
+  framesInViewLoadedMs: "Frames in view loaded",
 };
 
 /**

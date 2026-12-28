@@ -65,11 +65,11 @@ test("the Dashboard opens within NFR-1's budgets on slow 4G and a slow CPU", asy
     .getByRole("region", { name: "Dashboard" })
     .getByRole("article");
   await expect(frames.first()).toBeVisible({ timeout: 30_000 });
-  const dashboardShownMs = Date.now() - start;
+  const firstFrameShownMs = Date.now() - start;
   await framesInViewLoaded(frames);
-  const widgetsLoadedMs = Date.now() - start;
+  const framesInViewLoadedMs = Date.now() - start;
 
-  const measured: Nfr1Measurement = { dashboardShownMs, widgetsLoadedMs };
+  const measured: Nfr1Measurement = { firstFrameShownMs, framesInViewLoadedMs };
   // The times reach the report, so a passing release shows its margin.
   test.info().annotations.push({
     type: "NFR-1",
