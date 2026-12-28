@@ -56,6 +56,9 @@ async function framesInViewLoaded(frames: Locator) {
 test("the Dashboard opens within NFR-1's budgets on slow 4G and a slow CPU", async ({
   page,
 }) => {
+  // Room for both 30 s waits, so a slow release fails on its budgets, with
+  // its times, not on Playwright's 30 s test timeout.
+  test.setTimeout(90_000);
   await signIn(page, "Sam Member");
   await throttle(page);
 
