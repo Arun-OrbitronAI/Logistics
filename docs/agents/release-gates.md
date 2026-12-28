@@ -11,7 +11,8 @@ request does not (ADR 0023):
 | React range      | `npm run release:react-matrix` | the package's tests pass on the newest 19.2 patch and newest 19.x        |
 
 Each runs locally too. `release:nfr` seeds its own database and builds the
-host, as `npm run test:e2e` does. `release:mutation` writes its report to
+host, as `npm run test:e2e` does, and writes its HTML report, with the
+measured times, to `reports/nfr-1/`. `release:mutation` writes its report to
 `reports/mutation/`; read it with the `mutation-testing` skill.
 `release:react-matrix` installs each React with `--no-save` and puts the
 lockfile's back afterwards.
