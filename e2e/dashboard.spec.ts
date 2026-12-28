@@ -1,11 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { signIn as signInAs } from "./sign-in";
 
-async function signIn(page: Page, name?: string) {
-  await page.goto("/login");
-  const buttons = page.getByRole("button");
-  await (name ? buttons.filter({ hasText: name }) : buttons.first()).click();
-  await page.waitForURL("**/tasks");
-}
+// The host's Dashboard as Sam, a Member with both Roles, who sees every host
+// Widget on two Template Tabs and never saves here. Roles, Templates and
+// saving are in roles.spec.ts; the Frame's states in states.spec.ts.
+const signIn = (page: Parameters<typeof signInAs>[0]) =>
+  signInAs(page, "Sam Member");
 
 test("a signed-in User sees a Tab of Widgets, each loading its own data", async ({
   page,
@@ -15,20 +15,24 @@ test("a signed-in User sees a Tab of Widgets, each loading its own data", async 
 
   const dashboard = page.getByRole("region", { name: "Dashboard" });
   await expect(
-    dashboard.getByRole("heading", { name: "Overview" })
+    dashboard.getByRole("heading", { name: "Operations" })
   ).toBeVisible();
   const frame = (title: string) =>
     dashboard.getByRole("article", { name: title });
   await expect(
-    frame("Open tasks").getByText("3", { exact: true })
-  ).toBeVisible();
-  await expect(
-    frame("Overdue tasks").getByText("No data to show.")
-  ).toBeVisible();
-  await expect(
-    frame("Task feed").getByText("This widget could not load.")
+    frame("Open tasks").getByText("2", { exact: true })
   ).toBeVisible();
   await expect(frame("Tasks done").getByText("Updated")).toBeVisible();
+  const board = frame("Task board");
+  await expect(
+    board.getByRole("region", { name: "Open" }).getByRole("listitem")
+  ).toHaveText([
+    "Plan the depot stocktakeSam Member",
+    "Chase the missing delivery noteSam Member",
+  ]);
+  await expect(
+    board.getByRole("region", { name: "Done" }).getByRole("listitem")
+  ).toHaveCount(3);
   // The package's own stylesheet reached the page: its tokens are defined
   // and its prefixed utilities apply inside the framework root.
   const border = await dashboard.evaluate((root) =>
@@ -82,20 +86,21 @@ test("a Placement far below the fold loads only when scrolled near", async ({
   await signIn(page);
   await page.goto("/dashboard");
 
-  const feed = page.getByRole("article", { name: "Task feed" });
+  const last = page.getByRole("article", { name: "Tasks opened each week" });
+  const chart = last.getByRole("img", { name: "Tasks opened each week" });
   await expect(
     page
       .getByRole("article", { name: "Open tasks" })
-      .getByText("3", { exact: true })
+      .getByText("2", { exact: true })
   ).toBeVisible();
-  await expect(feed).toHaveAttribute("aria-busy", "true");
-  await expect(feed.getByText("This widget could not load.")).toHaveCount(0);
+  await expect(last).toHaveAttribute("aria-busy", "true");
+  await expect(chart).toHaveCount(0);
 
-  await feed.scrollIntoViewIfNeeded();
-  await expect(feed.getByText("This widget could not load.")).toBeVisible();
+  await last.scrollIntoViewIfNeeded();
+  await expect(chart).toBeVisible();
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(feed.getByText("This widget could not load.")).toHaveCount(1);
+  await expect(chart).toHaveCount(1);
 });
 
 test("the Dashboard asks for sign-in first", async ({ page }) => {
@@ -127,67 +132,26 @@ test("the Base Widgets show the Product's data: a StatCard, and a DataTable to s
   await page.goto("/dashboard");
   const dashboard = page.getByRole("region", { name: "Dashboard" });
 
-  // The seed's figures, read through the Widget data resource route.
+  // The seed's figures, read through the Widget data resource route. A
+  // Member's are their own (ADR 0018), so Sam's table has one row.
   await expect(
     dashboard
       .getByRole("article", { name: "Open tasks" })
-      .getByText("3", { exact: true })
+      .getByText("2", { exact: true })
   ).toBeVisible();
 
   const table = dashboard.getByRole("table", { name: "Tasks by User" });
-  const firstUser = table.getByRole("row").nth(1).getByRole("cell").first();
-  await expect(firstUser).toHaveText("Mo Member");
+  await expect(table.getByRole("row").nth(1)).toHaveText("Sam Member23");
 
-  await table.getByRole("button", { name: "Open" }).click();
-  await expect(firstUser).toHaveText("Ada Admin");
+  const open = table.getByRole("columnheader", { name: "Open" });
+  await open.getByRole("button").click();
+  await expect(open).toHaveAttribute("aria-sort", /ascending|descending/);
 
-  await dashboard.getByRole("searchbox", { name: "Filter rows" }).fill("mo");
+  const filter = dashboard.getByRole("searchbox", { name: "Filter rows" });
+  await filter.fill("mo");
+  await expect(table.getByRole("row")).toHaveCount(1);
+  await filter.fill("sam");
   await expect(table.getByRole("row")).toHaveCount(2);
-  await expect(firstUser).toHaveText("Mo Member");
-});
-
-test("a User's Dashboard document is kept in SQLite, across reloads", async ({
-  page,
-}) => {
-  // Mo, not the first User the other tests sign in as: this test saves.
-  await signIn(page, "Mo Member");
-  await page.goto("/dashboard");
-  const dashboard = page.getByRole("region", { name: "Dashboard" });
-  await expect(
-    dashboard.getByRole("heading", { name: "Overview" })
-  ).toBeVisible();
-
-  // Save as the page's adapter does: the document, by its Revision.
-  const { stored } = await (await page.request.get("/api/dashboard")).json();
-  const document = structuredClone(stored.document);
-  document.tabs[0].name = "My week";
-  document.tabs[0].placements = document.tabs[0].placements.slice(0, 1);
-  const saved = await page.request.put("/api/dashboard", {
-    data: { document, expectedRevision: stored.revision },
-  });
-  expect(saved.status()).toBe(200);
-  const { revision } = await saved.json();
-  expect(revision).not.toBe(stored.revision);
-
-  await page.reload();
-  await expect(
-    dashboard.getByRole("heading", { name: "My week" })
-  ).toBeVisible();
-  await expect(dashboard.getByRole("article")).toHaveCount(1);
-  await expect(
-    dashboard
-      .getByRole("article", { name: "Open tasks" })
-      .getByText("3", { exact: true })
-  ).toBeVisible();
-
-  // A save from the older Revision is refused, with what is stored now.
-  const stale = await page.request.put("/api/dashboard", {
-    data: { document: stored.document, expectedRevision: stored.revision },
-  });
-  expect(stale.status()).toBe(409);
-  expect(await stale.json()).toMatchObject({
-    stored: { document, revision },
-  });
 });
 
 test("Widget data counts only the tasks its User may see (ADR 0018)", async ({
@@ -196,25 +160,21 @@ test("Widget data counts only the tasks its User may see (ADR 0018)", async ({
   const tasksByUser = async () =>
     (await (await page.request.get("/api/widgets/tasks-by-user")).json()).rows;
 
-  // An Admin: every User.
-  await signIn(page, "Ada Admin");
-  expect(await tasksByUser()).toEqual([
-    { user: "Mo Member", open: 3, done: 0 },
-    { user: "Ada Admin", open: 0, done: 1 },
-  ]);
-  expect(
-    await (await page.request.get("/api/widgets/open-tasks")).json()
-  ).toEqual({ value: 3 });
+  const figure = async (widgetId: string) =>
+    (await (await page.request.get(`/api/widgets/${widgetId}`)).json()).value;
+
+  // An Admin: every User's tasks.
+  await signInAs(page, "Ada Admin");
+  expect(await figure("open-tasks")).toBe(6);
+  expect(await figure("tasks-done")).toBe(7);
 
   // A Member: only their own.
   await page.context().clearCookies();
-  await signIn(page, "Mo Member");
+  await signIn(page);
+  expect(await figure("open-tasks")).toBe(2);
   expect(await tasksByUser()).toEqual([
-    { user: "Mo Member", open: 3, done: 0 },
+    { user: "Sam Member", open: 2, done: 3 },
   ]);
-  expect(
-    await (await page.request.get("/api/widgets/tasks-done")).json()
-  ).toEqual({ value: 0 });
 });
 
 test("the resource routes answer 401, not the sign-in page, when signed out", async ({
@@ -231,12 +191,7 @@ test("each chart Base Widget draws in the browser, labelled, with its values one
   await page.goto("/dashboard");
   const dashboard = page.getByRole("region", { name: "Dashboard" });
 
-  for (const title of [
-    "Tasks over time",
-    "Tasks by status",
-    "Open and done by User",
-    "Task age",
-  ]) {
+  for (const title of ["Tasks over time", "Tasks opened each week"]) {
     const frame = dashboard.getByRole("article", { name: title });
     await frame.scrollIntoViewIfNeeded();
     const chart = frame.getByRole("img", { name: title });
@@ -246,61 +201,49 @@ test("each chart Base Widget draws in the browser, labelled, with its values one
     const box = await chart.boundingBox();
     expect(box?.height).toBeGreaterThan(100);
   }
-
   const frame = dashboard.getByRole("article", { name: "Tasks over time" });
   await frame.getByRole("button", { name: "Show table" }).click();
   const table = frame.getByRole("table", { name: "Tasks over time" });
-  await expect(table.getByRole("row")).toHaveCount(6);
-  await expect(table.getByRole("row").first()).toHaveText("WeekOpenedDone");
+  // A header row and the six weeks.
+  await expect(table.getByRole("row")).toHaveCount(7);
+  await expect(table.getByRole("row").first()).toHaveText("Week ofOpenedDone");
   await expect(frame.getByRole("img")).toHaveCount(0);
+  // The Finance Template's charts, on its Tab.
+  await dashboard.getByRole("button", { name: "Finance", exact: true }).click();
+  for (const title of ["Tasks by status", "Open and done by User"]) {
+    const chart = dashboard
+      .getByRole("article", { name: title })
+      .getByRole("img", { name: title });
+    await expect(chart.locator(".recharts-surface").last()).toBeVisible();
+  }
 });
 
 test("the Tab shown is bound to ?tab=, through links, reloads and Back", async ({
   page,
 }) => {
-  // Mo, as the persistence test: this test saves a second Tab.
-  await signIn(page, "Mo Member");
-  await page.goto("/dashboard");
+  await signIn(page);
+  await page.goto("/dashboard?tab=template:finance");
   const dashboard = page.getByRole("region", { name: "Dashboard" });
   const heading = dashboard.getByRole("heading", { level: 2 });
-  await expect(heading).toBeVisible();
-
-  const { stored } = await (await page.request.get("/api/dashboard")).json();
-  const document = structuredClone(stored.document);
-  const first = document.tabs[0];
-  if (!document.tabs.some((tab: { id: string }) => tab.id === "later")) {
-    document.tabs.push({
-      ...first,
-      id: "later",
-      name: "Later",
-      placements: [],
-    });
-    const saved = await page.request.put("/api/dashboard", {
-      data: { document, expectedRevision: stored.revision },
-    });
-    expect(saved.status()).toBe(200);
-  }
-
-  await page.goto("/dashboard?tab=later");
-  await expect(heading).toHaveText("Later");
+  await expect(heading).toHaveText("Finance");
 
   const tabs = dashboard.getByRole("navigation", { name: "Tabs" });
-  await tabs.getByRole("button", { name: first.name }).click();
-  await expect(page).toHaveURL(new RegExp(`[?&]tab=${first.id}(&|$)`));
-  await expect(heading).toHaveText(first.name);
+  await tabs.getByRole("button", { name: "Operations", exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=template(:|%3A)operations(&|$)/);
+  await expect(heading).toHaveText("Operations");
 
   await page.reload();
-  await expect(heading).toHaveText(first.name);
+  await expect(heading).toHaveText("Operations");
 
   await page.goBack();
-  await expect(page).toHaveURL(/[?&]tab=later(&|$)/);
-  await expect(heading).toHaveText("Later");
+  await expect(page).toHaveURL(/[?&]tab=template(:|%3A)finance(&|$)/);
+  await expect(heading).toHaveText("Finance");
 });
 
 test("a ?tab= that names no Tab shows the first, and Back still leaves the page", async ({
   page,
 }) => {
-  await signIn(page, "Mo Member");
+  await signIn(page);
   await page.goto("/dashboard?tab=no-such-tab");
   const dashboard = page.getByRole("region", { name: "Dashboard" });
   const tabs = dashboard.getByRole("navigation", { name: "Tabs" });

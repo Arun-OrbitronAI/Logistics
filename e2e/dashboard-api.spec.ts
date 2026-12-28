@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { MAX_DOCUMENT_LENGTH } from "../app/modules/dashboards";
 
 // The Dashboard resource route's refusals. None of them stores anything, so
-// these run as the first seeded User, as the read-only tests do.
+// these run as the first seeded User, Ada, who has saved no Dashboard.
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/login");
@@ -35,7 +35,7 @@ test("the Dashboard resource route refuses a document over the size limit", asyn
   const refused = await page.request.put("/api/dashboard", {
     data: {
       document: { padding: "x".repeat(MAX_DOCUMENT_LENGTH) },
-      expectedRevision: stored.revision,
+      expectedRevision: stored?.revision ?? null,
     },
   });
   expect(refused.status()).toBe(413);

@@ -10,8 +10,8 @@ import { createTestDb, fixedClock, insertUser } from "./setup";
 // the test fails when the rule and the table disagree, and when a new access
 // level, Role or action has no row or column yet.
 //
-// The host has no Roles yet: they arrive with the dashboards module, and with
-// them canAccessWidget and Templates, which add their own columns here.
+// Roles do not decide what a User may do with tasks: they decide which
+// Widgets a User sees, tabulated in widget-access-rules.test.ts.
 const ROLES = ["no Role"] as const;
 const ACCESS_LEVELS: readonly string[] = Object.values(UserAccessLevel);
 const isAccessLevel = (value: string): value is UserAccessLevel =>
@@ -37,22 +37,24 @@ const TASK_RULES = {
 const STORE_METHODS: Record<(typeof TASK_RULES.actions)[number], string[]> = {
   complete: ["complete"],
   remove: ["remove"],
-  "see counts": ["counts", "countsByOwner"],
+  "see counts": ["counts", "countsByOwner", "weeklyActivity", "board"],
 };
 
 type Store = ReturnType<typeof createTaskStore>;
 
 /**
- * Whether the actor's counts include the owner's one open task. The total and
- * the list by User must give the same answer.
+ * Whether the actor's counts include the owner's one open task. The total,
+ * the list by User, the weekly activity and the board must agree.
  */
 function seesCountsOf(store: Store, actor: Actor, ownerId: number): Verdict {
   const counted = store.counts(actor).open === 1;
   const listed = store
     .countsByOwner(actor)
     .some((row) => row.userId === ownerId);
-  if (counted !== listed) {
-    throw new Error("counts and countsByOwner disagree about whose tasks.");
+  const charted = store.weeklyActivity(actor).some((week) => week.opened > 0);
+  const boarded = store.board(actor).open.length === 1;
+  if (new Set([counted, listed, charted, boarded]).size > 1) {
+    throw new Error("The task counts disagree about whose tasks.");
   }
   return counted ? "allowed" : "denied";
 }
@@ -66,7 +68,8 @@ function decideTask([accessLevel, , task]: string[], action: string): Verdict {
     throw new Error(`No access level ${accessLevel}.`);
   }
   const db = createTestDb();
-  const store = createTaskStore(db, fixedClock());
+  const clock = fixedClock();
+  const store = createTaskStore(db, clock);
   const user = insertUser(db, {
     name: "Actor",
     email: "actor@example.com",
@@ -79,6 +82,8 @@ function decideTask([accessLevel, , task]: string[], action: string): Verdict {
   });
   const owner = task === "own" ? user : someoneElse;
   const { id } = store.create(owner.id, "A task to act on");
+  // The weekly activity counts up to now, not the moment now.
+  clock.advance(1000);
   const actor = { id: user.id, accessLevel: user.accessLevel };
   if (action === "see counts") return seesCountsOf(store, actor, owner.id);
   try {

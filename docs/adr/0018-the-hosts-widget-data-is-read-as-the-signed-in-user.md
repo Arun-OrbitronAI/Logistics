@@ -4,7 +4,9 @@ The reference host serves Widget data from a resource route, and every read
 names the signed-in User. The module that owns the data decides what that
 User may see, with the rule it already has: the tasks module counts every
 User's tasks for an Admin, and only their own for a Member, as its pages do.
-The dashboards module passes the User on and adds no rule of its own.
+The dashboards module passes the User on, and adds only the Roles rule that
+decides which Widgets the User may see at all: a Widget their Roles do not
+permit answers 403 (ADR 0022).
 
 A table Widget has no pages (the DataTable shows every row it is given), so a
 read that can grow stops at a limit and the Widget's title says so: Tasks by
@@ -32,3 +34,10 @@ User is the 50 Users with most open tasks.
   longer says it decides nothing on the Dashboard. It still does not decide
   which Widgets a User may see.
 - A new host Widget that reads another module's data takes the actor too.
+
+## Amendments
+
+- 2026-12-28, PR #80: the dashboards module now refuses a Widget the User's
+  Roles do not permit, with the same `canAccessWidget` the page asks, so the
+  rule that hides a Widget also guards its data (ADR 0022). It said the
+  module added no rule of its own, when the host had no Roles.

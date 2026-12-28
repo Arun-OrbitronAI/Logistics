@@ -1,5 +1,11 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
 // Enumerations live here, next to the columns that store them
 // (CODING_STANDARDS: "Enumerations live in the schema file").
@@ -10,6 +16,16 @@ export const UserAccessLevel = {
 } as const;
 export type UserAccessLevel =
   (typeof UserAccessLevel)[keyof typeof UserAccessLevel];
+
+/**
+ * The reference host's Roles (GLOSSARY.md): which Widgets a User may see and
+ * which Templates they start from. Not the access level.
+ */
+export const UserRole = {
+  Operations: "operations",
+  Finance: "finance",
+} as const;
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 export const TaskStatus = {
   Open: "open",
@@ -63,6 +79,21 @@ export const dashboards = sqliteTable("dashboards", {
   revision: integer("revision").notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
 });
+
+// Each Role a User has, one row per User and Role. A User may have any number
+// of Roles, none included.
+export const userRoles = sqliteTable(
+  "user_roles",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role", {
+      enum: [UserRole.Operations, UserRole.Finance],
+    }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.role] })]
+);
 
 export type User = typeof users.$inferSelect;
 export type Task = typeof tasks.$inferSelect;

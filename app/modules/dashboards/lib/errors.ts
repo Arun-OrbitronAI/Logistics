@@ -9,7 +9,7 @@ import type { StoredDocument } from "@arun-orbitronai/analytics-dashboard";
 export class DashboardError extends Error {
   constructor(
     message: string,
-    readonly status: 404 | 409 | 413,
+    readonly status: 403 | 404 | 409 | 413,
     readonly stored?: StoredDocument | null
   ) {
     super(message);
