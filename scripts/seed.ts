@@ -6,7 +6,10 @@ import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import * as schema from "../app/db/schema";
-import { SCHEMA_VERSION } from "@arun-orbitronai/analytics-dashboard";
+import {
+  type PlacementSize,
+  SCHEMA_VERSION,
+} from "@arun-orbitronai/analytics-dashboard";
 import {
   STAT_CARD_DEFAULT_SIZE,
   DONUT_CHART_DEFAULT_SIZE,
@@ -114,10 +117,11 @@ open(mo, 1, "Run npm run check");
 // the document, hidden, and shows if Mo is given Finance. Ada, Sam and Fay
 // have saved nothing: their Dashboards start from their Roles' Templates.
 const dashboards = createDashboardStore(db, { now: () => new Date(now) });
-const placement = (
-  widgetId: HostWidgetId,
-  size: { columns: number; rows: number }
-) => ({ id: `my-week-${widgetId}`, widgetId, size });
+const placement = (widgetId: HostWidgetId, size: PlacementSize) => ({
+  id: `my-week-${widgetId}`,
+  widgetId,
+  size,
+});
 dashboards.save(
   mo.id,
   {

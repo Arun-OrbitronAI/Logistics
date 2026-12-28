@@ -1,4 +1,7 @@
-import type { Template } from "@arun-orbitronai/analytics-dashboard";
+import type {
+  PlacementSize,
+  Template,
+} from "@arun-orbitronai/analytics-dashboard";
 import {
   CATEGORY_CHART_DEFAULT_SIZE,
   DATA_TABLE_DEFAULT_SIZE,
@@ -48,10 +51,10 @@ export function canAccessWidget(
   );
 }
 
-const placement = (
-  widgetId: HostWidgetId,
-  size: Template["placements"][number]["size"]
-) => ({ widgetId, size });
+const placement = (widgetId: HostWidgetId, size: PlacementSize) => ({
+  widgetId,
+  size,
+});
 
 /**
  * Each Role's Template. Change a Template's `revision` whenever you change
