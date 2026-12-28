@@ -1,0 +1,82 @@
+name: Release gates
+
+# ═══════════════════════════════════════════════════════════════════════════
+# STAGED HERE, NOT LIVE. A change to `.github/` needs a person to merge it
+# (ADR 0014, docs/agents/merge-policy.md), so this file waits for a person
+# to move it:
+#
+#   git mv docs/agents/release-gates.yml .github/workflows/release-gates.yml
+#
+# See docs/agents/release-gates.md and ADR 0023.
+#
+# WHAT IT DOES
+#
+#   On the release pull request (Changesets' *Version packages*, from the
+#   `changeset-release/main` branch), and from the Run workflow button, three
+#   gates beside `check`, each its own job so each reports its own status:
+#
+#     nfr-1          npm run release:nfr           throttled Playwright, NFR-1
+#     mutation       npm run release:mutation      Stryker ≥ 80% on logic modules
+#     react-matrix   npm run release:react-matrix  React 19.2.x and latest 19.x
+#
+# WHAT IT NEEDS
+#
+#   Nothing beyond the read-only GITHUB_TOKEN. It runs no `gh`, writes
+#   nothing and publishes nothing.
+# ═══════════════════════════════════════════════════════════════════════════
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nfr-1:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run release:nfr
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: nfr-1-report
+          path: reports/nfr-1/
+
+  mutation:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run release:mutation
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: mutation-report
+          path: reports/mutation/
+
+  react-matrix:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run release:react-matrix
