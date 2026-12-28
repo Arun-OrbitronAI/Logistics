@@ -26,8 +26,8 @@ is still `expectedRevision` (`null`: nothing stored), and otherwise throws
 `new StaleRevisionError(null)` when nothing is stored but a Revision was
 expected; the User then chooses _Use the saved Dashboard_ or _Keep mine_
 (only _Keep mine_ when nothing can be shown). Any other failure
-is retried, waiting one second and then twice as long each time, up to 30,
-for as long as the page is open; the status line offers _Retry now_ meanwhile.
+is retried, waiting one second and then twice as long each time, up to 30
+seconds, for as long as the page is open; the status line offers _Retry now_ meanwhile.
 While an edit is not saved, the browser warns before the page goes.
 
 `createMemoryAdapter(document?)` keeps the document in memory, for
