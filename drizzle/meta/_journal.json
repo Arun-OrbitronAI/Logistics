@@ -22,6 +22,13 @@
       "when": 1798371888902,
       "tag": "0002_add_dashboards",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798451828771,
+      "tag": "0003_add_user_roles",
+      "breakpoints": true
     }
   ]
 }

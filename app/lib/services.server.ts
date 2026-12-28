@@ -4,6 +4,7 @@ import { db } from "~/db";
 import { type User, users } from "~/db/schema";
 import {
   createDashboardStore,
+  createRoleStore,
   createWidgetData,
 } from "~/modules/dashboards/index.server";
 import { createTaskStore } from "~/modules/tasks/index.server";
@@ -15,6 +16,7 @@ const systemClock = { now: () => new Date() };
 
 export const taskStore = createTaskStore(db, systemClock);
 export const dashboardStore = createDashboardStore(db, systemClock);
+export const roleStore = createRoleStore(db);
 export const widgetData = createWidgetData({ tasks: taskStore });
 
 /** The signed-in user, or null. */

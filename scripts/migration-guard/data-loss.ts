@@ -88,15 +88,22 @@ function syntheticValue(column: ColumnInfo, serial: number): unknown {
   return serial;
 }
 
-const isRowId = (column: ColumnInfo) =>
-  column.pk === 1 && column.type.toUpperCase() === "INTEGER";
+/**
+ * Whether SQLite fills the column itself: an INTEGER primary key alone, not
+ * one column of a composite key.
+ */
+const isRowId = (column: ColumnInfo, columns: ColumnInfo[]) =>
+  column.pk === 1 &&
+  column.type.toUpperCase() === "INTEGER" &&
+  columns.every((other) => other === column || other.pk === 0);
 
 /** Adds rows to every table, with every column filled. */
 function seed(db: Db, serialStart = 1): number {
   let serial = serialStart;
   const tables = tableNames(db);
   for (const table of parentsFirst(db, tables)) {
-    const columns = columnsOf(db, table).filter((c) => !isRowId(c));
+    const all = columnsOf(db, table);
+    const columns = all.filter((c) => !isRowId(c, all));
     const keys = foreignKeysOf(db, table);
     for (let row = 0; row < ROWS_PER_TABLE; row++) {
       serial += 1;

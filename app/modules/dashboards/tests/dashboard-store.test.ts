@@ -5,7 +5,7 @@ import {
   seedBaseData,
   type TestDb,
 } from "~/test/setup";
-import { MAX_DOCUMENT_LENGTH, overviewDocument } from "../index";
+import { MAX_DOCUMENT_LENGTH, statesDocument } from "../index";
 import { createDashboardStore, type DashboardStore } from "../index.server";
 
 let db: TestDb;
@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 const renamed = (name: string) => {
-  const document = overviewDocument();
+  const document = statesDocument();
   document.tabs[0].name = name;
   return document;
 };
@@ -32,17 +32,17 @@ describe("load", () => {
 
 describe("save", () => {
   it("stores a first document at Revision 1, read back as saved", () => {
-    expect(store.save(users.member.id, overviewDocument(), null)).toEqual({
+    expect(store.save(users.member.id, statesDocument(), null)).toEqual({
       revision: "1",
     });
     expect(store.load(users.member.id)).toEqual({
-      document: overviewDocument(),
+      document: statesDocument(),
       revision: "1",
     });
   });
 
   it("saves over the stored Revision, and moves the Revision on", () => {
-    store.save(users.member.id, overviewDocument(), null);
+    store.save(users.member.id, statesDocument(), null);
     expect(store.save(users.member.id, renamed("Week"), "1")).toEqual({
       revision: "2",
     });
@@ -53,7 +53,7 @@ describe("save", () => {
   });
 
   it("refuses a save based on an older Revision, carrying what is stored", () => {
-    store.save(users.member.id, overviewDocument(), null);
+    store.save(users.member.id, statesDocument(), null);
     store.save(users.member.id, renamed("From the laptop"), "1");
 
     expect(() =>
@@ -73,14 +73,14 @@ describe("save", () => {
   });
 
   it("refuses a first save when something is stored already", () => {
-    store.save(users.member.id, overviewDocument(), null);
+    store.save(users.member.id, statesDocument(), null);
     expect(() => store.save(users.member.id, renamed("Again"), null)).toThrow(
       expect.objectContaining({ status: 409 })
     );
   });
 
   it("refuses a save expecting a Revision when nothing is stored", () => {
-    expect(() => store.save(users.member.id, overviewDocument(), "1")).toThrow(
+    expect(() => store.save(users.member.id, statesDocument(), "1")).toThrow(
       expect.objectContaining({ status: 409, stored: null })
     );
     expect(store.load(users.member.id)).toBeNull();

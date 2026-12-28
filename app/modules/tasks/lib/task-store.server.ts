@@ -3,6 +3,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as schema from "~/db/schema";
 import { TaskStatus, tasks } from "~/db/schema";
 import { TaskError } from "./errors";
+import { taskBoard, weeklyActivity } from "./task-activity.server";
 import { countTasks, countTasksByOwner } from "./task-counts.server";
 import {
   type Actor,
@@ -115,6 +116,10 @@ export function createTaskStore(db: Db, clock: Clock) {
     counts: (actor: Actor) => countTasks(db, actor),
     /** Each User the actor may see, with their open and done visible tasks, most open first. */
     countsByOwner: (actor: Actor) => countTasksByOwner(db, actor),
+    /** The last weeks up to now, oldest first: tasks opened, still open and done in each. */
+    weeklyActivity: (actor: Actor) => weeklyActivity(db, actor, clock.now()),
+    /** The newest open and done tasks the actor may see, a few of each. */
+    board: (actor: Actor) => taskBoard(db, actor),
   };
 }
 

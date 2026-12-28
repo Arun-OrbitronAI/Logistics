@@ -48,6 +48,12 @@ export function countedOwnerId(actor: Actor): number | null {
 /** The most Users one read of task counts by User returns. */
 export const COUNTS_BY_OWNER_LIMIT = 50;
 
+/** The most tasks the task board shows at each status. */
+export const BOARD_LIMIT = 8;
+
+/** How many weeks, up to now, the weekly activity covers. */
+export const WEEKS_OF_ACTIVITY = 6;
+
 export function isDone(task: { status: TaskStatus }): boolean {
   return task.status === TaskStatus.Done;
 }

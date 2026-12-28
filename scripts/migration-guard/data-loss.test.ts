@@ -62,6 +62,12 @@ describe("findDataLoss", () => {
     ]);
   });
 
+  it("seeds a table keyed by two columns, an INTEGER one first", () => {
+    expect(lossesOf("DELETE FROM `user_roles`")).toEqual([
+      { kind: "rows", subject: "user_roles" },
+    ]);
+  });
+
   it("catches a DELETE whose condition no seeded row matches", () => {
     expect(lossesOf("DELETE FROM `tasks` WHERE `status` = 'done'")).toEqual([
       { kind: "rows", subject: "tasks" },

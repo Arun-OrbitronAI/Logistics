@@ -7,3 +7,7 @@ export {
   type Db,
   type TaskStore,
 } from "./lib/task-store.server";
+export type {
+  BoardTask,
+  WeekOfActivity,
+} from "./lib/task-activity.server";
