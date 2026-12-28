@@ -62,7 +62,7 @@ mode, arranges it, and every change is saved to `localStorage`. From here:
 
 - [Widgets](widgets.md): register the Product's own Widgets, and what the
   Frame around each one does.
-- [Base Widgets](base-widgets.md): the stat card, data table and four charts,
+- [Base Widgets](base-widgets.md): the StatCard, the DataTable and four charts,
   given only data and labels.
 - [Saving](saving.md): store each User's Dashboard document on the Product's
   server.

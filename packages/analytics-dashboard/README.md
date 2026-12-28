@@ -50,8 +50,8 @@ and drop, autosave, the theme and its own text.
    the package's entries.
 2. [Widgets](docs/widgets.md): `defineWidget`, the Frame, data, polling and
    the Layout.
-3. [Base Widgets](docs/base-widgets.md): the stat card, the data table and
-   the line, bar, area and donut charts.
+3. [Base Widgets](docs/base-widgets.md): the StatCard, the DataTable, and
+   the LineChart, BarChart, AreaChart and DonutChart.
 4. [Saving](docs/saving.md): the `PersistenceAdapter`, the shipped adapters,
    conflicts, and a server adapter.
 5. [Roles, Templates and Tabs](docs/roles-templates-and-tabs.md):
