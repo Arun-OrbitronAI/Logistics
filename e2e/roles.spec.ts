@@ -133,39 +133,45 @@ test("the Tab shown is the one in ?tab=, and choosing a Tab changes it", async (
   ).toBeVisible();
 });
 
-test("an edit is saved and kept across reloads, and the Tab stops following its Template", async ({
-  page,
-}) => {
-  await openDashboard(page, "Fay Member");
-  const dashboard = dashboardOf(page);
-  await expect(
-    dashboard.getByRole("article", { name: "Tasks by status" })
-  ).toBeVisible();
+// It saves Fay's Dashboard for good, so a retry would start from the saved
+// edit and fail on its first step: it runs once, and fails for what it saw.
+test.describe("saving", () => {
+  test.describe.configure({ retries: 0 });
 
-  await dashboard.getByRole("button", { name: "Customize" }).click();
-  await dashboard
-    .getByRole("button", { name: "Remove Tasks by status" })
-    .click();
-  await doneButton(page).click();
-  await expect(dashboard.getByText("All changes saved.")).toBeVisible();
+  test("an edit is saved and kept across reloads, and the Tab stops following its Template", async ({
+    page,
+  }) => {
+    await openDashboard(page, "Fay Member");
+    const dashboard = dashboardOf(page);
+    await expect(
+      dashboard.getByRole("article", { name: "Tasks by status" })
+    ).toBeVisible();
 
-  await page.reload();
-  await expect(
-    dashboard.getByRole("article", { name: "Tasks done" })
-  ).toBeVisible();
-  await expect(
-    dashboard.getByRole("article", { name: "Tasks by status" })
-  ).toHaveCount(0);
-  const { stored } = await (await page.request.get("/api/dashboard")).json();
-  expect(stored.revision).toBe("1");
-  expect(stored.document.tabs).toMatchObject([
-    { templateId: "finance", edited: true },
-  ]);
+    await dashboard.getByRole("button", { name: "Customize" }).click();
+    await dashboard
+      .getByRole("button", { name: "Remove Tasks by status" })
+      .click();
+    await doneButton(page).click();
+    await expect(dashboard.getByText("All changes saved.")).toBeVisible();
 
-  // A save from before it, with no Revision, is refused with what is stored.
-  const stale = await page.request.put("/api/dashboard", {
-    data: { document: stored.document, expectedRevision: null },
+    await page.reload();
+    await expect(
+      dashboard.getByRole("article", { name: "Tasks done" })
+    ).toBeVisible();
+    await expect(
+      dashboard.getByRole("article", { name: "Tasks by status" })
+    ).toHaveCount(0);
+    const { stored } = await (await page.request.get("/api/dashboard")).json();
+    expect(stored.revision).toBe("1");
+    expect(stored.document.tabs).toMatchObject([
+      { templateId: "finance", edited: true },
+    ]);
+
+    // A save from before it, with no Revision, is refused with what is stored.
+    const stale = await page.request.put("/api/dashboard", {
+      data: { document: stored.document, expectedRevision: null },
+    });
+    expect(stale.status()).toBe(409);
+    expect(await stale.json()).toMatchObject({ stored });
   });
-  expect(stale.status()).toBe(409);
-  expect(await stale.json()).toMatchObject({ stored });
 });
