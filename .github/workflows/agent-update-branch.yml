@@ -26,12 +26,13 @@ name: Agent — Keep Pull Requests Current
 #     still carries `agent:review`, its review never ran (GitHub skipped it
 #     while the pull request was in conflict), so the label is put on again.
 #   - On a conflict, an agent resolves it
-#     (.sandcastle/agent-workflows/update-branch/) and runs `npm run check`.
-#     The workflow checks its work, pushes it, and asks for a review again,
-#     since the resolution is new code.
-#   - If the agent finds that the two sides truly disagree, or its run fails,
-#     the pull request gets `needs-a-human` and `agent:blocked`, and a comment
-#     says what to do.
+#     (.sandcastle/agent-workflows/update-branch/) and runs `npm run check`
+#     without mutation testing, which CI runs on the pushed merge. The
+#     workflow checks its work, pushes it, and asks for a review again, since
+#     the resolution is new code.
+#   - If the agent finds that the two sides truly disagree, or its run fails
+#     or runs out of time, the pull request gets `needs-a-human` and
+#     `agent:blocked`, and a comment says what to do.
 #
 # TOKENS
 #   As in agent-implement.yml: FACTORY_PAT only on the steps that call GitHub
@@ -155,6 +156,10 @@ jobs:
 
       - name: Resolve the conflicts
         if: steps.merge.outputs.result == 'conflict'
+        # Shorter than the job's limit on purpose. A step that runs out of time
+        # fails, so the pull request is handed to a person below. A job that
+        # does is cancelled, and `failure()` never runs.
+        timeout-minutes: 30
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}

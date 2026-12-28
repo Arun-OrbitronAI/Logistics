@@ -26,10 +26,10 @@ const config = {
   // mutant is yours to kill. A survivor fails the run (exit code 1); without
   // `break`, Stryker exits 0 whatever the score.
   thresholds: { high: 100, low: 100, break: 100 },
-  // "perTest" and "all" both depend on the same `related` search as above,
-  // which does not work here. "off" starts the full suite for each mutant.
-  // Each mutant costs more, but the result is reliable. The file list keeps
-  // the number of mutants small, which is what makes the command quick.
+  // "off" starts the full suite for each mutant. Each mutant costs more, but
+  // the file list keeps the number of mutants small, which is what makes the
+  // command quick. "perTest" works too, with `related` off: the release run,
+  // `stryker.release.conf.mjs`, uses it for its thousand-odd mutants.
   coverageAnalysis: "off",
   // Incremental mode adds to the file list below; it does not replace it.
   // Each run is already small, so the usual cost of incremental mode, a slow

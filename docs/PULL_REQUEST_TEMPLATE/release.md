@@ -1,7 +1,3 @@
-## Release
-
-<!-- The version going out, and what changed since the last release. -->
-
 ## Accessibility checklist
 
 `npm run check` already runs axe on every state of the Dashboard: in jsdom

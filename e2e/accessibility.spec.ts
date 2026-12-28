@@ -42,10 +42,7 @@ type AxeRunner = {
   ) => Promise<{ violations: Violation[] }>;
 };
 
-// An open Move menu floats over the Placements below it, as a menu does, and
-// axe counts a control it partly covers as a target too small. The menu
-// closes on Escape and the control is full size again, so with a menu open
-// target size is left out; every other rule still runs.
+// The one AA rule left out, and only while a Move menu is open (ADR 0025).
 const MENU_OPEN = ["target-size"];
 
 // Tall enough that every Placement on a Tab is near the viewport and mounts.
