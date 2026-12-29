@@ -65,6 +65,27 @@ describe("statCardWidget", () => {
     expect(within(frame).queryByText(/on last month/)).toBeNull();
   });
 
+  it("shows the note under the figure, with a change or without", async () => {
+    const alone = await showStatCard({ value: 5, note: "Your tasks" });
+    expect(within(alone.frame).getByText("Your tasks")).toBeTruthy();
+    cleanup();
+
+    const both = await showStatCard({
+      value: 5,
+      previous: 3,
+      note: "Your tasks",
+    });
+    expect(within(both.frame).getByText("+2")).toBeTruthy();
+    expect(within(both.frame).getByText("Your tasks")).toBeTruthy();
+  });
+
+  it("draws nothing for a note not given", async () => {
+    const { frame } = await showStatCard({ value: 5 });
+
+    const figure = within(frame).getByText("5");
+    expect(figure.parentElement?.children).toHaveLength(1);
+  });
+
   it("is empty when there is no figure", async () => {
     const { frame } = await showStatCard({ value: null, previous: 3 });
 

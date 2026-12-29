@@ -6,6 +6,7 @@ export {
   type BoardTask,
   COUNTS_BY_OWNER_LIMIT,
   canChangeTask,
+  countedOwnerId,
   isDone,
   MAX_OPEN_TASKS,
   normalizeTitle,

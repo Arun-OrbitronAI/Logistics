@@ -34,13 +34,14 @@ const lanes = dataTableWidget<"lane" | "loads">({
 });
 ```
 
-| Factory           | Data                                           | Default size                     | Empty when        |
-| ----------------- | ---------------------------------------------- | -------------------------------- | ----------------- |
-| `statCardWidget`  | `{ value: number \| null; previous?: number }` | `STAT_CARD_DEFAULT_SIZE`, 1 × 1  | `value` is null   |
-| `dataTableWidget` | `{ rows: Record<key, string \| number>[] }`    | `DATA_TABLE_DEFAULT_SIZE`, 2 × 2 | there are no rows |
+| Factory           | Data                                                          | Default size                     | Empty when        |
+| ----------------- | ------------------------------------------------------------- | -------------------------------- | ----------------- |
+| `statCardWidget`  | `{ value: number \| null; previous?: number; note?: string }` | `STAT_CARD_DEFAULT_SIZE`, 1 × 1  | `value` is null   |
+| `dataTableWidget` | `{ rows: Record<key, string \| number>[] }`                   | `DATA_TABLE_DEFAULT_SIZE`, 2 × 2 | there are no rows |
 
 A StatCard shows its figure and, given `previous`, the change from it,
-followed by `comparisonLabel`. A DataTable's `formatValue` is told the
+followed by `comparisonLabel`. Given `note`, it says under them what the
+figure covers, such as "Your tasks". A DataTable's `formatValue` is told the
 column's key; text cells show as they are. Its User sorts by any column
 (ascending, then descending; numbers by value, before any text) and narrows
 the rows with one text filter that matches any shown cell, whatever its case.

@@ -8,6 +8,10 @@ The dashboards module passes the User on, and adds only the Roles rule that
 decides which Widgets the User may see at all: a Widget their Roles do not
 permit answers 403 (ADR 0022).
 
+The same StatCard shows an Admin and a Member different figures, so its data
+also carries a note saying whose tasks it counts, and that the count is the
+same on every Tab.
+
 A table Widget has no pages (the DataTable shows every row it is given), so a
 read that can grow stops at a limit and the Widget's title says so: Tasks by
 User is the 50 Users with most open tasks.
@@ -41,3 +45,5 @@ User is the 50 Users with most open tasks.
   Roles do not permit, with the same `canAccessWidget` the page asks, so the
   rule that hides a Widget also guards its data (ADR 0022). It said the
   module added no rule of its own, when the host had no Roles.
+- 2026-12-29, PR #92: the two StatCards say whose tasks they count. An Admin's
+  6 beside a Member's 2 read as a mismatch.

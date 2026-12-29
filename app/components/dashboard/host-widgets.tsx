@@ -21,12 +21,19 @@ type TasksByUserColumn = "user" | "open" | "done";
 export const hostWidgets: Widget[] = [
   statCardWidget({
     id: HostWidgetId.OpenTasks,
-    meta: { title: "Open tasks", description: "Tasks not yet done." },
+    meta: {
+      title: "Open tasks",
+      description: "Tasks not yet done, the same on every Tab.",
+    },
     dataFetcher: fromHost<StatCardData>(),
   }),
   statCardWidget({
     id: HostWidgetId.TasksDone,
-    meta: { title: "Tasks done", description: "Refreshed every 5 seconds." },
+    meta: {
+      title: "Tasks done",
+      description:
+        "Tasks done, the same on every Tab. Refreshed every 5 seconds.",
+    },
     pollingIntervalMs: 5000,
     dataFetcher: fromHost<StatCardData>(),
   }),

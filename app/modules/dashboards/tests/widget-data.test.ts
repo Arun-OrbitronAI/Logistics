@@ -44,22 +44,26 @@ const WEEK_STARTS = [
 const categories = <T>(values: T[]) =>
   values.map((v, i) => ({ label: WEEK_STARTS[i], values: v }));
 
+/** What a StatCard says it counts, for an Admin and for a Member. */
+const ALL = "All Users' tasks, the same on every Tab";
+const OWN = "Your tasks, the same on every Tab";
+
 describe("read", () => {
   it("serves Open tasks as a StatCard figure", () => {
-    expect(read(HostWidgetId.OpenTasks)).toEqual({ value: 2 });
+    expect(read(HostWidgetId.OpenTasks)).toEqual({ value: 2, note: ALL });
   });
 
   it("serves Tasks done as a StatCard figure, current on each read", () => {
-    expect(read(HostWidgetId.TasksDone)).toEqual({ value: 1 });
+    expect(read(HostWidgetId.TasksDone)).toEqual({ value: 1, note: ALL });
     const next = tasks.create(users.admin.id, "Another");
     tasks.complete(users.admin, next.id);
-    expect(read(HostWidgetId.TasksDone)).toEqual({ value: 2 });
+    expect(read(HostWidgetId.TasksDone)).toEqual({ value: 2, note: ALL });
   });
 
   it("serves a member only their own tasks, as the tasks page does", () => {
     const asOther = (widgetId: string) => read(widgetId, users.other);
-    expect(asOther(HostWidgetId.OpenTasks)).toEqual({ value: 0 });
-    expect(asOther(HostWidgetId.TasksDone)).toEqual({ value: 1 });
+    expect(asOther(HostWidgetId.OpenTasks)).toEqual({ value: 0, note: OWN });
+    expect(asOther(HostWidgetId.TasksDone)).toEqual({ value: 1, note: OWN });
     expect(asOther(HostWidgetId.TasksByUser)).toEqual({
       rows: [{ user: "Olu Other", open: 0, done: 1 }],
     });
@@ -142,7 +146,7 @@ describe("read, by Role", () => {
     widgetData.read({ actor: users.admin, roles }, widgetId);
 
   it("serves the StatCards to a User with no Roles, and refuses the rest", () => {
-    expect(readAs([], HostWidgetId.OpenTasks)).toEqual({ value: 2 });
+    expect(readAs([], HostWidgetId.OpenTasks)).toEqual({ value: 2, note: ALL });
     expect(() => readAs([], HostWidgetId.TaskBoard)).toThrow(
       expect.objectContaining({
         name: "DashboardError",
