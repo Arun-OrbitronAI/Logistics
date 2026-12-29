@@ -29,3 +29,12 @@ Two devices editing different Tabs still conflict. The framework, not the
 adapter, owns migrating an older document forward, and opens one from a newer
 release read-only. The full contract is in the resolution of the "Design the
 persistence contract" ticket (issue #7).
+
+## Amendments
+
+- 2026-12-29, PR #94: the document is loaded again when its User comes back
+  to the page, not only once. One saved elsewhere is shown at once when no edit
+  is waiting; with one waiting, the User chooses as before, and is told which
+  Tabs were deleted or added. A Tab chosen is not an edit, so it never brings
+  up the choice there. Polling and live push stay out: both cost requests while
+  nobody is looking.

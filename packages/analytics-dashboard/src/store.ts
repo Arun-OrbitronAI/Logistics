@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { createStore } from "zustand/vanilla";
 import type { SaveStatus } from "./autosave";
 import type { DashboardDocument } from "./document";
+import type { TabsElsewhere } from "./elsewhere";
 import type { StoredDocument } from "./persistence";
 import type { WidgetProps } from "./widget";
 
@@ -38,11 +39,13 @@ export const NOT_FETCHED: PlacementResult = {
 /**
  * A save refused for a stale Revision, waiting for the User to choose.
  * `stored` is `null` when the Dashboard was deleted elsewhere. `document` is
- * the stored one read, or `null` when there is none this release can read.
+ * the stored one read, or `null` when there is none this release can read;
+ * `tabs` is what it did to the Tabs.
  */
 export type Conflict = {
   stored: StoredDocument | null;
   document: DashboardDocument | null;
+  tabs: TabsElsewhere;
 };
 
 export type DashboardState = {
@@ -51,6 +54,8 @@ export type DashboardState = {
   loadFailed: boolean;
   saveStatus: SaveStatus;
   conflict: Conflict | null;
+  /** The document shown was just replaced by one saved elsewhere. */
+  updatedElsewhere: boolean;
   results: Record<string, PlacementResult>;
   fetchStarted: (placementId: string) => void;
   fetchSucceeded: (placementId: string, loaded: Loaded, at: number) => void;
@@ -78,6 +83,7 @@ export function createDashboardStore() {
       // Stryker disable next-line StringLiteral: "idle" and "" both show nothing
       saveStatus: "idle",
       conflict: null,
+      updatedElsewhere: false,
       results: {},
       fetchStarted: (placementId) =>
         update(placementId, { fetching: true, failed: false }),

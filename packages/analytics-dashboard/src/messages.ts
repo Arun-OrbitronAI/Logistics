@@ -45,6 +45,12 @@ export type Messages = {
   conflict: string;
   savedElsewhere: string;
   deletedElsewhere: string;
+  /** Names a Tab a conflict would bring back if the User keeps theirs. */
+  tabDeletedElsewhere: (tabName: string) => string;
+  /** Names a Tab a conflict would remove if the User keeps theirs. */
+  tabAddedElsewhere: (tabName: string) => string;
+  /** The Dashboard shown was replaced by one saved elsewhere. */
+  updatedElsewhere: string;
   useStored: string;
   keepMine: string;
   loadingPlacement: string;
@@ -149,6 +155,11 @@ export const ENGLISH: Messages = {
     "It was saved in another place while you were editing it here. Choose which to keep.",
   deletedElsewhere:
     "It was deleted in another place while you were editing it here. Keep yours to save it again.",
+  tabDeletedElsewhere: (tabName) =>
+    `The Tab “${tabName}” was deleted there. Keeping yours brings it back.`,
+  tabAddedElsewhere: (tabName) =>
+    `The Tab “${tabName}” was added there. Keeping yours removes it.`,
+  updatedElsewhere: "Updated from another window or device.",
   useStored: "Use the saved Dashboard",
   keepMine: "Keep mine",
   loadingPlacement: "Loading…",
