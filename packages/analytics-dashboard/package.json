@@ -1,6 +1,6 @@
 {
   "name": "@arun-orbitronai/analytics-dashboard",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A reusable analytics dashboard: each User arranges the Widgets a Product registers onto their own Tabs",
   "type": "module",
   "sideEffects": [
