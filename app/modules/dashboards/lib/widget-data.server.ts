@@ -1,5 +1,9 @@
 import type { UserRole } from "~/db/schema";
-import type { Actor, WeekOfActivity } from "~/modules/tasks";
+import {
+  type Actor,
+  countedOwnerId,
+  type WeekOfActivity,
+} from "~/modules/tasks";
 import type { TaskStore } from "~/modules/tasks/index.server";
 import { DashboardError } from "./errors";
 import { HostWidgetId } from "./host-widgets";
@@ -17,6 +21,15 @@ export type WidgetDataSources = {
 export type Viewer = { actor: Actor; roles: readonly UserRole[] };
 
 type Reader = (sources: WidgetDataSources, actor: Actor) => unknown;
+
+/**
+ * What a figure on a StatCard counts: whose tasks, and that the Tab it is on
+ * makes no difference, since the same Widget may be on several.
+ */
+const countedNote = (actor: Actor) =>
+  countedOwnerId(actor) === null
+    ? "All Users' tasks, the same on every Tab"
+    : "Your tasks, the same on every Tab";
 
 /** Each week of activity as a chart's Categories, labelled by its first day. */
 const byWeek =
@@ -37,9 +50,11 @@ const byWeek =
 const readers: Record<HostWidgetId, Reader> = {
   [HostWidgetId.OpenTasks]: ({ tasks }, actor) => ({
     value: tasks.counts(actor).open,
+    note: countedNote(actor),
   }),
   [HostWidgetId.TasksDone]: ({ tasks }, actor) => ({
     value: tasks.counts(actor).done,
+    note: countedNote(actor),
   }),
   [HostWidgetId.TasksByUser]: ({ tasks }, actor) => ({
     rows: tasks

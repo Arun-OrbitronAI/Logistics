@@ -12,6 +12,8 @@ export type StatCardData = {
   value: number | null;
   /** The earlier figure; the StatCard shows the change from it. */
   previous?: number;
+  /** Shown under the figure: what it covers, for example "Your tasks". */
+  note?: string;
 };
 
 /** What `statCardWidget` takes: a Base Widget's options and its own. */
@@ -35,7 +37,7 @@ function change(
   return `${sign}${format(Math.abs(difference))}`;
 }
 
-/** A Base Widget that shows one figure large, and its change. */
+/** A Base Widget that shows one figure large, its change and its note. */
 export function statCardWidget({
   formatValue,
   comparisonLabel,
@@ -46,7 +48,7 @@ export function statCardWidget({
   function StatCard({ data }: { data: StatCardData }) {
     const { formatNumber } = useLanguage();
     const format = formatValue ?? formatNumber;
-    const { value, previous } = data;
+    const { value, previous, note } = data;
     return (
       <div className="ad:flex ad:flex-col ad:gap-1">
         <p className="ad:text-3xl ad:font-semibold ad:tabular-nums">
@@ -58,6 +60,9 @@ export function statCardWidget({
               .filter(Boolean)
               .join(" ")}
           </p>
+        )}
+        {note && (
+          <p className="ad:text-xs ad:text-ad-muted-foreground">{note}</p>
         )}
       </div>
     );
