@@ -30,6 +30,13 @@ is retried, waiting one second and then twice as long each time, up to 30
 seconds, for as long as the page is open; the status line offers _Retry now_ meanwhile.
 While an edit is not saved, the browser warns before the page goes.
 
+When the User comes back to the page's window or browser tab, the Dashboard
+calls `load` again. If the Revision has changed and every edit here is saved,
+it shows the stored document, keeping the Tab shown, and says it was updated.
+With an edit not saved it asks which to keep, naming the Tabs deleted or added
+elsewhere. A `load` that fails then is ignored. Two windows side by side do
+not update each other until their User comes back to one.
+
 `createMemoryAdapter(document?)` keeps the document in memory, for
 prototypes and tests. `createLocalStorageAdapter(key, storage?)` keeps it in
 `localStorage` under `key`; a value there it did not write loads as a

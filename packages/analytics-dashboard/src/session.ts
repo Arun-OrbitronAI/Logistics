@@ -1,12 +1,13 @@
 import { Autosave } from "./autosave";
 import { type DashboardDocument, showTab } from "./document";
+import { sameTabs, tabsElsewhere } from "./elsewhere";
 import type { PersistenceAdapter, StoredDocument } from "./persistence";
 import {
   isFromNewerRelease,
   readDocument,
   readNewerDocument,
 } from "./read-document";
-import { createDashboardStore } from "./store";
+import { type Conflict, createDashboardStore } from "./store";
 import {
   documentFromTemplates,
   mergeTemplates,
@@ -52,6 +53,9 @@ export class DashboardSession {
   // Stryker disable next-line ArrayDeclaration: `#load` sets it before any save, so before any conflict
   #templates: readonly Template[] = [];
 
+  /** The document as it was last loaded or saved here. */
+  #synced: DashboardDocument | null = null;
+
   constructor(
     private readonly adapter: PersistenceAdapter,
     private readonly loadTemplates: LoadTemplates = noTemplates
@@ -80,14 +84,29 @@ export class DashboardSession {
     this.#autosave = new Autosave(this.adapter, loaded.revision, {
       status: (saveStatus) => store.setState({ saveStatus }),
       conflict: (stored) =>
-        store.setState({
-          conflict: {
-            stored,
-            document: this.#readStored(stored),
-          },
-        }),
+        store.setState({ conflict: this.#conflictWith(stored) }),
+      saved: (document) => {
+        this.#synced = document;
+      },
     });
-    store.setState({ document: loaded.document });
+    this.#show(loaded.document);
+  }
+
+  /** Shows a document as it is stored. */
+  #show(document: DashboardDocument) {
+    this.#synced = document;
+    this.store.setState({ document });
+  }
+
+  #conflictWith(stored: StoredDocument | null): Conflict {
+    const document = this.#readStored(stored);
+    // Both arrived in `#load`, before any save.
+    const synced = this.#synced as DashboardDocument;
+    const mine = this.store.getState().document as DashboardDocument;
+    const tabs = document
+      ? tabsElsewhere(synced, document, mine)
+      : { deleted: [], added: [] };
+    return { stored, document, tabs };
   }
 
   /**
@@ -125,20 +144,54 @@ export class DashboardSession {
     this.#autosave?.retryNow();
   };
 
+  /**
+   * Shows a document saved elsewhere since this one, keeping the Tab shown
+   * here if it is still there. Says so, unless only the Tab shown differs.
+   * An edit not saved makes it a conflict instead (see `savedElsewhere`).
+   */
+  refresh = async () => {
+    const autosave = this.#autosave;
+    const stored = await autosave?.savedElsewhere();
+    const loaded = stored && read(stored, this.#templates);
+    if (!autosave || !loaded) return;
+    const current = this.store.getState().document as DashboardDocument;
+    const document = showTab(loaded.document, current.activeTabId);
+    const choseTab = autosave.unsaved;
+    autosave.useStored(stored);
+    this.#show(document);
+    if (!sameTabs(current, document)) {
+      this.store.setState({ updatedElsewhere: true });
+    }
+    if (choseTab && !isFromNewerRelease(document)) autosave.note(document);
+  };
+
+  #refreshWhenVisible = () => {
+    if (document.visibilityState === "visible") void this.refresh();
+  };
+
   /** Asks the browser to warn before the page goes while an edit is unsaved. */
   #warnBeforeUnload = (event: BeforeUnloadEvent) => {
     if (this.#autosave?.unsaved) event.preventDefault();
   };
 
   /**
-   * Starts, and warns before the page unloads with an edit unsaved. Returns
-   * the cleanup: an effect for the `Dashboard` component.
+   * Starts, warns before the page unloads with an edit unsaved, and looks for
+   * a document saved elsewhere when the User comes back to the page: to its
+   * window (`focus`) or its browser tab (`visibilitychange`). Returns the
+   * cleanup: an effect for the `Dashboard` component.
    */
   mount = () => {
     this.start();
     window.addEventListener("beforeunload", this.#warnBeforeUnload);
+    window.addEventListener("focus", this.refresh);
+    document.addEventListener("visibilitychange", this.#refreshWhenVisible);
     return () => {
       window.removeEventListener("beforeunload", this.#warnBeforeUnload);
+      window.removeEventListener("focus", this.refresh);
+      document.removeEventListener(
+        "visibilitychange",
+        this.#refreshWhenVisible
+      );
       this.stop();
     };
   };
@@ -157,7 +210,7 @@ export class DashboardSession {
     const current = this.store.getState().document as DashboardDocument;
     const document = change(current);
     if (document === current) return;
-    this.store.setState({ document });
+    this.store.setState({ document, updatedElsewhere: false });
     keep(autosave, document);
   }
 
@@ -192,7 +245,7 @@ export class DashboardSession {
     this.#resolve((autosave, stored) => {
       // A readable document means something is stored.
       autosave.useStored(stored as StoredDocument);
-      this.store.setState({ document: other });
+      this.#show(other);
     });
   };
 

@@ -84,6 +84,7 @@ describe("choosing a Tab", () => {
     const queue = new Autosave(storage.adapter, null, {
       status: () => {},
       conflict: () => {},
+      saved: () => {},
     });
     const looking = { ...twoTabs(), activeTabId: "orders" };
 

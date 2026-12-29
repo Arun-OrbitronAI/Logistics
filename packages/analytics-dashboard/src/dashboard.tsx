@@ -145,6 +145,21 @@ function NewerReleaseNotice({ store }: { store: DashboardStore }) {
   );
 }
 
+/**
+ * Says so when the Dashboard shown was replaced by one saved elsewhere, until
+ * its User's next change.
+ */
+function UpdatedNotice({ store }: { store: DashboardStore }) {
+  const messages = useMessages();
+  const updated = useStore(store, (state) => state.updatedElsewhere);
+  if (!updated) return null;
+  return (
+    <output className="ad:block ad:mb-4 ad:text-sm ad:text-ad-muted-foreground">
+      {messages.updatedElsewhere}
+    </output>
+  );
+}
+
 /** How saving stands, and *Retry now* while a save is being retried. */
 function SaveStatusLine({ session }: { session: DashboardSession }) {
   const messages = useMessages();
@@ -185,6 +200,7 @@ function DashboardSection({
   return (
     <section lang={locale} aria-label={messages.dashboard} className="ad-root">
       <NewerReleaseNotice store={session.store} />
+      <UpdatedNotice store={session.store} />
       <Body
         session={session}
         activeTabId={activeTabId}

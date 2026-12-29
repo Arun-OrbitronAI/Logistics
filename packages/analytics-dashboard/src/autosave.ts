@@ -23,6 +23,8 @@ export type SaveStatus = "idle" | "saving" | "saved" | "retrying" | "conflict";
 export type AutosaveEvents = {
   status: (status: SaveStatus) => void;
   conflict: (stored: StoredDocument | null) => void;
+  /** `document` is stored now. */
+  saved: (document: DashboardDocument) => void;
 };
 
 /**
@@ -33,6 +35,8 @@ export type AutosaveEvents = {
 export class Autosave {
   #pending: DashboardDocument | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
+  /** Whether what waits holds an edit, not only the Tab chosen. */
+  #edited = false;
   #saving = false;
   #failures = 0;
   #conflicted = false;
@@ -52,7 +56,9 @@ export class Autosave {
   async #save() {
     if (this.#saving || this.#conflicted || this.#pending === null) return;
     const document = this.#pending;
+    const edited = this.#edited;
     this.#pending = null;
+    this.#edited = false;
     this.#saving = true;
     this.events.status("saving");
     try {
@@ -60,28 +66,53 @@ export class Autosave {
       this.revision = saved.revision;
       this.#failures = 0;
       this.#saving = false;
+      this.events.saved(document);
       this.events.status("saved");
       // Saves an edit made during this save; does nothing without one.
       this.#wait(this.#stopped ? 0 : DEBOUNCE_MS);
     } catch (error) {
       this.#saving = false;
       this.#pending ??= document;
+      this.#edited ||= edited;
       this.#failed(error);
     }
   }
 
   #failed(error: unknown) {
     if (error instanceof StaleRevisionError) {
-      // The retries end here: saving waits on the User's choice, not a timer.
-      this.#failures = 0;
-      this.#conflicted = true;
-      this.events.status("conflict");
-      this.events.conflict(error.stored);
+      this.#conflict(error.stored);
       return;
     }
     this.events.status("retrying");
     if (!this.#stopped) this.#wait(retryDelay(this.#failures));
     this.#failures += 1;
+  }
+
+  /** The retries end here: saving waits on the User's choice, not a timer. */
+  #conflict(stored: StoredDocument | null) {
+    this.#failures = 0;
+    this.#conflicted = true;
+    this.events.status("conflict");
+    this.events.conflict(stored);
+  }
+
+  /**
+   * Looks for a document saved elsewhere since the last load or save here,
+   * and answers it, or `null` without one. With an edit not saved it is a
+   * conflict instead, as the save would find. A save in flight finds out for
+   * itself, and a failed look says nothing: the next look or save will.
+   */
+  async savedElsewhere(): Promise<StoredDocument | null> {
+    const { revision } = this;
+    // Stryker disable next-line ArrowFunction: null and undefined both say nothing
+    const stored = await this.adapter.load().catch(() => null);
+    if (this.#saving || this.#conflicted || this.revision !== revision) {
+      return null;
+    }
+    if (!stored || stored.revision === revision) return null;
+    if (!this.#edited) return stored;
+    this.#conflict(stored);
+    return null;
   }
 
   /** Whether an edit is not saved yet: waiting, in flight, or in conflict. */
@@ -97,8 +128,13 @@ export class Autosave {
     void this.#save();
   }
 
-  /** Saves `document` once the User pauses, or with the next retry. */
+  /** Saves the edited `document` once the User pauses, or with a retry. */
   schedule(document: DashboardDocument) {
+    this.#edited = true;
+    this.#queue(document);
+  }
+
+  #queue(document: DashboardDocument) {
     this.#pending = document;
     if (!this.#saving && this.#failures === 0 && !this.#stopped) {
       this.#wait(DEBOUNCE_MS);
@@ -112,13 +148,15 @@ export class Autosave {
    */
   note(document: DashboardDocument) {
     if (this.revision === null && !this.unsaved) return;
-    this.schedule(document);
+    this.#queue(document);
   }
 
-  /** The User chose the stored document: what was waiting is dropped. */
+  /** The stored document is shown: what was waiting is dropped. */
   useStored(stored: StoredDocument) {
     this.revision = stored.revision;
     this.#pending = null;
+    this.#edited = false;
+    this.#failures = 0;
     this.#conflicted = false;
     this.events.status("saved");
   }
